@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { chromium, type Page } from 'playwright';
 import { SHARED_E2E_ARTIST_POOL } from '@/lib/synthetic/prodcert-artist-fixture';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 
 const origin = 'https://staging.jov.ie';
 
@@ -28,7 +29,7 @@ async function runProbe() {
   const browser = await chromium.launch({ timeout: 15000 });
   const deadline = setTimeout(() => void browser.close(), 55000);
   try {
-    await checkAdmission(await browser.newPage());
+    await checkAdmission(await browser.newPage(syntheticBrowser()));
   } finally {
     clearTimeout(deadline);
     await browser.close();

@@ -3,13 +3,13 @@ import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import {
   defaultCssFiles,
   extractRules,
   loadThemeTablesFromFiles,
   resolveValue,
 } from '@/lib/a11y-gates/contrast-engine';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import { contrastRatio } from '@/lib/utils/color';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
@@ -49,13 +49,11 @@ describe('SmartLinkArtworkCard', () => {
 
 describe('SmartLinkPoweredByFooter', () => {
   it('links Powered by Jovie to the claim flow with via-Jovie attribution', () => {
+    // via-jovie-footer growth loop (JOV-18453)
     render(<SmartLinkPoweredByFooter />);
     expect(
       screen.getByRole('link', { name: /Powered by Jovie/i })
-    ).toHaveAttribute(
-      'href',
-      `${getClaimProfileIntent().href}&utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer`
-    );
+    ).toHaveAttribute('href', viaJovieHref('footer', '/start'));
   });
 
   it('supports compact mobile spacing while keeping both utility links', () => {

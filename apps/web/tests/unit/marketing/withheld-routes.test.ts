@@ -7,9 +7,9 @@ import {
   isNavigationEligiblePath,
 } from '@/data/marketing/featureAvailability';
 import { WITHHELD_MARKETING_ROUTES } from '@/data/marketing/withheldRoutes';
+import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingFooterColumns';
 import {
   getMarketingToolsFlyoutLinks,
-  MARKETING_FOOTER_COLUMNS,
   MARKETING_NAV_LINKS,
   MARKETING_TOOLS_FLYOUT_LINKS,
 } from '@/data/marketingNavigation';

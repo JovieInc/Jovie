@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 // Capture the homepage for the buyer pair (scripts/buyer-eval/homepage-pair.mjs):
 // a desktop and a phone JPEG screenshot of the first screens, plus the visible
 // text, from a locally served build with mock env. Writes manifest.json with
@@ -71,13 +72,15 @@ async function capture({ url, out, sha }) {
   let text = '';
   try {
     for (const view of VIEWS) {
-      const context = await browser.newContext({
-        viewport: { width: view.width, height: view.height },
-        isMobile: view.mobile,
-        hasTouch: view.mobile,
-        deviceScaleFactor: 1,
-        reducedMotion: 'reduce',
-      });
+      const context = await browser.newContext(
+        syntheticBrowser({
+          viewport: { width: view.width, height: view.height },
+          isMobile: view.mobile,
+          hasTouch: view.mobile,
+          deviceScaleFactor: 1,
+          reducedMotion: 'reduce',
+        })
+      );
       const page = await context.newPage();
       const response = await page.goto(url, {
         waitUntil: 'networkidle',

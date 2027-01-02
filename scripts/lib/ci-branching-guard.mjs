@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 /** @typedef {'pass' | 'warn' | 'error'} CiBranchingLevel */
 
 const AGENT_BRANCH_PREFIXES = [
+  'cursor/',
   'linear/',
   'claude/',
   'codegen-bot/',

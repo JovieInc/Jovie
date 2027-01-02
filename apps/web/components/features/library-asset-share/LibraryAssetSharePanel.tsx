@@ -21,6 +21,7 @@ import {
   OverflowMenu,
   type OverflowMenuItem,
 } from '@/components/molecules/inspector';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import {
   DEFAULT_LIBRARY_ASSET_VISIBILITY,
   formatLibraryAssetShareDisplayUrl,
@@ -285,6 +286,8 @@ export function LibraryAssetSharePanel({
     visibility,
   ]);
 
+  if (asset.visitorBlocker)
+    return <VisitorNotice blocker={asset.visitorBlocker} />;
   if (disabled) return null;
 
   const row = (

@@ -127,7 +127,7 @@ export function OvieListWorkspace({ listId }: { readonly listId: string }) {
     [detail?.creators]
   );
   const members = useMemo(
-    () => (detail?.list.members ?? []).filter(m => m.state === 'member'),
+    () => detail?.list.members.filter(m => m.state === 'member'),
     [detail?.list.members]
   );
   const suggestions = useMemo(
@@ -135,7 +135,7 @@ export function OvieListWorkspace({ listId }: { readonly listId: string }) {
     [detail]
   );
   const memberIds = useMemo(
-    () => new Set((detail?.list.members ?? []).map(m => m.creatorId)),
+    () => new Set(detail?.list.members.map(m => m.creatorId)),
     [detail?.list.members]
   );
 
@@ -174,7 +174,7 @@ export function OvieListWorkspace({ listId }: { readonly listId: string }) {
     );
   }
 
-  if (!detail) {
+  if (!detail || !members) {
     return (
       <PageShell frame='none' contentPadding='none' surfaceMode='table'>
         <TableEmptyState

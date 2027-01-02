@@ -280,7 +280,7 @@ enum WebPlaybackAudioSessionPolicy {
 final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationDelegate {
   @Published private(set) var isLoading = true
   @Published private(set) var canGoBack = false
-  @Published private(set) var errorMessage: String?
+  @Published private(set) var didFail = false
 
   let webView: WKWebView
 
@@ -312,7 +312,7 @@ final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationD
   }
 
   func load() {
-    errorMessage = nil
+    didFail = false
     isLoading = true
 
     if ProcessInfo.processInfo.arguments.contains("-ui-testing-public-profile-error"),
@@ -320,7 +320,7 @@ final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationD
     {
       didPresentUITestFailure = true
       isLoading = false
-      errorMessage = "Couldn't load this profile."
+      didFail = true
       return
     }
 
@@ -341,7 +341,7 @@ final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationD
   }
 
   @objc func reload() {
-    errorMessage = nil
+    didFail = false
     isLoading = true
 
     if webView.url == nil || LaunchFixtures.publicProfileHTML != nil {
@@ -379,7 +379,7 @@ final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationD
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation?) {
-    errorMessage = nil
+    didFail = false
     isLoading = true
     updateNavigationState(webView)
   }
@@ -407,14 +407,14 @@ final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationD
     guard nsError.code != NSURLErrorCancelled else { return }
 
     isLoading = false
-    errorMessage = "Couldn't load this profile."
+    didFail = true
     updateNavigationState(webView)
   }
 
   private func refuseNavigation(in webView: WKWebView) {
     isLoading = false
     if webView.url == nil {
-      errorMessage = "Couldn't load this profile."
+      didFail = true
     }
     updateNavigationState(webView)
   }
@@ -461,12 +461,11 @@ struct PublicProfileBrowserView: View {
         // fixture has finished (not loading, no error).
         if ProcessInfo.processInfo.arguments.contains("-ui-testing-ready"),
            !model.isLoading,
-           model.errorMessage == nil
+           !model.didFail
         {
           Text("Public Profile")
             .accessibilityIdentifier("public-profile-content-ready")
-            // Keep it off the visual surface: the marker exists for the
-            // accessibility tree, not the user-facing browser.
+            // Keep the accessibility marker off the visual surface.
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(false)
@@ -480,20 +479,19 @@ struct PublicProfileBrowserView: View {
             .accessibilityLabel("Loading Public Profile")
         }
 
-        if let errorMessage = model.errorMessage {
-          VStack(spacing: JovieSpacing.large) {
-            Text(errorMessage)
-              .font(JovieFont.body(size: 16, weight: .medium))
-              .foregroundStyle(JovieColor.textPrimary)
-
-            Button("Retry") {
-              model.reload()
-            }
-            .buttonStyle(JoviePillButtonStyle(filled: true))
-            .frame(maxWidth: 220)
+        if model.didFail {
+          ScrollView {
+            JovieEmptyState(
+              artwork: .bare, title: "Your page didn’t load",
+              detail: "Fans can still see it. Check your connection.",
+              action: .init(label: "Try again", id: "public-profile-retry") { model.reload() }
+            )
+            .padding(.horizontal, JovieSpacing.large)
           }
+          .scrollBounceBehavior(.basedOnSize)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .background(JovieColor.backgroundBase)
+          .accessibilityElement(children: .contain)
           .accessibilityIdentifier("public-profile-browser-error")
         }
       }
@@ -512,6 +510,7 @@ struct PublicProfileBrowserView: View {
       .accessibilityIdentifier(model.canGoBack ? "public-profile-browser-back" : "public-profile-browser-close")
       .padding(.leading, 20)
     }
+    .frame(width: LaunchFixtures.profileAudienceWidth)
     .background(JovieColor.backgroundBase.ignoresSafeArea())
     .task {
       WebPlaybackAudioSessionPolicy.activate()

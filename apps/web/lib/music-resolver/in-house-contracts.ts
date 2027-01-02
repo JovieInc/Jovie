@@ -189,6 +189,7 @@ export interface ArtistCandidate {
 export interface InHouseSources {
   /** Optional ledger: what each provider actually answered this resolution. */
   readonly health?: ProviderHealth;
+  readonly artistDegradation?: MusicSourceDegradation;
   trackByIsrc(
     isrc: string,
     territory: string

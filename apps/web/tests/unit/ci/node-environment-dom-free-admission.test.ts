@@ -17,6 +17,10 @@ const nodeEntries: string[] = JSON.parse(readFileSync(listPath, 'utf8'));
 const baseline: string[] = JSON.parse(readFileSync(baselinePath, 'utf8'));
 
 describe('DOM-free *.test.ts admission (shrink-only baseline)', () => {
+  // Reuse a successful admission scan only for the next read-only check.
+  // A filtered run, retry or baseline write must still scan for itself.
+  let admitted: readonly string[] | undefined;
+
   it('keeps a sorted baseline of DOM-free files still on jsdom', () => {
     expect(baseline).toEqual([...baseline].sort());
     expect(new Set(baseline).size).toBe(baseline.length);
@@ -27,10 +31,15 @@ describe('DOM-free *.test.ts admission (shrink-only baseline)', () => {
     const baselineSet = new Set(baseline);
     const unexpected = offenders.filter(path => !baselineSet.has(path));
     expect(unexpected, unexpected.join('\n')).toEqual([]);
+    if (process.env.TIGHTEN_BASELINES !== '1') {
+      admitted = Object.freeze(offenders);
+    }
   });
 
   it('shrinks the baseline when DOM-free files move to the node project', () => {
-    const offenders = domFreeTestFilesNotInNodeList(webRoot, nodeEntries);
+    const offenders =
+      admitted ?? domFreeTestFilesNotInNodeList(webRoot, nodeEntries);
+    admitted = undefined;
     if (process.env.TIGHTEN_BASELINES === '1') {
       writeFileSync(baselinePath, `${JSON.stringify(offenders, null, 2)}\n`);
       return;

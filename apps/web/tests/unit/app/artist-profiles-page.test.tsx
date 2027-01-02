@@ -54,6 +54,15 @@ vi.mock('next/navigation', () => ({
   notFound: vi.fn(),
 }));
 
+vi.mock('@/lib/marketing/positioning-hero.server', () => ({
+  resolveArtistProfilesHeroHeadline: async () => ({
+    variantId: 'v1-artist-profiles',
+    headline: ARTIST_PROFILE_COPY.hero.headline,
+  }),
+  formatArtistProfilesHeroHeadline: (line: string) => line,
+  positioningHeroSurfaceKey: () => 'artist_profiles.hero',
+}));
+
 vi.mock('@/components/marketing', () => ({
   MarketingContainer: ({ children }: ChildrenProps) => (
     <div data-testid='marketing-container'>{children}</div>
@@ -228,7 +237,7 @@ describe('ArtistProfilesPage', () => {
     expect(metadata.description).toBe(ARTIST_PROFILE_COPY.seo.description);
     expect(metadata.alternates?.canonical).toContain('/artist-profiles');
 
-    render(<ArtistProfilesPage />);
+    render(await ArtistProfilesPage());
 
     expect(screen.getByTestId('marketing-page-shell')).toBeInTheDocument();
     expect(screen.getByTestId('marketing-page-shell')).toHaveClass(

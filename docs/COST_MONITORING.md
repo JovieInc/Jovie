@@ -55,6 +55,11 @@ Hardening after the November pauses (2026-12-06):
   `ops/registry/spend.json` and reports both values through the existing deduplicated
   remediation. The registry snapshot and historical period dates are reference data.
   A PR that changes a budget entry records the live value and the date it was read.
+  The credentials spend check derives the active `billing-cycle` period from
+  `cycleStartDay` (same as Spend Guard) and does not re-fire cap remediation for a
+  closed cycle snapshot. A snapshot without `periodKey` still belongs to the
+  cycle of its `observedAt`; a missing key must not keep a prior-cycle dollar
+  amount alive (JOV-18491). Billing-cycle snapshots record `periodKey`.
 - Per-service rate-of-change alerts on the team's daily charges: a `resource-spike` (yesterday
   over 3x the prior 7-day mean, at least $0.50) and a `resource-creep` (last 7 days at least
   1.5x the 7 before and $1/day more). The November CDN rise climbed $3 to $13/day without ever
@@ -66,6 +71,11 @@ Hardening after the November pauses (2026-12-06):
   shrinks (`--write`; `--report` lists them for the paydown job). Hard invariants: no Vercel cron
   more often than every 30 minutes, total cron runs per day at or under the recorded ceiling, and
   `images.minimumCacheTTL` of at least one day.
+- Production CDN request shrink-only ceiling (JOV-17080): tracked in
+  `scripts/lib/prod-cdn-requests-baseline.json` (daily Pacific ceiling before the cut). This PR
+  moves only the **post-promote production-controller public-profile alias gate** onto the exact
+  immutable deployment URL; synthetic Playwright and other scheduled `jov.ie` canaries stay on the
+  canonical host until a follow-up proves bypass + journey parity on `*.vercel.app`.
 
 ### Production-continuity policy
 

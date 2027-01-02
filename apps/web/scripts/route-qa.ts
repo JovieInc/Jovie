@@ -8,6 +8,7 @@ import {
   chromium,
   type Page,
 } from 'playwright';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import { APP_ROUTES } from '../constants/routes';
 import { getAlternativeSlugs } from '../content/alternatives';
 import { getComparisonSlugs } from '../content/comparisons';
@@ -1172,7 +1173,6 @@ export async function runAuthenticatedRouteCapture(
       `${resource}-close-${receipt.teardown[resource]}`
     );
   };
-
   try {
     await checkpoint('browser-launch-started');
     const launchedBrowser = await runBounded('Browser launch', launchBrowser());
@@ -1181,13 +1181,14 @@ export async function runAuthenticatedRouteCapture(
 
     context = await runBounded(
       'Browser context creation',
-      browser.newContext({
-        viewport: { width: 1440, height: 960 },
-        colorScheme: 'dark',
-      })
+      browser.newContext(
+        syntheticBrowser({
+          viewport: { width: 1440, height: 960 },
+          colorScheme: 'dark',
+        })
+      )
     );
     await checkpoint('context-created');
-
     await checkpoint('page-bootstrap-pending');
     await checkpoint('navigation-started');
     const bootstrapResponse = await runBounded(
@@ -1640,12 +1641,13 @@ async function main() {
     : 5_000;
   try {
     browser = await chromium.launch({ headless: true });
-
     for (const routeCase of routeCases) {
-      const routeContext = await browser.newContext({
-        viewport: { width: 1440, height: 960 },
-        colorScheme: 'dark',
-      });
+      const routeContext = await browser.newContext(
+        syntheticBrowser({
+          viewport: { width: 1440, height: 960 },
+          colorScheme: 'dark',
+        })
+      );
       try {
         const result = await runRouteCase(routeContext, routeCase);
         results.push(result);

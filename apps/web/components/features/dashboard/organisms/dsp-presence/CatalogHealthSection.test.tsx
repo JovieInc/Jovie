@@ -87,6 +87,7 @@ describe('CatalogHealthSection', () => {
     );
 
     const header = screen.getByRole('button', { name: /Catalog Health/ });
+    expect(header).not.toHaveTextContent(/0 tracks/i);
     expect(header).toHaveAttribute('aria-expanded', 'false');
     expect(fetchMock).not.toHaveBeenCalled();
 

@@ -27,6 +27,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Streamed-placeholder cases live in AppShellFrameDedupe.placeholder.test.tsx
+// so this file stays inside the 500-line size budget.
 describe('AppShellFrameDedupe', () => {
   it('clears the frame shortcut reveal when its sidebar is removed', () => {
     vi.useFakeTimers();

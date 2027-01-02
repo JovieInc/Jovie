@@ -105,9 +105,9 @@ export function EntityResolutionProvider({
     return [releaseState, eventState]
       .map(state =>
         [
-          state?.dataUpdateCount ?? 0,
+          state?.dataUpdateCount,
           state?.dataUpdatedAt ?? 0,
-          state?.errorUpdateCount ?? 0,
+          state?.errorUpdateCount,
           state?.status ?? 'pending',
           state?.isInvalidated ?? true,
         ].join(':')

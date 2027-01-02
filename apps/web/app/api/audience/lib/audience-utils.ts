@@ -56,6 +56,21 @@ export function getActionWeight(linkType?: string) {
   return ACTION_WEIGHTS[linkType ?? 'other'] ?? 1;
 }
 
+export function trafficTags(result: {
+  isBot: boolean;
+  visitor?: string;
+}): string[] {
+  if (result.isBot) return ['bot'];
+  return result.visitor === 'unsure' ? ['unsure'] : [];
+}
+
+export function resolveAudienceIntent(
+  level: ReturnType<typeof deriveIntentLevel>,
+  tags: readonly string[]
+) {
+  return level === 'high' && tags.includes('unsure') ? 'medium' : level;
+}
+
 export function trimHistory<T>(items: T[], maxItems = 3) {
   return items.slice(0, maxItems);
 }

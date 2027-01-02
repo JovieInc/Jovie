@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { main } from '../../automation-liveness.mjs';
 import {
+  LIVENESS_BATCH_FINGERPRINT,
   livenessDecisions,
   livenessFingerprint,
 } from '../automation-registry.mjs';
@@ -173,7 +174,9 @@ describe('a lost restore resolves the alert instead of stranding it (JOV-9641)',
     ).toEqual([
       expect.objectContaining({
         action: 'red',
-        fingerprint: HEARTBEAT,
+        fingerprint: LIVENESS_BATCH_FINGERPRINT,
+        id: 'batch',
+        ids: ['summer:heartbeat'],
       }),
     ]);
   });
@@ -252,7 +255,18 @@ describe('quota deferral retains reconciliation memory across a lost restore', (
         ).toBe(false);
         expect(
           livenessDecisions({ results: [row(id, 'fresh')] }, saved)
-        ).toEqual([{ action: 'green', fingerprint, id }]);
+        ).toEqual([
+          { action: 'green', fingerprint, id },
+          ...(saved[LIVENESS_BATCH_FINGERPRINT] === 'red'
+            ? [
+                {
+                  action: 'green',
+                  fingerprint: LIVENESS_BATCH_FINGERPRINT,
+                  id: 'batch',
+                },
+              ]
+            : []),
+        ]);
       } finally {
         stdout.mockRestore();
         vi.useRealTimers();

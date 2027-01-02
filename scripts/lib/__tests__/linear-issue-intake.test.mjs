@@ -6,6 +6,9 @@ import {
   remediationKey,
   remediationTriggersEnabled,
   reopenLinearIssue,
+  resolveLinearIssueByFingerprint,
+  signupAdmissionRemediationTitle,
+  titleNamesFingerprint,
   upsertLinearIssueByTitleFingerprint,
 } from '../linear-issue-intake.mjs';
 
@@ -22,6 +25,108 @@ const created = {
     },
   },
 };
+
+describe('resolveLinearIssueByFingerprint', () => {
+  const fingerprint = 'signup-admission-profile-truth';
+  const labelName = remediationKey(fingerprint);
+
+  it('closes the labeled intake issue, not a sentry duplicate title', () => {
+    const intake = {
+      id: 'intake',
+      title: signupAdmissionRemediationTitle(fingerprint),
+      labels: { nodes: [{ name: labelName }] },
+      state: { type: 'backlog' },
+    };
+    const sentryDup = {
+      id: 'sentry',
+      title: '[sentry] Error: signup-admission-profile-truth',
+      labels: { nodes: [] },
+      state: { type: 'started' },
+    };
+    expect(
+      resolveLinearIssueByFingerprint(
+        [sentryDup, intake],
+        fingerprint,
+        fingerprint
+      )
+    ).toBe(intake);
+  });
+
+  it('ignores a human title that only mentions the check in prose', () => {
+    const human = {
+      title: 'Please fix signup-admission-profile-truth soon',
+      labels: { nodes: [] },
+      state: { type: 'started' },
+    };
+    expect(
+      resolveLinearIssueByFingerprint([human], fingerprint, fingerprint)
+    ).toBeNull();
+  });
+
+  it('JOV-18466: recovery does not close Sentry duplicate; matches Symphony remediation title', () => {
+    const sentryDuplicate = {
+      id: 'jov-18466',
+      title: '[sentry] Error: signup-admission-profile-truth',
+      labels: { nodes: [] },
+      state: { type: 'started' },
+    };
+    const symphonyRemediation = {
+      id: 'symphony-remediation',
+      title: `Symphony remediation signup-admission ${fingerprint}`,
+      labels: { nodes: [] },
+      state: { type: 'started' },
+    };
+
+    expect(titleNamesFingerprint(sentryDuplicate.title, fingerprint)).toBe(
+      false
+    );
+    expect(
+      resolveLinearIssueByFingerprint(
+        [sentryDuplicate],
+        fingerprint,
+        fingerprint
+      )
+    ).toBeNull();
+
+    expect(titleNamesFingerprint(symphonyRemediation.title, fingerprint)).toBe(
+      true
+    );
+    expect(
+      resolveLinearIssueByFingerprint(
+        [symphonyRemediation],
+        fingerprint,
+        fingerprint
+      )
+    ).toBe(symphonyRemediation);
+  });
+
+  it('matches bot title patterns without bare substring false positives', () => {
+    expect(
+      titleNamesFingerprint(
+        '[Jovie] Ship foo (Codex) [dream:0123456789]',
+        '[dream:0123456789]'
+      )
+    ).toBe(true);
+    expect(
+      titleNamesFingerprint(
+        '[Fleet] Repair count-only snapshots [fleet-captain-baselines]',
+        'fleet-captain-baselines'
+      )
+    ).toBe(true);
+    expect(
+      titleNamesFingerprint(
+        'Symphony remediation main-red-eject 0123456789abcdef0123',
+        '0123456789abcdef0123'
+      )
+    ).toBe(true);
+    expect(
+      titleNamesFingerprint(
+        '[sentry] Error: signup-admission-profile-truth',
+        fingerprint
+      )
+    ).toBe(false);
+  });
+});
 
 describe('upsertLinearIssueByTitleFingerprint', () => {
   it('fails closed without a Linear key', async () => {

@@ -11,7 +11,7 @@ import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 import { NO_STORE_HEADERS, RETRY_AFTER_SERVICE } from '@/lib/http/headers';
 import { scheduleAfter } from '@/lib/next/schedule-after';
 import { getClientIP } from '@/lib/rate-limit';
-import { extractAsnFromRequest } from '@/lib/utils/bot-detection';
+
 import { logger } from '@/lib/utils/logger';
 import {
   listRecentPublicVideos,
@@ -137,10 +137,9 @@ export async function POST(request: Request) {
   }
 
   const ip = getClientIP(request);
-  const asn = extractAsnFromRequest(request);
 
   try {
-    await assertRequestAdmitted({ ip, asn });
+    await assertRequestAdmitted({ ip, headers: request.headers });
     const ref = parseYouTubeChannelInput(parsed.data.channel);
     const channel = ref ? await resolveYouTubeChannel(ref) : null;
     if (!channel) {

@@ -106,6 +106,14 @@ const PLATFORM_CONFIGS: Record<string, PlatformHandleConfig> = {
     hosts: ['twitch.tv', 'www.twitch.tv'],
     requiresAtSymbol: false,
   },
+  soundcloud: {
+    hosts: ['soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com'],
+    requiresAtSymbol: false,
+  },
+  venmo: {
+    hosts: ['venmo.com', 'www.venmo.com', 'account.venmo.com'],
+    requiresAtSymbol: false,
+  },
   snapchat: {
     hosts: ['snapchat.com', 'www.snapchat.com'],
     requiresAtSymbol: false,
@@ -119,6 +127,36 @@ const PLATFORM_CONFIGS: Record<string, PlatformHandleConfig> = {
  */
 function resolveHandleSegment(host: string, segments: string[]): string | null {
   const first = segments[0];
+  if (!first) return null;
+  if (host.endsWith('venmo.com')) {
+    if (first === 'u') return segments[1] ?? null;
+    if (
+      [
+        'pay',
+        'code',
+        'signup',
+        'signin',
+        'account',
+        'transfer',
+        'login',
+      ].includes(first)
+    )
+      return null;
+  }
+  if (
+    host.endsWith('soundcloud.com') &&
+    [
+      'discover',
+      'search',
+      'you',
+      'charts',
+      'stream',
+      'upload',
+      'stations',
+      'pages',
+    ].includes(first)
+  )
+    return null;
   if (host.includes('snapchat.com') && first === 'add')
     return segments[1] ?? null;
   if (

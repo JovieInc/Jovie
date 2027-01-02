@@ -1351,6 +1351,7 @@ const FLEET_PROMOTION_GATE_LANE = [
   'scripts/fleet-gate/fleet_admission_receipt.py',
   'scripts/fleet-gate/gem-priority-gate.py',
   'scripts/fleet-gate/tests/gem-priority-gate.test.py',
+  'scripts/fleet-gate/tests/observe-main-pagination.test.py',
   'scripts/fleet-gate/tests/test_evaluate_fleet_gate.py',
   'scripts/fleet-gate/tests/test_fleet_admission_receipt.py',
   'scripts/lib/__tests__/automation-verify.test.mjs',
@@ -1927,6 +1928,7 @@ describe('automation-verify affected scope', () => {
         pythonUnittestTests: [
           'scripts/fleet-gate/tests/closure-health.test.py',
           'scripts/fleet-gate/tests/gem-priority-gate.test.py',
+          'scripts/fleet-gate/tests/observe-main-pagination.test.py',
         ],
         scriptVitestTests: ['scripts/lib/__tests__/automation-verify.test.mjs'],
       });

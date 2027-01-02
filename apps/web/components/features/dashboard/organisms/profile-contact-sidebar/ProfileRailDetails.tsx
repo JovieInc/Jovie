@@ -156,7 +156,7 @@ export function ProfileRailDetails({
           <PropertyRows rows={shownLinks} />
           {hiddenLinkCount > 0 ? (
             <p className='pt-1 text-2xs leading-4 text-tertiary-token'>
-              {hiddenLinkCount} more in Identity
+              {hiddenLinkCount} more in Profile
             </p>
           ) : null}
         </DrawerSection>

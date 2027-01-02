@@ -175,9 +175,14 @@ export function CliLandingPage() {
               >
                 {CLI_MCP_CLIENTS_HEADING}
               </h3>
-              <p className='text-pretty mt-3 text-base leading-relaxed text-secondary-token'>
-                {CLI_MCP_REMOTE_BODY}
-              </p>
+              {CLI_MCP_REMOTE_BODY.map(paragraph => (
+                <p
+                  key={paragraph}
+                  className='text-pretty mt-3 text-base leading-relaxed text-secondary-token'
+                >
+                  {paragraph}
+                </p>
+              ))}
               <p className='text-pretty mt-3 text-base leading-relaxed text-secondary-token'>
                 {CLI_MCP_STDIO_BODY}
               </p>

@@ -11,7 +11,10 @@ import {
   DESKTOP_BUNDLE_BUDGET,
   normalizeDesktopBundleSelection,
 } from './source-validation-desktop-bundle.test-support.mjs';
-import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
+import {
+  normalizeFleetEvidenceLookupFailure,
+  normalizeOwnedOrchestrationEvidenceReady,
+} from './source-validation-fleet-evidence-lookup.test-support.mjs';
 import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
 import {
   BASE_PROOF,
@@ -192,6 +195,8 @@ export function assertOriginalJobsRetained(current, baseline) {
     REFERENCE_PACK_STEP,
     DOCS_FIRST,
     'Agent first-attempt invariants (advisory)',
+    'Connector-first instruction check (advisory)',
+    'Agent PR review metadata (advisory)',
     DESKTOP_BUNDLE_BUDGET,
     tokens,
   ]);
@@ -256,9 +261,11 @@ export function assertOriginalJobsRetained(current, baseline) {
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
-        ? normalizeFleetEvidenceLookupFailure(
-            normalizeReadyWidening(current.jobs[id], job, keep),
-            job
+        ? normalizeOwnedOrchestrationEvidenceReady(
+            normalizeFleetEvidenceLookupFailure(
+              normalizeReadyWidening(current.jobs[id], job, keep),
+              job
+            )
           )
         : current.jobs[id];
     const left =
@@ -273,7 +280,9 @@ export function assertOriginalJobsRetained(current, baseline) {
     const right =
       id === 'unit'
         ? normalizeUnitJob(withVitestBudget(job))
-        : normalizeSourceJob(job);
+        : id === 'ready'
+          ? normalizeOwnedOrchestrationEvidenceReady(normalizeSourceJob(job))
+          : normalizeSourceJob(job);
     assert.deepEqual(strip(left), strip(right), id);
     for (const name of owned) {
       const added = (actual.steps ?? []).filter(step => step.name === name);

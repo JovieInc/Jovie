@@ -7,6 +7,7 @@ import {
 import { appUserIdFilter } from '@/lib/auth/app-user-id';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { CACHE_TAGS, CACHE_TTL, createAudienceDataTag } from '@/lib/cache/tags';
+import { countedAudience } from '@/lib/db/queries/counted-audience';
 import { audienceMembers } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -39,6 +40,7 @@ async function fetchBuckets(
       const scope = and(
         ownership,
         eq(audienceMembers.creatorProfileId, profileId),
+        countedAudience(),
         buildSegmentFilter(segments, columns)
       );
       const dayExpr = drizzleSql<

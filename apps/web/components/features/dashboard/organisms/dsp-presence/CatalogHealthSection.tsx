@@ -59,12 +59,13 @@ function getCatalogHeaderText(opts: {
   scanFailed: boolean;
   neverScanned: boolean;
   allClear: boolean;
-  matchedCount: number;
+  matchedCount: number | undefined;
   unresolvedCount: number;
 }): string {
   if (opts.isScanning) return 'Scanning...';
   if (opts.scanFailed) return 'Scan failed';
   if (opts.neverScanned) return 'Catalog Health';
+  if (opts.allClear && opts.matchedCount === undefined) return 'Catalog Health';
   if (opts.allClear) return `All clear — ${opts.matchedCount} ISRCs matched`;
   return `Catalog Health — ${opts.unresolvedCount} to review`;
 }
@@ -314,7 +315,6 @@ function CatalogHealthSectionContent({
   // No Spotify = hidden entirely
   if (!spotifyId) return null;
 
-  // Determine section header content
   const scan = data?.scan;
   const neverScanned = !scan && !isScanning;
   const unresolvedCount = unresolvedNotInCatalog.length + missingFromDsp.length;
@@ -327,7 +327,7 @@ function CatalogHealthSectionContent({
     scanFailed,
     neverScanned,
     allClear,
-    matchedCount: scan?.matchedCount ?? 0,
+    matchedCount: scan?.matchedCount,
     unresolvedCount,
   });
 

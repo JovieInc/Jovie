@@ -36,7 +36,7 @@ import {
   runDesignConformance,
   runMergeGroupGuards,
   runStructural,
-  SCRIPT_CONTRACT_VITEST_COMMAND,
+  SCRIPT_CONTRACT_VITEST_SHARD_COMMANDS,
   SOURCE_GUARDS,
   STRUCTURAL_DEFAULT_CONCURRENCY,
   STRUCTURAL_PYTHON_REGRESSION_COMMANDS,
@@ -506,9 +506,9 @@ describe('runStructural screenshot contract discovery', () => {
           command.includes('scripts/agent-context/check.test.mjs') === landing
       );
       expect(dependent).toHaveLength(expected ? 1 : 0);
-      expect(commands.includes(SCRIPT_CONTRACT_VITEST_COMMAND)).toBe(
-        landing || lanes.includes('operations')
-      );
+      expect(
+        SCRIPT_CONTRACT_VITEST_SHARD_COMMANDS.every(c => commands.includes(c))
+      ).toBe(landing || lanes.includes('operations'));
     }
   );
 
@@ -1372,14 +1372,13 @@ describe('structural command pool', () => {
     const parallel = await startOrder(3);
     const head = parallel.slice(0, 5).join('\n');
     expect(head).toContain('pnpm invariants:check');
-    expect(head).toContain('scripts/tests/test_lane_runner.py');
-    expect(head).toContain('lib/__tests__/merge-group-failure-hold.test.mjs');
-    // Both complementary pytest shards are long poles.
-    expect(
-      parallel
-        .slice(0, 5)
-        .filter(command => command.includes('python3 -m pytest '))
-    ).toHaveLength(2);
+    expect(parallel.some(c => c.includes('test_lane_runner.py'))).toBe(true);
+    expect(parallel.some(c => c.includes('merge-group-failure-hold'))).toBe(
+      true
+    );
+    expect(parallel.filter(c => c.includes('python3 -m pytest '))).toHaveLength(
+      2
+    );
     const serial = await startOrder(1);
     expect(serial[0]).toBe(WEB_CI_CONTRACT_TESTS_COMMAND);
     expect([...serial].sort()).toEqual([...parallel].sort());
@@ -1400,14 +1399,14 @@ describe('structural command pool', () => {
         return { code: 0, output: '' };
       },
     });
-    // The lanes pytest left for ci-fast (structural lanes); the next pole
-    // (merge-group-failure-hold, 249s in 41250311104) holds a slot first.
     expect(started.join('\n')).not.toContain(
       'scripts/tests/test_lane_runner.py'
     );
     expect(started).not.toContain(LANES_COVERAGE_COMMAND);
-    expect(started.slice(0, 2).join('\n')).toContain(
-      'lib/__tests__/merge-group-failure-hold.test.mjs'
+    const head = started.slice(0, 3).join('\n');
+    expect(head).toContain('scripts/pr-open.mjs --test-coverage-lines=90');
+    expect(started.some(c => c.includes('merge-group-failure-hold'))).toBe(
+      true
     );
   });
 

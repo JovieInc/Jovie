@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 import {
   CRAWL_UA,
   firstPartyMetadata,
@@ -143,14 +144,16 @@ export function createContextFactory({
     if (!admission.allowed)
       throw new Error(`crawl ${admission.reason}: page not started`);
     const device = deviceOptions[viewport] ?? {};
-    const context = await browser.newContext({
-      viewport: viewports[viewport],
-      ...device,
-      ...(device.userAgent
-        ? { userAgent: markedUserAgent(device.userAgent) }
-        : {}),
-      ...(identity === 'signed-in' ? { storageState } : {}),
-    });
+    const context = await browser.newContext(
+      syntheticBrowser({
+        viewport: viewports[viewport],
+        ...device,
+        ...(device.userAgent
+          ? { userAgent: markedUserAgent(device.userAgent) }
+          : {}),
+        ...(identity === 'signed-in' ? { storageState } : {}),
+      })
+    );
     try {
       evidence.observe(context);
       if (protectionCookies.length)

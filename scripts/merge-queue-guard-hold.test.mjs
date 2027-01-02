@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
-import { healthyAdmissionResources } from './lib/__tests__/helpers/green-enroll-fixture.mjs';
+import { healthyAdmissionResources } from './lib/__tests__/helpers/green-enroll-admission-resources.mjs';
 import {
   guardReader,
   guardRunForRemoval,
@@ -119,6 +119,7 @@ function repository({
         }),
         list: Symbol('pulls.list'),
         listFiles: Symbol('pulls.listFiles'),
+        listReviews: Symbol('pulls.listReviews'),
       },
       git: {
         getRef: async () => ({ data: { object: { sha: BASE } } }),
@@ -172,6 +173,7 @@ function repository({
         return [...(state.statuses.get(params.ref) ?? [])];
       if (endpoint === github.rest.issues.listComments)
         return [...state.comments];
+      if (endpoint === github.rest.pulls.listReviews) return [];
       if (endpoint === github.rest.pulls.listFiles)
         return [{ filename: 'apps/web/page.tsx' }];
       throw new Error(`unexpected paginate ${String(endpoint)}`);

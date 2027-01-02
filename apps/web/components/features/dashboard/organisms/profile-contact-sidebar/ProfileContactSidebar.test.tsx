@@ -137,20 +137,19 @@ vi.mock('@/components/organisms/profile-sidebar/ProfileSidebarHeader', () => ({
 
 vi.mock('./ProfileContactSidebarSections', () => ({
   PROFILE_SUMMARY_CLASSNAME: 'profile-summary-inset',
-  ProfileBentoView: ({
-    onEditProfile,
-    onManageConnections,
-  }: {
+  ProfileBentoView: (props: {
+    blocker?: { message: string } | null;
     onEditProfile: () => void;
     onManageConnections: (destination: string) => void;
   }) => (
     <div>
-      <button type='button' onClick={onEditProfile}>
+      {props.blocker?.message}
+      <button type='button' onClick={props.onEditProfile}>
         Edit profile
       </button>
       <button
         type='button'
-        onClick={() => onManageConnections(mockState.destination)}
+        onClick={() => props.onManageConnections(mockState.destination)}
       >
         Manage identity
       </button>
@@ -378,6 +377,7 @@ describe('ProfileContactSidebar a11y', () => {
 
     mockState.previewReady = true;
     const { container } = renderSidebar();
+    expect(container).toHaveTextContent('Profile private.');
     await expectNoA11yViolations(container);
   });
 });
@@ -456,8 +456,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
   });
 
   it('pushes the route when pinned and floats only a transient preview', () => {
-    // Founder call (2026-11-08): an open/pinned rail pushes content; only the
-    // hover/focus preview overlays it.
+    // Only hover and focus previews overlay content. Pinned rails push it.
     const view = renderSidebar();
     expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
       'data-presentation',
@@ -493,10 +492,9 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
 
   it('keeps explicit mobile dismissal in the read-only profile preview', () => {
     renderSidebar();
-    expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
-      'data-mobile-dismissal',
-      'true'
-    );
+    const rail = screen.getByTestId('profile-contact-sidebar');
+    expect(rail).not.toHaveAttribute('data-content-bleed');
+    expect(rail).toHaveAttribute('data-mobile-dismissal', 'true');
   });
 
   it.each(['failed', 'stalled'])(
@@ -537,6 +535,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     const rail = screen.getByTestId('profile-contact-sidebar-skeleton');
     expect(rail).toHaveAttribute('id', 'shell-artist-profile-rail');
     expect(rail).toHaveAttribute('data-close-handler', 'present');
+    expect(rail).not.toHaveAttribute('data-content-bleed');
     expect(rail).toHaveAttribute('data-mobile-dismissal', 'true');
     expect(
       screen.getByTestId('profile-contact-sidebar-skeleton')

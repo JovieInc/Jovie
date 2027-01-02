@@ -3,6 +3,7 @@
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import {
   loadAuthCookies,
   loadPerformanceProtectedOriginCookies,
@@ -206,7 +207,7 @@ async function bootstrapShareOriginCookies(
   shareUrl: string,
   baseUrl: string
 ) {
-  const context = await browser.newContext();
+  const context = await browser.newContext(syntheticBrowser());
   try {
     const page = await context.newPage();
     await page.goto(shareUrl, {

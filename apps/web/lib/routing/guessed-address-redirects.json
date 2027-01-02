@@ -58,10 +58,5 @@
     "source": "/directory",
     "destination": "/artists",
     "permanent": true
-  },
-  {
-    "source": "/:handle([jJ][oO][vV][iI][eE])",
-    "destination": "/",
-    "permanent": false
   }
 ]

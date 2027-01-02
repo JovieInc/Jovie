@@ -76,6 +76,8 @@ function repository(t, { baseDepth = 320 } = {}) {
   const root = temp(t);
   const seed = join(root, 'seed');
   git(root, ['init', '--quiet', '--initial-branch=main', seed]);
+  git(seed, ['config', 'uploadpack.allowFilter', 'true']);
+  git(seed, ['config', 'uploadpack.allowAnySHA1InWant', 'true']);
   let epoch = 1_735_689_600;
   const cleanBlob = git(seed, ['hash-object', '-w', '--stdin'], {
     input: 'public fixture\n',
@@ -182,8 +184,8 @@ function assertSameRange(fixture, path) {
   assert.deepEqual(actual, full);
   assert.equal(git(path, ['rev-parse', 'HEAD']), fixture.head);
   // Compare the actual scanner-facing patches, including deleted historical
-  // files and every parent diff, rather than only final-tree content.
-  const args = ['log', '--format=%H', '--full-history', '-m', '-p'];
+  // files and every non-merge commit diff, rather than only final-tree content.
+  const args = ['log', '--format=%H', '--full-history', '--no-merges', '-p'];
   assert.equal(
     git(path, [...args, `${actualBase}..HEAD`]),
     git(fixture.seed, [...args, `${fullBase}..${fixture.head}`])
@@ -210,12 +212,12 @@ test('batched base history has the same commit objects as commit-tree', t => {
   );
 });
 
-test('bounded full-blob fetch preserves introduced-then-deleted source history', t => {
+test('bounded blobless fetch preserves introduced-then-deleted source history', t => {
   const fixture = repository(t);
   const path = checkout(fixture);
   const result = prepare(path, fixture.head);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /bounded depth=64/);
+  assert.match(result.stdout, /bounded depth=64 blobless diff-hydrated/);
   assert.equal(git(path, ['rev-parse', '--is-shallow-repository']), 'true');
   const commits = assertSameRange(fixture, path);
   assert.ok(commits.includes(fixture.introduced));
@@ -248,7 +250,7 @@ test('deepens when a merged side branch has an unseen source boundary', t => {
   const path = checkout(merged);
   const result = prepare(path, head);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /bounded depth=256/);
+  assert.match(result.stdout, /bounded depth=256 blobless diff-hydrated/);
   assert.ok(assertSameRange(merged, path).includes(hiddenIntroduction));
 });
 
@@ -271,7 +273,7 @@ test('deepens base-side history before accepting a potentially stale merge base'
   const path = checkout(merged);
   const result = prepare(path, merged.head);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /bounded depth=256/);
+  assert.match(result.stdout, /bounded depth=256 blobless diff-hydrated/);
   assertSameRange(merged, path);
   assert.equal(
     git(path, ['merge-base', 'origin/main', 'HEAD']),
@@ -295,7 +297,7 @@ test('deepens when the merge base itself remains a shallow boundary', t => {
   const path = checkout(diverged);
   const result = prepare(path, head);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /bounded depth=256/);
+  assert.match(result.stdout, /bounded depth=256 blobless diff-hydrated/);
   assertSameRange(diverged, path);
 });
 

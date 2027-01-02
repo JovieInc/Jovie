@@ -4,7 +4,7 @@ import {
   decideClaimVerification,
   profileIdFromClaimCardKey,
 } from '@/lib/claim/claim-verification-review.server';
-import { captureError } from '@/lib/error-tracking';
+import { captureError, captureWarning } from '@/lib/error-tracking';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import { authorizeSummerControl } from '@/lib/ovie/control';
 import { recordOvieInboxDecision } from '@/lib/ovie/inbox.server';
@@ -106,6 +106,13 @@ export async function POST(
       });
       // Already decided elsewhere still closes the card; real failures don't.
       if (claim.outcome !== 'decided' && claim.outcome !== 'not_pending') {
+        // The founder answered and nothing was saved. Someone has to fix why.
+        await captureWarning('Claim decision refused', undefined, {
+          route: ROUTE,
+          cardId: id,
+          decision: parsed.data.decision,
+          outcome: claim.outcome,
+        });
         return claimDecisionResponse(claim);
       }
     }

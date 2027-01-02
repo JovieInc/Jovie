@@ -8,6 +8,7 @@ import test from 'node:test';
 import { load as yamlLoad } from 'js-yaml';
 import { buildTopology, findCycle, serializeTopology, syncTopology, validateTopology } from './ci-workflow-topology.mjs';
 import { scan as scanAiReviewBoundary } from './company-guards/ai-review-boundary.mjs';
+import { validateCiPlaywrightSetupTimeout } from './invariants/ci-playwright-setup-timeout.mjs';
 import { validateE2eMatrixTopology } from './invariants/e2e-matrix-topology.mjs';
 import { E2E_MATRIX_SHARD_COUNT } from './lib/e2e-matrix-topology.mjs';
 import { evaluateIf, GAP_BASELINE, gapRatchetErrors, jobName, loadPolicy, loadWorkflows, parityClock, requiredContexts, validateQueueParity } from './lib/queue-parity.mjs';
@@ -58,6 +59,10 @@ test('Pen drafts share one editor across runs and retain pending frame jobs', ()
 
 test('e2e full matrix topology stays within shard wall-budget contract', () => {
   assert.deepEqual(validateE2eMatrixTopology(), []);
+});
+
+test('merge-queue Playwright setup fails fast when cache or install hangs', () => {
+  assert.deepEqual(validateCiPlaywrightSetupTimeout(), []);
 });
 
 test('full matrix timeouts preserve artifact scanning and fail the test step', {

@@ -312,6 +312,7 @@ describe('AnalyticsSidebar first look (no visits in range)', () => {
 
   it('never shows the empty state while loading, so the skeleton holds the loaded layout', () => {
     renderView({ data: undefined, loading: true });
+    expect(screen.queryByText('Tip Link Visits')).toBeNull();
 
     expect(
       screen.queryByTestId('analytics-rail-empty-state')

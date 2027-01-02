@@ -73,13 +73,22 @@ export function readBuildPage(
   const source = relative(WEB_ROOT, htmlPath);
   if (!existsSync(htmlPath)) return { target, html: null, status: 0, source };
   let status = 200;
+  let location: string | undefined;
   if (existsSync(`${stem}.meta`)) {
     const meta = JSON.parse(readFileSync(`${stem}.meta`, 'utf8')) as {
       status?: number;
+      headers?: { location?: string };
     };
     status = meta.status ?? 200;
+    location = meta.headers?.location;
   }
-  return { target, html: readFileSync(htmlPath, 'utf8'), status, source };
+  return {
+    target,
+    html: readFileSync(htmlPath, 'utf8'),
+    status,
+    location,
+    source,
+  };
 }
 
 export async function fetchPage(
@@ -96,6 +105,7 @@ export async function fetchPage(
       target,
       html: await response.text(),
       status: response.status,
+      location: response.headers.get('location'),
       source: url,
     };
   } catch {

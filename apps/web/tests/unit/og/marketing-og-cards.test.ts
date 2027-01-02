@@ -52,7 +52,7 @@ describe('marketing OG cards', () => {
       expect(buf.readUInt32BE(16)).toBe(MARKETING_OG_SIZE.width);
       expect(buf.readUInt32BE(20)).toBe(MARKETING_OG_SIZE.height);
     }
-    expect(files.size).toBe(13);
+    expect(files.size).toBe(14);
   });
 
   it('renders the default card to a PNG', async () => {
