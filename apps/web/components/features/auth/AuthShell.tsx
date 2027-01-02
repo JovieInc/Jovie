@@ -52,7 +52,7 @@ import { logger } from '@/lib/utils/logger';
 import { preserveAuthTouchOwnership } from './constants';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
 import { GoogleOneTap } from './GoogleOneTap';
-import { prefersEmailInSetup, type SavePageAuth } from './save-page-auth';
+import { googleRefusesBrowser, type SavePageAuth } from './save-page-auth';
 import { useAuthEmailStep } from './useAuthEmailStep';
 import { useAuthOfferTracking } from './useAuthOfferTracking';
 
@@ -178,10 +178,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       : null;
   const resolvedRedirect =
     offerCallback ?? fallbackRedirectUrl ?? defaultRedirect;
-  const emailFirst =
-    Boolean(props.savePage) &&
-    hasHydrated &&
-    prefersEmailInSetup(navigator.userAgent);
+  const emailFirst = hasHydrated && googleRefusesBrowser(navigator.userAgent);
   const enabledOAuthProviders = useMemo(
     () =>
       getEnabledAuthOAuthProviders().filter(p => !emailFirst || p !== 'google'),
@@ -387,6 +384,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
           mode={mode}
           suppress={
             suppressOneTap ||
+            emailFirst ||
             !hasHydrated ||
             pendingProvider !== null ||
             otpStepActive
@@ -404,6 +402,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
         oppositeModeUrl={crossLinkUrl}
         forceHardNavigation={forceOppositeModeHardNavigation}
         providers={enabledOAuthProviders}
+        emailFirst={emailFirst}
         pendingProvider={pendingProvider}
         interactive={hasHydrated}
         errorMessage={oauthError}
@@ -476,6 +475,7 @@ function AuthOAuthStartSurface({
   oppositeModeUrl,
   forceHardNavigation,
   providers,
+  emailFirst,
   pendingProvider,
   interactive,
   errorMessage,
@@ -494,6 +494,8 @@ function AuthOAuthStartSurface({
   oppositeModeUrl: string;
   forceHardNavigation: boolean;
   providers: readonly PrimaryAuthOAuthProvider[];
+  /** Inside another app's browser: email goes above the providers left. */
+  emailFirst: boolean;
   pendingProvider: PrimaryAuthOAuthProvider | null;
   /** False until hydration — avoids silent no-op OAuth clicks. */
   interactive: boolean;
@@ -517,6 +519,13 @@ function AuthOAuthStartSurface({
   // Keep→auth left-aligns with StatusShell / waitlist so Reserve is one column.
   // Overlay densify (isPageSurface) is independent of this text alignment.
   const align = acceptChatCta ? 'left' : 'center';
+  const emailMethod = emailStep.separate ? (
+    <AuthEmailMethodButton
+      buttonRef={bindMethod}
+      disabled={providersBusy}
+      onClick={emailStep.openStep}
+    />
+  ) : null;
 
   return (
     <div data-auth-sso-surface>
@@ -554,6 +563,7 @@ function AuthOAuthStartSurface({
             aria-busy={providersBusy ? 'true' : undefined}
           >
             <legend className='sr-only'>Social sign-in options</legend>
+            {emailFirst ? emailMethod : null}
             {providers.map(provider => (
               <AuthProviderButtonSlot
                 key={provider}
@@ -563,13 +573,7 @@ function AuthOAuthStartSurface({
                 onClick={() => onProviderSelect(provider)}
               />
             ))}
-            {emailStep.separate ? (
-              <AuthEmailMethodButton
-                buttonRef={bindMethod}
-                disabled={providersBusy}
-                onClick={emailStep.openStep}
-              />
-            ) : null}
+            {emailFirst ? null : emailMethod}
           </fieldset>
         ) : null}
 

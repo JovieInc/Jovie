@@ -15,6 +15,11 @@
  *
  * There is no warn-only mode and no override flag. A hold fails the check.
  */
+
+import {
+  auditCapyApproval,
+  withCapyInlineEvidence,
+} from '../lanes/cross-family-capy-evidence.mjs';
 import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
 import {
   evaluateCrossFamilyReviewGate,
@@ -321,11 +326,10 @@ function capyApprovalHolds(input, writerFamily) {
   return null;
 }
 
-function evaluateCapyExactHeadReview(input, writerFamily) {
-  const headSha = String(input.headSha ?? '').toLowerCase();
+function latestCapyReviewOnHead(reviews, headSha) {
   /** @type {null | { state?: string, submitted_at?: string, body?: string }} */
   let latest = null;
-  for (const review of input.reviews ?? []) {
+  for (const review of reviews ?? []) {
     if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
     const state = String(review.state ?? '').toUpperCase();
     if (state !== 'APPROVED' && state !== 'COMMENTED') continue;
@@ -338,6 +342,12 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
       latest = review;
     }
   }
+  return latest;
+}
+
+function evaluateCapyExactHeadReview(input, writerFamily) {
+  const headSha = String(input.headSha ?? '').toLowerCase();
+  const latest = latestCapyReviewOnHead(input.reviews, headSha);
   if (!latest) return null;
   const state = String(latest.state ?? '').toUpperCase();
   if (
@@ -369,16 +379,18 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
 }
 
 /**
- * @param {{
+ * @typedef {{
  *   pr?: { headRefName?: string, body?: string, authorLogin?: string },
  *   headSha: string,
  *   commitMessage?: string,
  *   comments?: Array<{ body?: string, authorLogin?: string, createdAt?: string, updatedAt?: string }>,
  *   reviews?: Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
  *   reviewThreads?: Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string, body?: string }>,
- * }} input
+ *   inlineComments?: import('../lanes/cross-family-capy-evidence.mjs').InlineComment[] | null,
+ * }} AdmissionInput
  */
-export function evaluateCrossFamilyLaneAdmission(input) {
+/** @param {AdmissionInput} input */
+function evaluateLegacyAdmission(input) {
   const pr = input.pr ?? {};
   const headSha = String(input.headSha ?? '').toLowerCase();
   if (!isAgentPullRequest(pr)) {
@@ -439,4 +451,49 @@ export function evaluateCrossFamilyLaneAdmission(input) {
     if (exactHeadVerdict?.allowed) return { ...exactHeadVerdict, gate };
   }
   return { allowed: false, reason: gate.reason, gate };
+}
+
+/** @param {AdmissionInput} input */
+export function evaluateCrossFamilyLaneAdmission(input) {
+  const legacy = evaluateLegacyAdmission(input);
+  if (!legacy.allowed || legacy.reason === 'non-agent-pr') return legacy;
+  const head = input.headSha.toLowerCase();
+  const { family } = resolveWriterFamily({
+    body: input.pr?.body,
+    commitMessage: input.commitMessage,
+  });
+  const latest = latestCapyReviewOnHead(input.reviews, head);
+  const body = latest?.body ?? '';
+  const { hold, signedModel: reviewerModel } = auditCapyApproval(input, {
+    head,
+    body: stripCapyReviewBadge(body),
+    family,
+    needsSignature:
+      legacy.reason === 'cross-family-capy-native-review' &&
+      !parseCapyReviewModel(body),
+    isCapy: isCapyReviewerLogin,
+    knownFamilies: KNOWN_REVIEWER_FAMILIES,
+    modelAdmission: capyModelAdmission,
+  });
+  if (hold) return { allowed: false, reason: hold };
+  if (!reviewerModel) return legacy;
+  return {
+    ...legacy,
+    reviewerModel,
+    reviewerFamily: modelFamily(reviewerModel),
+  };
+}
+
+/** @param {AdmissionInput} input */
+export function evaluateCrossFamilyLaneAdmissionWithEvidence(
+  input,
+  pullPath,
+  readJson
+) {
+  return withCapyInlineEvidence(
+    input,
+    pullPath,
+    readJson,
+    evaluateCrossFamilyLaneAdmission
+  );
 }

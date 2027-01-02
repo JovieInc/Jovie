@@ -76,4 +76,19 @@ describe('visitor addresses', () => {
       message: expect.stringContaining('Page private'),
     });
   });
+  it('names the missing approval instead of sending the artist in a circle', () => {
+    expect(
+      releaseVisitorBlocker(
+        null,
+        {
+          ...release,
+          libraryState: {
+            approvalStatus: 'draft',
+            profileVisibility: 'visible',
+          },
+        },
+        false
+      )?.message
+    ).toBe('Page private. Needs approval');
+  });
 });

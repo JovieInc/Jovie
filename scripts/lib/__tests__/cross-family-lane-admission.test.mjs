@@ -178,7 +178,7 @@ test('exact-head Capy no issues without model holds until family is known', () =
   assert.equal(result.reason, 'capy-review-model-missing');
 });
 
-test('exact-head Capy no issues plus note admits when capy-ai names provider', () => {
+test('exact-head Capy no issues plus provider prose still needs a signed approval', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
@@ -200,8 +200,8 @@ test('exact-head Capy no issues plus note admits when capy-ai names provider', (
     ],
     reviewThreads: [],
   });
-  assert.equal(result.allowed, true);
-  assert.equal(result.reason, 'cross-family-capy-native-review');
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'capy-signed-approval-missing');
 });
 
 test('unresolved Capy finding on an older head still holds after GitHub re-pin', () => {

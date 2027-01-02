@@ -71,7 +71,7 @@ test('the exact-head remaining twin runs before the merge, structural after it',
     .filter(({ entry }) =>
       String(entry.if ?? '').includes('steps.structural-merge.outputs.run')
     );
-  assert.equal(own.length, 8);
+  assert.equal(own.length, 9);
   for (const { entry, at } of own) {
     assert.ok(at > merge, entry.name);
     assert.match(String(entry.if), /matrix\.parity_group == 'remaining'/);
@@ -221,6 +221,7 @@ test('a setup action that changed on main cannot break cleanup on an older branc
   const order = [
     MERGE,
     SETUP,
+    'Reuse prepared workspace on the merged tree',
     'Setup Node.js and pnpm on the merged tree',
     'Setup Playwright on the merged tree',
     JUDGE,

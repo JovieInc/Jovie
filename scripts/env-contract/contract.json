@@ -1066,6 +1066,10 @@
       "optional": "Product-specific founder offer; the YouTube thumbnails billing page hides the offer when unset (lib/stripe/config.ts)."
     },
     "STRIPE_SECRET_KEY": { "required": ["production", "preview"] },
+    "STRIPE_SUBSCRIPTION_SELLER": {
+      "required": [],
+      "optional": "Unset means Jovie sells subscriptions itself. Set to link only after Stripe has approved Managed Payments on the same account (lib/stripe/seller.ts)."
+    },
     "STRIPE_WEBHOOK_SECRET": { "required": ["production", "preview"] },
     "STRIPE_WEBHOOK_SECRET_MERCH": {
       "required": [],

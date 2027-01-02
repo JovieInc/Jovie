@@ -242,7 +242,7 @@ esac
 }
 
 describe('prepared Source Validation dependency reuse', () => {
-  it('limits the source opt-in to the two measured contract poles', () => {
+  it('limits the source opt-in to the measured contract and remaining poles', () => {
     const source = /** @type {{jobs: Record<string, SourceJob>}} */ (
       load(readFileSync('.github/workflows/source-validation.yml', 'utf8'))
     );
@@ -256,12 +256,20 @@ describe('prepared Source Validation dependency reuse', () => {
           job.strategy.matrix.include ??
           job.strategy.matrix.lane.map(lane => ({ lane }));
         for (const matrix of matrices) {
+          const mergedTreeSetup =
+            step.name === 'Setup Node.js and pnpm on the merged tree';
           expect(
             expression(step.with.prefer_prepared_workspace, { matrix })
           ).toBe(
-            matrix.lane === 'control-contracts' || matrix.shard === 'contracts'
-              ? 'true'
-              : 'false'
+            mergedTreeSetup
+              ? matrix.parity_group === 'remaining'
+                ? 'true'
+                : 'false'
+              : matrix.lane === 'control-contracts' ||
+                  matrix.shard === 'contracts' ||
+                  matrix.parity_group === 'remaining'
+                ? 'true'
+                : 'false'
           );
         }
       }
@@ -274,6 +282,41 @@ describe('prepared Source Validation dependency reuse', () => {
     expect(
       source.jobs.unit.steps.some(step => step.with?.prefer_prepared_workspace)
     ).toBe(true);
+    const reuse = source.jobs.unit.steps.find(
+      step => step.name === 'Reuse prepared workspace on the merged tree'
+    );
+    const mergedSetup = source.jobs.unit.steps.find(
+      step => step.name === 'Setup Node.js and pnpm on the merged tree'
+    );
+    expect(reuse?.run).toBe(
+      'node scripts/ci/reuse-merged-prepared-workspace.mjs'
+    );
+    expect(mergedSetup?.if).toContain(
+      "steps.merged-workspace.outputs.reuse != 'true'"
+    );
+  });
+
+  it('falls back when the merged tree cannot reuse the prepared workspace', () => {
+    const root = mkdtempSync(join(tmpdir(), 'jovie-merged-reuse-'));
+    roots.push(root);
+    const output = join(root, 'github-output');
+    writeFileSync(output, '');
+    const result = spawnSync(
+      process.execPath,
+      [join(process.cwd(), 'scripts/ci/reuse-merged-prepared-workspace.mjs')],
+      {
+        cwd: process.cwd(),
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          GITHUB_WORKSPACE: root,
+          GITHUB_OUTPUT: output,
+        },
+      }
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('reuse=false');
+    expect(readFileSync(output, 'utf8')).toContain('reuse=false');
   });
 
   it('reuses only opted-in exact successful hosted restores in the supported workflows', () => {

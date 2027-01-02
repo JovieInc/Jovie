@@ -53,6 +53,7 @@ export function releaseVisitorBlocker(
   const reason = publicReleaseBlocker(
     {
       ...release,
+      ...release.libraryState,
       releaseDate: release.releaseDate,
       artworkUrl: release.artworkUrl,
 

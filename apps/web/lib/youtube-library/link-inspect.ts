@@ -1,6 +1,14 @@
 /** Preview-only Jovie link inspect for imported YouTube videos. */
 
-export const YOUTUBE_DESCRIPTION_MAX_CHARS = 5000;
+/** YouTube counts bytes, not characters: an emoji is four of them. */
+export const YOUTUBE_DESCRIPTION_MAX_BYTES = 5000;
+
+export function descriptionTooLong(description: string): boolean {
+  return (
+    new TextEncoder().encode(description).length > YOUTUBE_DESCRIPTION_MAX_BYTES
+  );
+}
+
 export const JOVIE_SMART_LINK_HOSTS = [
   'jov.ie',
   'www.jov.ie',
@@ -181,7 +189,7 @@ export function inspectYouTubeLink(input: {
   if (stale) {
     const nextUrl = keepQuery(expected, stale.url);
     const proposed = current.replace(stale.raw, nextUrl.toString());
-    if (proposed.length > YOUTUBE_DESCRIPTION_MAX_CHARS) {
+    if (descriptionTooLong(proposed)) {
       return {
         ...none(
           'stale',
@@ -210,7 +218,7 @@ export function inspectYouTubeLink(input: {
   const proposed = body
     ? `${body}\n\nListen: ${expected}`
     : `Listen: ${expected}`;
-  if (proposed.length > YOUTUBE_DESCRIPTION_MAX_CHARS) {
+  if (descriptionTooLong(proposed)) {
     return none(
       'missing',
       'Blocked. Inserting the Jovie link would exceed the YouTube description limit.',

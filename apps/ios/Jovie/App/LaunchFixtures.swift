@@ -223,17 +223,37 @@ extension LaunchFixtures {
     return arguments.dropFirst(index + 1).first
   }
 
-  /// The two lines of chat behind the offline bar.
+  /// The two lines of chat behind the offline and paying bars.
   static func conversation(for mode: LaunchMode) -> [MobileChatTimelineItem] {
     guard mode == .uiTestingChat || mode == .uiTestingChatOffline else { return [] }
-    guard argument("-short-chat") else { return [] }
-    func line(_ role: MobileChatTimelineRole, _ text: String) -> MobileChatTimelineItem {
+    let web = argument("-finish-on-web")
+    guard web || value("-plan") != nil || argument("-short-chat") else { return [] }
+    func line(_ role: MobileChatTimelineRole, _ text: String, url: URL? = nil) -> MobileChatTimelineItem {
       .init(id: "fixture-\(role.rawValue)", role: role, content: text, status: .completed,
-            clientTurnId: "fixture-turn", requiresWebHandoff: false, handoffURL: nil)
+            clientTurnId: "fixture-turn", requiresWebHandoff: url != nil, handoffURL: url)
+    }
+    if web {
+      return [line(.user, "Change my profile photo"),
+              line(.assistant, "You can add the new photo on the web.",
+                   url: URL(string: "https://jov.ie/app/chat/fixture"))]
     }
     return [line(.user, "What should I post this week?"),
             line(.assistant, "Post the acoustic clip on Tuesday, then the tour poster on Friday. "
               + "Both point to North Window.")]
+  }
+
+  @MainActor static func planStore() -> PlanStore {
+    guard !LaunchMode.current().usesLiveAuth else { return PlanStore() }
+    let country = argument("-outside-us") ? "GBR" : "USA"
+    return PlanStore(storefront: { country })
+  }
+
+  /// The web's answer about a plan, made up by the UI test itself so the app
+  /// never holds a price. Nothing here can reach billing.
+  static func plan(for mode: LaunchMode) -> MobilePlan? {
+    guard mode == .uiTestingChat || mode == .uiTestingSettings, value("-plan") != nil,
+          let answer = ProcessInfo.processInfo.environment["JOVIE_UI_TEST_PLAN"] else { return nil }
+    return try? JSONDecoder().decode(MobilePlan.self, from: Data(answer.utf8))
   }
 
   static func bar(_ name: String? = nil, for mode: LaunchMode = .current()) -> Bar? {

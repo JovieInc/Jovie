@@ -6,6 +6,7 @@ import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { redisStoreEnvFrom, selectRedisStore } from '@/lib/redis-store';
 import { stripe } from './client';
 import { StripeRetryExhaustedError } from './retry';
+import { soldByLink, subscriptionSeller } from './seller';
 
 /** Leave at least this much checkout budget for Stripe after waiting on the lock. */
 const CHECKOUT_LOCK_WAIT_RESERVE_MS = 500;
@@ -165,6 +166,7 @@ export async function reconcileCheckouts(
       s.expires_at > Date.now() / 1000 + 600 &&
       s.metadata?.jovie_replaced !== '1' &&
       s.metadata?.checkout_source === target.source &&
+      soldByLink(s) === (subscriptionSeller() === 'link') &&
       s.success_url === target.successUrl &&
       s.cancel_url === target.cancelUrl &&
       s.line_items?.data.length === 1 &&

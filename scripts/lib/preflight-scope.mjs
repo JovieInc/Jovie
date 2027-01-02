@@ -10,11 +10,15 @@
  *    as a warning, not a local red. CI is still the authority.
  */
 import { existsSync } from 'node:fs';
-import { cpus, homedir, loadavg } from 'node:os';
+import { availableParallelism, cpus, homedir, loadavg } from 'node:os';
 import path from 'node:path';
 import { acquireSlot, defaultLockDir } from './preflight-lock.mjs';
 import { recordTimings } from './preflight-timing.mjs';
-import { isInfraTimeout } from './prepush-offload.mjs';
+import {
+  isInfraTimeout,
+  SLOT_DEFERRED_MARKER,
+  SLOTS_BUSY_EXIT,
+} from './prepush-offload.mjs';
 import { testsAffectedBy } from './test-file-dependencies.mjs';
 
 /** Guards narrowed to the change-derived subset locally. */
@@ -71,8 +75,20 @@ export function failingItemLines({ red, body, companion }) {
   ];
 }
 
+const inconclusiveNames = results =>
+  results.filter(r => r.inconclusive).map(r => r.name);
+
+/** 1 for a red, 75 (deferred) when a check reached no verdict, else 0. */
+export function verdictCode(total, results = []) {
+  if (total) return 1;
+  return inconclusiveNames(results).length ? SLOTS_BUSY_EXIT : 0;
+}
+
 /** The last line; a skipped check is named, never folded into "all clear". */
 export function verdictLine(total, results = []) {
+  const undecided = inconclusiveNames(results);
+  if (!total && undecided.length)
+    return `\nDEFERRED: no verdict from ${undecided.join(', ')} under host load. This is not a pass; run again when load drops.`;
   const skips = results.filter(r => r.skip).map(r => r.name);
   const tail = skips.length
     ? `; SKIPPED here (CI runs): ${skips.join(', ')}`
@@ -82,11 +98,14 @@ export function verdictLine(total, results = []) {
     : `\nall clear${tail}.`;
 }
 
-/** Load high enough that a local red may be noise (override JOVIE_PREFLIGHT_OVERLOAD_FACTOR). */
+/**
+ * Load high enough that a local red may be noise (override JOVIE_PREFLIGHT_OVERLOAD_FACTOR).
+ * availableParallelism honours a cgroup CPU quota (Gem: 3 of 16 cores); cpus() does not.
+ */
 export function hostOverloaded(
   env = process.env,
   load = loadavg()[0],
-  cores = cpus().length
+  cores = availableParallelism()
 ) {
   if (env.CI || env.GEM_TYPECHECK_SLOTS) return false;
   return load > cores * (Number(env.JOVIE_PREFLIGHT_OVERLOAD_FACTOR) || 2);
@@ -109,23 +128,41 @@ export async function takeSlot({ args, env, cwd, log, sha }) {
   });
 }
 
+/** Say why a run that never got a slot stops (the hook reads the marker); returns its exit code. */
+export function deferForSlot(
+  /** @type {{waitedMs: number, holder?: any}} */ { waitedMs, holder },
+  log
+) {
+  const by = holder
+    ? `held by pid ${holder.pid} ${holder.label} since ${holder.at}`
+    : 'earlier runs are still queued';
+  log(
+    `${SLOT_DEFERRED_MARKER} no free preflight slot after ${Math.round(waitedMs / 60_000)} min (${by}); no checks ran and nothing was verified. Run again later.`
+  );
+  return SLOTS_BUSY_EXIT;
+}
+
 /**
  * Decide whether a red is a verdict on this change.
- *  - Under host overload a timeout is inconclusive; any other red is rerun once.
+ *  - Under host overload a timeout is inconclusive, which defers the run.
+ *  - When the whole host is overloaded, any other red is rerun once. Overload of
+ *    a CPU quota alone does not qualify: it must not forgive more reds.
  *  - A guard that failed only in tests the change cannot reach is a warning.
- * CI stays the authority for both.
+ * CI stays the authority for all three.
  */
 export async function settleResult(c, first, { env, paths, cwd }) {
   let r = first;
   if (r.code && hostOverloaded(env)) {
-    const load = loadavg()[0].toFixed(0);
+    const load1m = loadavg()[0];
+    const load = load1m.toFixed(0);
     if (r.code === 124 || isInfraTimeout(r))
       r = {
         ...r,
         code: 0,
-        warn: `${c.name} timed out or was killed under host load ${load}; inconclusive, not an item to fix. Run \`pnpm preflight:remote\` or let CI decide`,
+        inconclusive: true,
+        warn: `${c.name} timed out or was killed under host load ${load}; inconclusive, neither an item to fix nor a pass`,
       };
-    else {
+    else if (hostOverloaded(env, load1m, cpus().length)) {
       const again = await c.run();
       r = again.code
         ? again
@@ -171,7 +208,7 @@ export function recordRun({
       files: paths.length,
       totalMs: Date.now() - runStarted,
       waitedMs: slot.waitedMs,
-      outcome: total ? 'failed' : 'completed',
+      outcome: verdictCode(total, results) ? 'failed' : 'completed',
       guards: results.map(r => ({ id: r.id, ms: r.ms ?? 0, status: r.status })),
       deferred,
     },

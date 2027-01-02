@@ -12,6 +12,9 @@ export const commerceServerEnvSchema = z.object({
   // empty key and silently weaken every webhook signature check.
   PRINTFUL_WEBHOOK_SECRET: hexWebhookSecretSchema.optional(),
 
+  // Who sells subscriptions: Jovie, or Link as Stripe's merchant of record
+  STRIPE_SUBSCRIPTION_SELLER: z.enum(['jovie', 'link']).optional(),
+
   // Retired founding tier — webhook lookup only (founding -> pro entitlements)
   STRIPE_PRICE_FOUNDING_MONTHLY: z.string().startsWith('price_').optional(),
 

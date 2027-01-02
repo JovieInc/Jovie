@@ -189,4 +189,29 @@ describe('PaymentHandler stale invoice commission', () => {
     expect(mockRecordTrialConversion).not.toHaveBeenCalled();
     expect(mockTrackServerEvent).not.toHaveBeenCalled();
   });
+
+  it('pays commission and counts revenue before the tax added on top', async () => {
+    mockUpdateUserBillingStatus.mockResolvedValue({
+      success: true,
+      appUserId: 'app_user_taxed',
+    });
+    const context = paidInvoiceContext();
+    Object.assign(context.event.data.object, {
+      amount_paid: 1100,
+      total: 1100,
+      total_excluding_tax: 1000,
+    });
+    await handler.handle(context);
+    expect(mockRecordCommission).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentAmountCents: 1000 })
+    );
+    expect(mockUpdateUserBillingStatus).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          grossAmountCents: 1000,
+          amountPaid: 1100,
+        }),
+      })
+    );
+  });
 });

@@ -222,6 +222,29 @@ it.each([
   expect(m.send).not.toHaveBeenCalled();
   expect(m.alert).toHaveBeenCalledTimes('receipt_email' in charge ? 1 : 0);
 });
+it('still confirms a Link sale, whose own receipt is expected', async () => {
+  m.payments.mockResolvedValue({
+    data: [
+      {
+        payment: {
+          payment_intent: {
+            latest_charge: {
+              id: 'ch_demo',
+              receipt_email: 'demo@example.test',
+            },
+          },
+        },
+      },
+    ],
+  });
+  const linkSale = { ...sub, managed_payments: { enabled: true } };
+  m.retrieve.mockResolvedValue(linkSale);
+  await sendSubscriptionReceipt(invoice, linkSale, 'user_demo');
+  expect(m.send).toHaveBeenCalledTimes(1);
+  m.accepted.mockResolvedValue(new Date(now - 600_000));
+  await auditSubscriptionReceipts(now);
+  expect(m.alert).not.toHaveBeenCalled();
+});
 it('fails closed when current charge status cannot be checked', async () => {
   m.payments.mockRejectedValue(new Error('unavailable'));
   await expect(

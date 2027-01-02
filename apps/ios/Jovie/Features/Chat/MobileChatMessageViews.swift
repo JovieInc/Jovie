@@ -8,6 +8,7 @@ struct MobileChatMessageRow: View {
   let onSubmitPrompt: (String) -> Void
   let onEntityTap: (EntityContextItem) -> Void
   var onRecordVideo: (MobileChatVideoProposalPayload) -> Void = { _ in }
+  @Environment(\.openURL) private var openURL
 
   private var isStreamingAssistant: Bool {
     item.role == .assistant && item.status.isInFlight
@@ -30,9 +31,8 @@ struct MobileChatMessageRow: View {
       }
 
       if item.requiresWebHandoff, let handoffURL = item.handoffURL {
-        Link("Continue on web", destination: handoffURL)
-          .font(JovieFont.body(size: 14, weight: .semibold))
-          .foregroundStyle(JovieColor.textPrimary)
+        JovieRow(icon: "globe", title: "Finish on the web", detail: "Opens this chat there",
+                 action: "Open", filled: true, id: "chat-finish-on-web") { openURL(handoffURL) }
       }
 
       if item.status == .failed || item.status == .canceled {

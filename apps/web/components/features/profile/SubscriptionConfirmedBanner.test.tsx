@@ -89,6 +89,9 @@ describe('SubscriptionConfirmedBanner', () => {
     expect(location.pathname).toBe('/lunarfern');
     act(() => vi.advanceTimersByTime(60000));
     expect(screen.getByRole('status')).toHaveTextContent('Alerts are on');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'You’re on the artist’s list for new music.'
+    );
     expect(sessionStorage.getItem('fan-confirmation:one')).toBe('status');
   });
 
