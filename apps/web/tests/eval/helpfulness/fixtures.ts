@@ -17,6 +17,7 @@ export interface EvalArtistContext {
   readonly spotifyUrl: string | null;
   readonly appleMusicUrl: string | null;
   readonly profileViews: number;
+  readonly alertFans: number;
   readonly hasSocialLinks: boolean;
   readonly hasMusicLinks: boolean;
   readonly tippingStats: {
@@ -99,6 +100,7 @@ export function buildFixture(id: FixtureId, now: Date): EvalFixture {
         spotifyUrl: null,
         appleMusicUrl: null,
         profileViews: 0,
+        alertFans: 0,
         hasSocialLinks: false,
         hasMusicLinks: false,
         tippingStats: {
@@ -111,7 +113,7 @@ export function buildFixture(id: FixtureId, now: Date): EvalFixture {
       releases: [],
       facts: [
         'Artist Mara Quill (@maraquill), profile jov.ie/maraquill.',
-        'No releases in the catalog, no bio, no genres, no Spotify connection, no social or music links, 0 profile views, no tips.',
+        'No releases in the catalog, no bio, no genres, no Spotify connection, no social or music links, 0 profile views, no fans with Jovie Alerts on, no tips.',
       ],
       insights: { insights: [], relevant: false },
     };
@@ -130,6 +132,7 @@ export function buildFixture(id: FixtureId, now: Date): EvalFixture {
         spotifyUrl: 'https://open.spotify.com/artist/eval-harbor-static',
         appleMusicUrl: null,
         profileViews: 610,
+        alertFans: 31,
         hasSocialLinks: true,
         hasMusicLinks: true,
         tippingStats: {
@@ -152,8 +155,8 @@ export function buildFixture(id: FixtureId, now: Date): EvalFixture {
       ],
       facts: [
         'Harbor Static (@harborstatic), profile jov.ie/harborstatic. Bio: "Indie rock four-piece from Leeds." Genres: indie rock, post-punk.',
-        '4,100 Spotify followers, popularity 22/100, 610 profile views, 3 tip clicks, 0 tips.',
-        'Latest release: single "Low Tide Choir", released about 128 days ago (popularity 14). Before that: EP "Signal Fires", about 301 days ago.',
+        '4,100 Spotify followers, popularity 22/100, 610 profile views, 31 fans with Jovie Alerts on, 3 tip clicks, 0 tips.',
+        'Latest release: single "Low Tide Choir", released about 128 days ago (popularity 14). Before that: EP "Signal Fires" (5 tracks), about 301 days ago.',
         'No upcoming release scheduled.',
       ],
       insights: {
@@ -182,6 +185,7 @@ export function buildFixture(id: FixtureId, now: Date): EvalFixture {
       spotifyUrl: 'https://open.spotify.com/artist/eval-luna-waves',
       appleMusicUrl: 'https://music.apple.com/artist/eval-luna-waves',
       profileViews: 3200,
+      alertFans: 96,
       hasSocialLinks: true,
       hasMusicLinks: true,
       tippingStats: {
@@ -206,10 +210,10 @@ export function buildFixture(id: FixtureId, now: Date): EvalFixture {
     ],
     facts: [
       'Luna Waves (@lunawaves), profile jov.ie/lunawaves. Bio: "Ambient electronic producer from Portland." Genres: ambient, electronic, downtempo.',
-      '12,500 Spotify followers, popularity 45/100, 3,200 profile views.',
+      '12,500 Spotify followers, popularity 45/100, 3,200 profile views, 96 fans with Jovie Alerts on.',
       'Tips: 42 tip-link clicks, 8 tips, $150 total, $25 this month.',
       `UPCOMING: single "Night Swim" releases this Friday (${friday.toISOString().slice(0, 10)}).`,
-      'Released: single "Neon Reef" ~58 days ago (popularity 38), album "Tidal Drift" ~170 days ago (popularity 41, 10 tracks), "Coral EP" ~290 days ago.',
+      'Released: single "Neon Reef" ~58 days ago (popularity 38), album "Tidal Drift" ~170 days ago (popularity 41, 10 tracks), "Coral EP" (4 tracks) ~290 days ago.',
       'Jovie has no daily stream counts; it sees Spotify followers/popularity, profile views, link clicks and tips.',
     ],
     insights: {

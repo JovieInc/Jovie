@@ -38,6 +38,14 @@ export function contentTop(element: HTMLElement, root: HTMLElement): number {
   return element.getBoundingClientRect().top - rootTop + root.scrollTop;
 }
 
+export function paneFoldScroll(track: HTMLElement, root: HTMLElement): number {
+  const strip = root.querySelector<HTMLElement>('.profile-tab-strip');
+  const stuck = strip
+    ? (Number.parseFloat(getComputedStyle(strip).top) || 0) + strip.offsetHeight
+    : 0;
+  return Math.max(0, Math.round(contentTop(track, root) - stuck));
+}
+
 /**
  * The element that scrolls the panes: the profile scroll region, or the page
  * itself when large text puts the surface in natural flow.

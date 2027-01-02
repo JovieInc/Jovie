@@ -17,6 +17,7 @@ import type { ProfileContentTab } from './nav/visible-profile-tabs';
 import {
   contentTop,
   findScroller,
+  paneFoldScroll,
   paneIndexOf,
   scrollsSideways,
 } from './profile-tab-panes-geometry';
@@ -90,7 +91,7 @@ export function ProfileTabPanes({
   const [stage, setStage] = useState<Stage | null>(null);
   const [incoming, setIncoming] = useState<number | null>(null);
   const savedScroll = useRef<Record<number, number>>({});
-  const pendingScroll = useRef<number | null>(null);
+  const pendingScroll = useRef<number | 'fold' | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const stageRef = useRef<Stage | null>(null);
   const suppressClick = useRef(false);
@@ -119,13 +120,7 @@ export function ProfileTabPanes({
   const foldScroll = useCallback(() => {
     const track = trackRef.current;
     const root = scroller();
-    if (!track || !root) return 0;
-    const strip = root.querySelector<HTMLElement>('.profile-tab-strip');
-    const stuck = strip
-      ? (Number.parseFloat(getComputedStyle(strip).top) || 0) +
-        strip.offsetHeight
-      : 0;
-    return Math.max(0, Math.round(contentTop(track, root) - stuck));
+    return track && root ? paneFoldScroll(track, root) : 0;
   }, [scroller]);
 
   const prepareStage = useCallback((): Stage | null => {
@@ -244,11 +239,12 @@ export function ProfileTabPanes({
   useLayoutEffect(() => {
     const root = scroller();
     if (root && pendingScroll.current !== null) {
-      root.scrollTop = pendingScroll.current;
+      root.scrollTop =
+        pendingScroll.current === 'fold' ? foldScroll() : pendingScroll.current;
       lastScroll.current = root.scrollTop;
     }
     pendingScroll.current = null;
-  }, [pane, scroller]);
+  }, [activeTab, foldScroll, pane, scroller]);
 
   useEffect(() => {
     const initial = scroller();
@@ -296,7 +292,9 @@ export function ProfileTabPanes({
       }
       const target = paneIndexOf(tabs, tab);
       if (target === paneRef.current) {
-        if (target === 0 && root && root.scrollTop < foldScroll()) {
+        if (tab === 'listen' && root?.classList.contains('profile-viewport')) {
+          pendingScroll.current = 'fold';
+        } else if (target === 0 && root && root.scrollTop < foldScroll()) {
           root.scrollTo?.({ top: foldScroll(), behavior });
         }
         setHomeLit(false);

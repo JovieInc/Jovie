@@ -13,7 +13,7 @@
 
 import { lintCopy } from '@jovie/copy';
 
-export const ASSISTANT_BAR_VERSION = '2026-11-29.1';
+export const ASSISTANT_BAR_VERSION = '2027-01-02.1';
 
 export type DimensionId =
   | 'useful'

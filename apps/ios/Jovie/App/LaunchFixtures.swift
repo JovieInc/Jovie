@@ -38,6 +38,7 @@ enum LaunchFixtures {
     case cover = "-app-cover"
     case speech = "-speech-off"
     case camera = "-camera-off"
+    case promptPreview = "-prompt-preview"
     case nothingHeard = "-talk-nothing"
     case cutOff = "-talk-cut-off"
     case talkOffline = "-talk-offline"
@@ -64,7 +65,10 @@ enum LaunchFixtures {
   }
 
   static var camera: Overlay? {
-    overlay == .camera || overlay == .takeNotSaved ? overlay : nil
+    switch overlay {
+    case .camera, .takeNotSaved, .promptPreview: overlay
+    default: nil
+    }
   }
 
   static var overlay: Overlay? {

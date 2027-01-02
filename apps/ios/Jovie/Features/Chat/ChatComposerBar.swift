@@ -168,7 +168,6 @@ struct ChatComposerBar: View {
         isShowingWorkflowSheet = false
         onSelectWorkflow(action)
       }
-      .presentationDetents([.height(ComposerWorkflowSheetHeight.estimated)])
       .presentationDragIndicator(.visible)
       .presentationBackground(JovieColor.surface0)
     }
