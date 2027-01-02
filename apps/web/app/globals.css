@@ -297,7 +297,8 @@ html[data-desktop-runtime="electron"]
     );
   }
 
-  .public-footer {
+  .public-footer,
+  .marketing-footer-premium .public-container.mf-container {
     padding-bottom: var(--public-footer-clearance);
   }
 }
