@@ -40,7 +40,7 @@ if git diff --quiet "$base_sha"...HEAD -- \
   pnpm-lock.yaml \
   vercel.json \
   .github/scripts/check-vercel-function-size.mjs \
-  .github/scripts/ci/vercel-size-pr-applicability.sh \
+  .github/scripts/vercel-size-pr-applicability.sh \
   .github/workflows/check-vercel-function-size.yml; then
   echo "applicable=false" >> "$GITHUB_OUTPUT"
   echo "No Vercel/serverless surfaces changed; non-applicable receipt recorded."

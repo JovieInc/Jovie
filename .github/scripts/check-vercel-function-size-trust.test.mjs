@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 
-const script = resolve('.github/scripts/ci/vercel-size-pr-applicability.sh');
+const script = resolve('.github/scripts/vercel-size-pr-applicability.sh');
 const workflow = readFileSync(
   '.github/workflows/check-vercel-function-size.yml',
   'utf8'
@@ -89,7 +89,7 @@ test('trusted PR that touches no deploy surface records a receipt', () => {
 });
 
 test('a change to this decision script is itself measured', () => {
-  const r = decide({}, '.github/scripts/ci/vercel-size-pr-applicability.sh');
+  const r = decide({}, '.github/scripts/vercel-size-pr-applicability.sh');
   assert.equal(r.applicable, 'applicable=true');
 });
 
@@ -193,7 +193,7 @@ test('PR job decides by the trust script and gates pull and build on it', () => 
   const surfaces = stepBlock(source, 'Detect deployment surfaces in diff');
   assert.match(
     surfaces,
-    /run: bash \.github\/scripts\/ci\/vercel-size-pr-applicability\.sh/
+    /run: bash \.github\/scripts\/vercel-size-pr-applicability\.sh/
   );
   for (const key of [
     'PR_AUTHOR',

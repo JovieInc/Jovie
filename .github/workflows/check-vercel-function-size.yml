@@ -185,7 +185,7 @@ jobs:
           RUN_ACTOR: ${{ github.actor }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_REPO: ${{ github.repository }}
-        run: bash .github/scripts/ci/vercel-size-pr-applicability.sh
+        run: bash .github/scripts/vercel-size-pr-applicability.sh
       - name: Verify checkout
         if: steps.surfaces.outputs.applicable == 'true'
         run: test -f .github/actions/setup-node-pnpm/action.yml
