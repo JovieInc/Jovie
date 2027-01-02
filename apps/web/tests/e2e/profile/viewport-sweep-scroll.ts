@@ -22,7 +22,7 @@ export function checkProfileScroll(url: string) {
     await expect(scroll).toHaveAttribute('tabindex', '-1');
     for (const mode of ['Home', 'Music']) {
       if (mode === 'Music') {
-        await page.getByRole('button', { name: 'Music', exact: true }).click();
+        await page.getByRole('link', { name: 'Music', exact: true }).click();
         await expect(scroll).toHaveAttribute('tabindex', '0');
         await scroll.focus();
       }
