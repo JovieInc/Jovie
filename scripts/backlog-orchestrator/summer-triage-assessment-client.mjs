@@ -1,10 +1,7 @@
-import { createHash, createPrivateKey, sign as nodeSign } from 'node:crypto';
+import { createHash, createPrivateKey } from 'node:crypto';
 import { isIP } from 'node:net';
 
-export const TRIAGE_ASSESSMENT_DOMAIN =
-  'jovie.linear-triage-assessment-request/v1';
-
-/** Byte-stable canonical JSON; Summer verifies the signed request with the same form. */
+/** Byte-stable canonical JSON; Summer verifies signed host reads with the same form. */
 export function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value !== null && typeof value === 'object') {
@@ -15,7 +12,6 @@ export function canonical(value) {
   }
   return JSON.stringify(value);
 }
-const ROUTE = '/summer/v1/symphony/triage-assessments';
 export const GEM_LINEAR_ADMISSION_CONTRACT =
   'gem-linear-admission/2026-10-16.1';
 export const LEGACY_GOVERNOR_FENCE_SET_CONTRACT =
@@ -167,41 +163,6 @@ export function validWorkflowDrainObservation(value, nowMs = Date.now()) {
   );
 }
 
-/**
- * @typedef {{
- *   schema: 'summer.linear-triage-assessment/v1',
- *   issueIdentifier: string,
- *   issueId: string,
- *   deliveryId: string,
- *   linearUpdatedAt: string,
- *   decision: 'stale-event' | 'urgent-investigation-required' | 'existing-intake-reconcile',
- *   authorizesDispatch: false,
- *   acceptedInvestigation: false,
- *   state?: 'Backlog',
- *   priority?: number,
- *   backlogIntake?: {
- *     schema: 'summer.guarded-backlog-intake/v1', status: 'observed',
- *     policy: 'existing-guarded-admission', authorizesTransition: false,
- *   },
- *   admissionDelegation?: {
- *     contract: string, writer: 'gem-fleet-gate', status: 'delegated', authorizesTransition: false,
- *   },
- *   legacyGovernorFence?: {
- *     status: 'fenced', contract: string, issueId: string, issueIdentifier: string,
- *     idempotencyKey: string, dispatchPath: string, authorizesTransition: false,
- *     fenceSetContract: string, families: {family: string, status: 'fenced', idempotencyKey: string,
- *       dispatchPath: string, authorizesTransition: false}[],
- *   },
- *   workflowDrainObservation?: Record<string, any>,
- *   assessment?: {
- *     schema: 'summer.jev-triage/v1', model: 'typesafe-ai/jev',
- *     status: 'decided' | 'ambiguous' | 'unavailable',
- *     destination: 'Todo' | 'Backlog' | null, priority: number | null,
- *     category: string, confidence: number, reason: string, assessmentKey: string,
- *   },
- * }} SummerTriageAssessmentReceipt
- */
-
 export function validJevTriageAssessment(value) {
   return Boolean(
     value &&
@@ -256,135 +217,10 @@ export function summerAssessmentConfig(environment = process.env) {
 }
 
 /**
- * @param {{identifier: string, issueId: string, deliveryId: string,
- *   expectedState?: unknown, expectedLinearUpdatedAt?: unknown,
- *   fenceLegacyGovernor?: unknown, observeLegacyWorkflowDrain?: unknown}} delivery
- * @param {{environment?: NodeJS.ProcessEnv, fetchImpl?: typeof globalThis.fetch,
- *   now?: () => number, signal?: AbortSignal}} [options]
- * @returns {Promise<SummerTriageAssessmentReceipt>}
+ * Symphony triage-assessments route retired 2026-12-29 (JOV-18544). Callers
+ * must not fetch it; this named 410 is the contract so Triage continues
+ * locally and Backlog holds without retry.
  */
-export async function requestSummerAssessment(
-  delivery,
-  {
-    environment = process.env,
-    fetchImpl = globalThis.fetch,
-    now = Date.now,
-    signal,
-  } = {}
-) {
-  // Backlog is an explicit, issue-version-bound observation. Never silently
-  // send a Triage request when either half of the binding is missing.
-  const backlogBound =
-    delivery.expectedState !== undefined ||
-    delivery.expectedLinearUpdatedAt !== undefined ||
-    delivery.fenceLegacyGovernor !== undefined ||
-    delivery.observeLegacyWorkflowDrain !== undefined;
-  if (
-    backlogBound &&
-    (delivery.expectedState !== 'Backlog' ||
-      typeof delivery.expectedLinearUpdatedAt !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(
-        delivery.expectedLinearUpdatedAt
-      ) ||
-      !Number.isFinite(Date.parse(delivery.expectedLinearUpdatedAt)) ||
-      (delivery.fenceLegacyGovernor !== undefined &&
-        typeof delivery.fenceLegacyGovernor !== 'boolean') ||
-      (delivery.observeLegacyWorkflowDrain !== undefined &&
-        typeof delivery.observeLegacyWorkflowDrain !== 'boolean'))
-  )
-    throw new Error('summer-backlog-binding-invalid');
-  const config = summerAssessmentConfig(environment);
-  const unsigned = {
-    schema: TRIAGE_ASSESSMENT_DOMAIN,
-    issueIdentifier: delivery.identifier,
-    issueId: delivery.issueId,
-    deliveryId: delivery.deliveryId,
-    requestedAt: new Date(now()).toISOString(),
-    signatureKeyId: config.keyId,
-    ...(backlogBound
-      ? {
-          expectedState: delivery.expectedState,
-          expectedLinearUpdatedAt: delivery.expectedLinearUpdatedAt,
-          ...(delivery.fenceLegacyGovernor !== undefined
-            ? { fenceLegacyGovernor: delivery.fenceLegacyGovernor }
-            : {}),
-          ...(delivery.observeLegacyWorkflowDrain !== undefined
-            ? {
-                observeLegacyWorkflowDrain: delivery.observeLegacyWorkflowDrain,
-              }
-            : {}),
-        }
-      : {}),
-  };
-  const signature = nodeSign(
-    null,
-    Buffer.from(`${TRIAGE_ASSESSMENT_DOMAIN}\0${canonical(unsigned)}`),
-    config.privateKey
-  ).toString('base64url');
-  const response = await fetchImpl(`${config.origin}${ROUTE}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ...unsigned, signature: `ed25519=${signature}` }),
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(10_000)])
-      : AbortSignal.timeout(10_000),
-    redirect: 'error',
-  });
-  if (!response.ok)
-    throw new Error(`summer-triage-assessment-http-${response.status}`);
-  const receipt = /** @type {SummerTriageAssessmentReceipt} */ (
-    await response.json()
-  );
-  const fence = receipt?.legacyGovernorFence;
-  const delegation = receipt?.admissionDelegation;
-  if (
-    receipt?.schema !== 'summer.linear-triage-assessment/v1' ||
-    receipt.issueIdentifier !== delivery.identifier ||
-    receipt.issueId !== delivery.issueId ||
-    receipt.deliveryId !== delivery.deliveryId ||
-    typeof receipt.linearUpdatedAt !== 'string' ||
-    !Number.isFinite(Date.parse(receipt.linearUpdatedAt)) ||
-    receipt.authorizesDispatch !== false ||
-    receipt.acceptedInvestigation !== false ||
-    (backlogBound &&
-      (receipt.state !== 'Backlog' ||
-        !Number.isInteger(receipt.priority) ||
-        receipt.priority < 0 ||
-        receipt.priority > 4 ||
-        receipt.linearUpdatedAt !== delivery.expectedLinearUpdatedAt ||
-        ![
-          'existing-intake-reconcile',
-          'urgent-investigation-required',
-        ].includes(receipt.decision) ||
-        receipt.backlogIntake?.schema !== 'summer.guarded-backlog-intake/v1' ||
-        receipt.backlogIntake?.status !== 'observed' ||
-        receipt.backlogIntake?.policy !== 'existing-guarded-admission' ||
-        receipt.backlogIntake?.authorizesTransition !== false ||
-        receipt.assessment !== undefined ||
-        Reflect.has(receipt, 'assessmentCost'))) ||
-    (delivery.fenceLegacyGovernor === true &&
-      (delegation?.contract !== GEM_LINEAR_ADMISSION_CONTRACT ||
-        delegation?.writer !== 'gem-fleet-gate' ||
-        delegation?.status !== 'delegated' ||
-        delegation?.authorizesTransition !== false ||
-        !validLegacyGovernorFenceSet(
-          fence,
-          delivery.identifier,
-          delivery.issueId
-        ) ||
-        Reflect.has(receipt, 'escalation'))) ||
-    (delivery.fenceLegacyGovernor !== true && fence !== undefined) ||
-    (delivery.observeLegacyWorkflowDrain === true
-      ? !validWorkflowDrainObservation(receipt.workflowDrainObservation, now())
-      : receipt.workflowDrainObservation !== undefined) ||
-    (receipt.assessment !== undefined &&
-      !validJevTriageAssessment(receipt.assessment)) ||
-    ![
-      'stale-event',
-      'urgent-investigation-required',
-      'existing-intake-reconcile',
-    ].includes(receipt.decision)
-  )
-    throw new Error('summer-triage-assessment-invalid');
-  return receipt;
+export async function requestSummerAssessment(_delivery, _options) {
+  throw new Error('summer-triage-assessment-http-410');
 }

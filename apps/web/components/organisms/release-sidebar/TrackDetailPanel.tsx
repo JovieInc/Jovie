@@ -9,11 +9,13 @@ import {
   DrawerSurfaceCard,
   ShareableLinkRow,
 } from '@/components/molecules/drawer';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
 import type { TrackTags } from '@/lib/discography/track-tags';
 import type { ProviderKey } from '@/lib/discography/types';
 import { copyTrackLink } from '@/lib/library/artist-copy';
 import { resolveItemLink } from '@/lib/library/item-link';
+import { type VisitorBlocker } from '@/lib/profile/visitor-link';
 import { cn } from '@/lib/utils';
 import { TrackMetaSummary } from './TrackMetaSummary';
 import { TrackPlatformLinksSection } from './TrackPlatformLinksSection';
@@ -26,6 +28,7 @@ export interface TrackForDetail {
   recordingId?: string;
   tags?: TrackTags;
   title: string;
+  visitorBlocker?: VisitorBlocker | null;
   smartLinkPath: string;
   trackNumber: number;
   discNumber: number;
@@ -99,21 +102,25 @@ export function TrackDetailPanel({
           </p>
         </div>
         <div className='p-2.5'>
-          <ShareableLinkRow
-            url={smartLinkUrl}
-            onCopy={copyTrack}
-            density='rail'
-            className='rounded-lg'
-            surface='boxed'
-            copyButtonTitle='Copy smart link'
-            openButtonTitle='Open smart link'
-            onCopySuccess={() => {
-              toast.success('Smart link copied');
-            }}
-            onCopyError={() => {
-              toast.error('Failed to copy link');
-            }}
-          />
+          {track.visitorBlocker ? (
+            <VisitorNotice blocker={track.visitorBlocker} />
+          ) : (
+            <ShareableLinkRow
+              url={smartLinkUrl}
+              onCopy={copyTrack}
+              density='rail'
+              className='rounded-lg'
+              surface='boxed'
+              copyButtonTitle='Copy smart link'
+              openButtonTitle='Open smart link'
+              onCopySuccess={() => {
+                toast.success('Smart link copied');
+              }}
+              onCopyError={() => {
+                toast.error('Failed to copy link');
+              }}
+            />
+          )}
         </div>
       </DrawerSurfaceCard>
 

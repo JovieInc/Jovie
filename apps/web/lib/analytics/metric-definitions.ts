@@ -10,6 +10,7 @@
  */
 
 import { CANONICAL_METRICS } from '@/lib/analytics/metrics';
+import { SCREEN_PAIRS } from './invariants';
 
 export interface MetricDefinition {
   readonly label: string;
@@ -50,60 +51,21 @@ export const METRIC_DEFINITIONS: Record<DashboardMetricKey, MetricDefinition> =
     ])
   ) as Record<DashboardMetricKey, MetricDefinition>;
 
-/**
- * Analytics invariant guards.
- *
- * Returns a set of metric keys whose values are suspect because they violate
- * a known logical constraint. The UI should hide or mark these values instead
- * of displaying them as-is.
- *
- * Invariants:
- * - unique_users cannot exceed profile_views (deduplication only reduces the count)
- * - subscribers cannot exceed unique_users (fans must have visited first)
- * - listen_clicks cannot exceed total_clicks (listen is a subset of total)
- * - identified_users cannot exceed unique_users (identified is a subset of unique)
- * - capture_rate must be [0, 100] when unique_users > 0; undefined otherwise
- */
-export function getContradictoryMetrics(metrics: {
-  readonly profile_views?: number;
-  readonly unique_users?: number;
-  readonly subscribers?: number;
-  readonly listen_clicks?: number;
-  readonly total_clicks?: number;
-  readonly identified_users?: number;
-  readonly capture_rate?: number;
-}): ReadonlySet<DashboardMetricKey> {
+// Only the filtered click streams have a shared parent. The query uses
+// different clocks for last seen, identified and subscribed populations.
+export function getContradictoryMetrics(
+  metrics: Partial<Record<DashboardMetricKey, number>>
+): ReadonlySet<DashboardMetricKey> {
   const suspect = new Set<DashboardMetricKey>();
-
-  const views = metrics.profile_views ?? 0;
-  const unique = metrics.unique_users ?? 0;
-  const subs = metrics.subscribers ?? 0;
-  const listen = metrics.listen_clicks ?? 0;
-  const total = metrics.total_clicks ?? 0;
-  const identified = metrics.identified_users ?? 0;
-  const captureRate = metrics.capture_rate ?? 0;
-
-  // unique visitors > total views is impossible
-  if (views === 0 && unique > 0) suspect.add('unique_users');
-  if (unique > views && views > 0) suspect.add('unique_users');
-
-  // subscribers > unique visitors is impossible
-  if (unique === 0 && subs > 0) suspect.add('subscribers');
-  if (subs > unique && unique > 0) suspect.add('subscribers');
-
-  // listen clicks > total clicks is impossible (listen is a subset)
-  // Also flag when total is absent but listen is non-zero (subset can't exceed missing total)
-  if (total === 0 && listen > 0) suspect.add('listen_clicks');
-  if (total > 0 && listen > total) suspect.add('listen_clicks');
-
-  // identified users > unique visitors is impossible
-  if (unique === 0 && identified > 0) suspect.add('identified_users');
-  if (identified > unique && unique > 0) suspect.add('identified_users');
-
-  // capture rate out of [0, 100] range
-  if (unique > 0 && (captureRate < 0 || captureRate > 100))
+  for (const [parent, child] of [SCREEN_PAIRS.listen, SCREEN_PAIRS.tips]) {
+    const total = metrics[parent];
+    const count = metrics[child];
+    if (total !== undefined && count !== undefined && count > total)
+      suspect.add(child);
+  }
+  const rate = metrics.capture_rate;
+  if (rate !== undefined && (!Number.isFinite(rate) || rate < 0 || rate > 100))
     suspect.add('capture_rate');
-
   return suspect;
 }
 
@@ -135,8 +97,8 @@ export function isMetricEmpty(
 
   // downstream metrics: only mark empty if their upstream is also zero
   // (prevents "No unique visitors yet" when profile_views > 0 but unique = 0)
-  const views = metrics.profile_views ?? 0;
-  const unique = metrics.unique_users ?? 0;
+  const views = metrics.profile_views;
+  const unique = metrics.unique_users;
 
   if (key === 'unique_users') return views === 0;
   if (key === 'subscribers') return unique === 0;

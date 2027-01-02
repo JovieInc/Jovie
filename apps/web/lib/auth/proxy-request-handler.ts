@@ -211,6 +211,16 @@ export async function handleProxyRequest(
     // of treating a missing handle as a soft miss. /product is DESIGN_READY
     // and must not 410.
     if (isNavigationMethod) {
+      const canonicalPath = pathname.toLowerCase();
+      if (
+        pathname !== canonicalPath &&
+        (canonicalPath === APP_ROUTES.JOVIE ||
+          canonicalPath === APP_ROUTES.CHLOE)
+      ) {
+        const targetUrl = req.nextUrl.clone();
+        targetUrl.pathname = canonicalPath;
+        return NextResponse.redirect(targetUrl, 308);
+      }
       if (resolvePublicUrlGone(pathname)) {
         return createFastGoneResponse();
       }

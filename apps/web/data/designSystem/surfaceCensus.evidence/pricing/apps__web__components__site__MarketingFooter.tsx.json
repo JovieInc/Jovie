@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "7bee2ae87129c4818809bc9699e43a695e47068a41dc9d4bd4396fd14bafb0ae",
-  "at": "2026-12-26T19:12:41.730Z",
-  "ref": "JOV-17938 pricing footer matches the homepage columns, without the mark or Pre-save. Verified 390, 1440 and 2560 Chromium renders and five-times brightness at section edges. Footer and route tests passed."
+  "sha256": "7b5f0bfe380f3f8869048e20f238ec4fbf93ba1972c417fb6789a6c1ff1006d4",
+  "at": "2027-01-01T21:40:00.235Z",
+  "ref": "Footer copyright year is passed from the server shell; /pricing rendered 200 with Compare and 2027 after the capture clock was set to 2026."
 }

@@ -1,12 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { FooterBranding } from './FooterBranding';
+
+const viaJovieFooterHref = (artistHandle?: string) => {
+  const base =
+    '/start?utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer';
+  if (!artistHandle) return base;
+  return `${base}&utm_content=${encodeURIComponent(artistHandle)}`;
+};
 
 describe('FooterBranding', () => {
   it.each(['light', 'dark', 'linear'] as const)(
-    'links the brand to the claim flow in the %s variant',
+    'links the brand to /start with loop UTMs in the %s variant',
     variant => {
       render(
         <FooterBranding
@@ -18,12 +24,8 @@ describe('FooterBranding', () => {
       );
 
       const link = screen.getByRole('link', { name: 'Powered by Jovie' });
-      expect(link).toHaveAttribute(
-        'href',
-        `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=test-artist`
-      );
+      expect(link).toHaveAttribute('href', viaJovieFooterHref('test-artist'));
       expect(link).toHaveTextContent('Powered by Jovie');
-      // The name alone: no mark beside it (JOV-17949).
       expect(link.querySelector('svg')).toBeNull();
       expect(screen.getAllByRole('link')).toHaveLength(1);
     }
@@ -44,20 +46,19 @@ describe('FooterBranding', () => {
     render(<FooterBranding mark='brand' showCTA={false} />);
 
     const link = screen.getByRole('link', { name: 'Powered by Jovie' });
-    // Real box (axe's target-size cannot see before: pseudo hit areas).
     expect(link).toHaveClass('min-h-11');
     expect(link.className).not.toContain('before:h-11');
   });
 
-  it('uses untracked destinations when there is no artist', () => {
+  it('uses loop-tracked /start when there is no artist', () => {
     render(<FooterBranding mark='brand' />);
 
     expect(
       screen.getByRole('link', { name: 'Powered by Jovie' })
-    ).toHaveAttribute('href', getClaimProfileIntent().href);
+    ).toHaveAttribute('href', viaJovieFooterHref());
     expect(
       screen.getByRole('link', { name: 'Claim your handle' })
-    ).toHaveAttribute('href', '/start');
+    ).toHaveAttribute('href', viaJovieFooterHref());
   });
 
   it('preserves artist attribution on the brand and claim links', () => {
@@ -69,30 +70,26 @@ describe('FooterBranding', () => {
       />
     );
 
+    const tracked = viaJovieFooterHref('test-artist');
     expect(
       screen.getByRole('link', { name: 'Powered by Jovie' })
-    ).toHaveAttribute(
-      'href',
-      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=test-artist`
-    );
+    ).toHaveAttribute('href', tracked);
     expect(
       screen.getByRole('link', { name: 'Claim your handle' })
-    ).toHaveAttribute(
-      'href',
-      '/start?utm_source=profile&utm_artist=test-artist'
-    );
+    ).toHaveAttribute('href', tracked);
   });
 
   it('retains the default icon link and optional claim action', () => {
     render(<FooterBranding />);
 
+    const home = viaJovieFooterHref();
     expect(
       screen.getByRole('link', { name: 'Powered by Jovie Home' })
-    ).toHaveAttribute('href', '/');
+    ).toHaveAttribute('href', home);
     expect(screen.queryByText('Powered by Jovie')).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Claim your handle' })
-    ).toHaveAttribute('href', '/start');
+    ).toHaveAttribute('href', home);
   });
 
   it.each(['icon', 'wordmark', 'text'] as const)(
@@ -102,7 +99,7 @@ describe('FooterBranding', () => {
 
       expect(
         screen.getByRole('link', { name: 'Powered by Jovie Home' })
-      ).toHaveAttribute('href', '/');
+      ).toHaveAttribute('href', viaJovieFooterHref());
       expect(screen.queryByText('Powered by Jovie')).not.toBeInTheDocument();
       expect(screen.getAllByRole('link')).toHaveLength(1);
       if (mark === 'text') {

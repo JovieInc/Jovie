@@ -8,6 +8,7 @@ import {
   readVisitorCountryCookie,
 } from '@/lib/discography/storefront';
 import type { ProviderKey } from '@/lib/discography/types';
+import { holdForAlerts } from '@/lib/notifications/alerts-first';
 import {
   type SmartLinkTracking,
   trackSmartLinkTap,
@@ -24,6 +25,10 @@ interface PreferredDspRedirectProps {
   readonly artistHandle: string | null;
   /** Tracking context for analytics */
   readonly tracking?: SmartLinkTracking;
+  /** Set only where Get Alerts is on the page: see it once before skipping. */
+  readonly alertsArtistId?: string | null;
+  /** While returning visits are being counted (returning-fan.server.ts). */
+  readonly countVisit?: boolean;
 }
 
 /**
@@ -88,6 +93,9 @@ function readListenCookie(): string | undefined {
  * suppressed entirely on history traversals, so browser Back always renders
  * the page. Explicit `?dsp=` taps are user intent and always redirect.
  *
+ * A fan never offered Get Alerts by this artist sees the page once first, with
+ * their service already picked, then skips from the next visit on.
+ *
  * Hop runs in `useLayoutEffect` (before paint) with a fire-and-forget beacon
  * so preferred-DSP fans never wait on `/api/track` or see a blank pre-hop
  * beat. Never await tracking on this path.
@@ -101,6 +109,8 @@ export function PreferredDspRedirect({
   providerLinks,
   artistHandle,
   tracking,
+  alertsArtistId = null,
+  countVisit = false,
 }: PreferredDspRedirectProps) {
   useLayoutEffect(() => {
     const searchParams = new URLSearchParams(globalThis.location.search);
@@ -125,6 +135,7 @@ export function PreferredDspRedirect({
     if (isAutomaticRedirect) {
       const storageKey = autoRedirectStorageKey(globalThis.location.pathname);
       if (isHistoryTraversal() || readSessionFlag(storageKey)) return;
+      if (alertsArtistId && holdForAlerts(alertsArtistId, countVisit)) return;
       writeSessionFlag(storageKey);
     }
 
@@ -148,7 +159,7 @@ export function PreferredDspRedirect({
         resolveSmartLinkOutboundUtmParams(searchParams)
       )
     );
-  }, [artistHandle, providerLinks, tracking]);
+  }, [alertsArtistId, artistHandle, countVisit, providerLinks, tracking]);
 
   return null;
 }

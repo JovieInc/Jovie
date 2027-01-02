@@ -95,6 +95,7 @@ export const linktreeComparison: ComparisonData = {
       claimIds: ['jovie.smart-links', 'linktree.music-links'],
     },
   ],
+  revisedAt: '2027-01-01',
   bottomLine:
     'There is meaningful overlap. Linktree documents a general link page with audience tools; Jovie centers a public artist profile and music-release workflow. Compare the specific access level and workflow you need, rather than relying on a categorical winner.',
   claimIds: [

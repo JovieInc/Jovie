@@ -110,14 +110,9 @@ vi.mock('@/lib/audience/record-audience-event', () => ({
   recordAudienceEvent: mocks.recordAudienceEvent,
 }));
 
-vi.mock('@/app/api/audience/lib/audience-utils', () => ({
+vi.mock(import('@/app/api/audience/lib/audience-utils'), async original => ({
+  ...(await original()),
   createFingerprint: vi.fn().mockReturnValue('fingerprint'),
-  mergeAudienceTags: vi
-    .fn()
-    .mockImplementation((existing, next) => [
-      ...(existing ?? []),
-      ...(next ?? []),
-    ]),
 }));
 
 vi.mock('@/lib/rate-limit', () => ({

@@ -51,6 +51,19 @@ describe('ProfileRailActivityView', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('shows a click on its own when no visit was recorded', () => {
+    render(
+      <ProfileRailActivityView
+        data={{ ...loaded, profile_views: 0, total_clicks: 1 }}
+        loading={false}
+      />
+    );
+    expect(screen.queryByText('Profile Views')).toBeNull();
+    expect(
+      screen.getByTestId('profile-rail-activity-link-clicks')
+    ).toHaveTextContent('Link Clicks1');
+  });
+
   it('shows a skeleton only while there is nothing cached', () => {
     render(<ProfileRailActivityView data={undefined} loading />);
     expect(

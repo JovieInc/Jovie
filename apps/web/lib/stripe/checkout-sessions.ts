@@ -1,10 +1,20 @@
 import 'server-only';
 import type Stripe from 'stripe';
 import { IdempotencyError, withIdempotency } from '@/lib/idempotency';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { redisStoreEnvFrom, selectRedisStore } from '@/lib/redis-store';
 import { stripe } from './client';
 import { StripeRetryExhaustedError } from './retry';
+
+/** Leave at least this much checkout budget for Stripe after waiting on the lock. */
+const CHECKOUT_LOCK_WAIT_RESERVE_MS = 500;
+/** Close this many stale sessions before returning; the rest expire in after(). */
+const CHECKOUT_MAX_SYNC_STALE_CLOSES = 20;
+
+function sleep(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
 
 export type CheckoutOptions = () => Stripe.RequestOptions;
 
@@ -54,7 +64,17 @@ export async function withCheckoutLock<T>(
       );
     } catch (error) {
       if (!(error instanceof IdempotencyError)) throw error;
-      await new Promise(resolve => setTimeout(resolve, 200));
+      const remainingMs = options().timeout;
+      if (remainingMs !== undefined) {
+        const waitMs = Math.min(
+          200,
+          remainingMs - CHECKOUT_LOCK_WAIT_RESERVE_MS
+        );
+        if (waitMs <= 0) throw error;
+        await sleep(waitMs);
+      } else {
+        await sleep(200);
+      }
     }
   }
 }
@@ -150,11 +170,24 @@ export async function reconcileCheckouts(
       s.line_items?.data.length === 1 &&
       s.line_items.data[0].price?.id === target.priceId
   );
-  // Close leftovers together: thirty, one at a time, outlast the budget.
   const stale = sessions.filter(session => session !== reusable);
-  for (let at = 0; at < stale.length; at += 10)
+  const syncStale = stale.slice(0, CHECKOUT_MAX_SYNC_STALE_CLOSES);
+  const deferredStale = stale.slice(CHECKOUT_MAX_SYNC_STALE_CLOSES);
+  for (let at = 0; at < syncStale.length; at += 10)
     await Promise.all(
-      stale.slice(at, at + 10).map(({ id }) => closeCheckout(id, options))
+      syncStale.slice(at, at + 10).map(({ id }) => closeCheckout(id, options))
     );
+  if (deferredStale.length > 0) {
+    const deferredIds = deferredStale.map(({ id }) => id);
+    scheduleAfter(async () => {
+      for (let at = 0; at < deferredIds.length; at += 10) {
+        await Promise.all(
+          deferredIds
+            .slice(at, at + 10)
+            .map(id => closeCheckout(id, options).catch(() => {}))
+        );
+      }
+    });
+  }
   return reusable;
 }

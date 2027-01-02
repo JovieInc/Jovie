@@ -2,6 +2,14 @@
   "schema": "jovie.door-registry/v1",
   "note": "Hand-edited door registry (JOV-17792). `doors` lists doors added after the availability baseline froze: each resolves hidden until the certification ledger certifies it. `withheldListings` lists grandfathered marketing routes kept out of navigation and the sitemap; data/marketing/withheldRoutes.ts is generated from it.",
   "doors": {
+    "route:/chloe": {
+      "issue": "JOV-18349",
+      "note": "Virtual support profile. Tim approved both pages for release Dec 27 and checked the rendered pages."
+    },
+    "route:/jovie": {
+      "issue": "JOV-18349",
+      "note": "Company profile. Tim approved both pages for release Dec 27 and checked the rendered pages."
+    },
     "route:/claim/why": {
       "issue": "JOV-18186",
       "note": "Unclaimed profile explanation. Tim approved the four renders for release on Dec 27 at 02:58 UTC."

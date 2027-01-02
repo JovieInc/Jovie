@@ -177,7 +177,8 @@ export function useOnboardingV2Artist({
         case 'releases':
           if (
             isReadinessPending(discoverySnapshot) ||
-            (discoverySnapshot?.counts.releaseCount ?? 0) <= 0
+            !discoverySnapshot ||
+            discoverySnapshot.counts.releaseCount <= 0
           ) {
             return 'releases';
           }
@@ -225,7 +226,8 @@ export function useOnboardingV2Artist({
     if (
       currentStep === 'releases' &&
       canProceedToDashboard(discoverySnapshot) &&
-      (discoverySnapshot?.counts.releaseCount ?? 0) > 0
+      discoverySnapshot &&
+      discoverySnapshot.counts.releaseCount > 0
     ) {
       const timeoutId = globalThis.setTimeout(
         advanceFromStep,

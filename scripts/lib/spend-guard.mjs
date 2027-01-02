@@ -182,6 +182,28 @@ export function periodEndFor(now, cycleStartDay) {
   return next.toISOString().slice(0, 10);
 }
 
+/** `YYYY-MM-DD..YYYY-MM-DD` for the billing cycle that contains `now` (ops/registry/vercel-projects.json). */
+export function billingCyclePeriodKey(now, cycleStartDay) {
+  const end = periodEndFor(now, cycleStartDay);
+  const endDate = new Date(`${end}T12:00:00Z`);
+  const startDate = new Date(
+    Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), cycleStartDay)
+  );
+  if (startDate > endDate) startDate.setUTCMonth(startDate.getUTCMonth() - 1);
+  const start = startDate.toISOString().slice(0, 10);
+  return `${start}..${end}`;
+}
+
+/** True when the cycle named in `periodKey` ended before today in America/Los_Angeles. */
+export function isBillingCycleClosed(periodKey, now = new Date()) {
+  const end = String(periodKey ?? '').split('..')[1];
+  if (!end) return false;
+  const today = now.toLocaleDateString('en-CA', {
+    timeZone: 'America/Los_Angeles',
+  });
+  return end < today;
+}
+
 /** A metered resource must grow this much week over week, and by at least CREEP_MIN_USD a day, to alert. */
 export const CREEP_FACTOR = 1.5;
 export const CREEP_MIN_USD = 1;

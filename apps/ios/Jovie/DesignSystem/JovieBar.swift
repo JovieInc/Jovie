@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// Something the person should know, in the bar's place: two short lines and at
+/// most two answers. `closes` puts an X in front of the words, and `opens` lets
+/// a tap on the words bring back what the notice stands over.
+struct JovieBarNotice: Equatable {
+  let title: String
+  let fact: String
+  var quiet: String? = nil
+  var pill: String? = nil
+  var closes = false
+  var opens = false
+}
+
 enum JovieBarState: Equatable {
   static let prompt = "Ask Jovie"
   case ask, small
@@ -7,6 +19,11 @@ enum JovieBarState: Equatable {
   case undo(String, Bool, Date)
   case listening(Double)
   case question(String, String, String, String, String)
+  case notice(JovieBarNotice)
+
+  static func offline(_ fact: String) -> Self {
+    .notice(.init(title: "You’re offline", fact: fact))
+  }
 
   func isUndo(at time: Date) -> Bool {
     if case .undo(_, _, let deadline) = self { return deadline > time }
@@ -21,6 +38,7 @@ enum JovieBarState: Equatable {
     case .undo: "undo"
     case .listening: "listening"
     case .question: "question"
+    case .notice: "notice"
     }
   }
 }
@@ -30,6 +48,7 @@ struct JovieBar<Ask: View>: View {
   let state: JovieBarState
   var primary: () -> Void = {}
   var secondary: () -> Void = {}
+  /// The first button of an approval, or a notice's X or its words.
   var askAbout: () -> Void = {}
   var restore: () -> Void = {}
   @ViewBuilder var ask: () -> Ask
@@ -68,7 +87,8 @@ struct JovieBar<Ask: View>: View {
           .animation(calm ? nil : JovieMotion.cinematic.speed(0.42 / 0.25), value: current == .small)
       }
       .overlay {
-        if !calm, let previous {
+        // A notice starts where the mark would turn, so it only fades.
+        if !calm, let previous, previous.name != "notice", state.name != "notice" {
           BarTransition(from: previous, to: state, start: start)
             .allowsHitTesting(false).accessibilityHidden(true)
         }
@@ -148,6 +168,15 @@ struct JovieBar<Ask: View>: View {
       row(title, fact, quiet: quiet, pill: pill) {
         Image(systemName: icon).frame(width: 44, height: 44)
       }
+    case .notice(let notice):
+      row(notice.title, notice.fact, quiet: notice.quiet, pill: notice.pill,
+          marked: notice.closes, open: notice.opens ? askAbout : nil) {
+        if notice.closes {
+          Button(action: askAbout) {
+            Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
+          }.accessibilityLabel("Close")
+        }
+      }
     case .undo(let title, let yes, let deadline):
       TimelineView(.periodic(from: deadline.addingTimeInterval(-4), by: 1)) { clock in
         let seconds = max(0, Int(ceil(deadline.timeIntervalSince(clock.date))))
@@ -189,6 +218,7 @@ struct JovieBar<Ask: View>: View {
   }
 
   private func row<Mark: View>(_ title: String, _ detail: String, quiet: String?, pill: String?,
+                               marked: Bool = true, open: (() -> Void)? = nil,
                                @ViewBuilder mark: () -> Mark) -> some View {
     let large = size.isAccessibilitySize
     let layout = large ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4)) :
@@ -198,13 +228,11 @@ struct JovieBar<Ask: View>: View {
         // The mark keeps its 44 pt slot while the words grow.
         mark().dynamicTypeSize(...DynamicTypeSize.accessibility1)
           .scaleEffect(iconVisible ? 1 : 0.5).opacity(iconVisible ? 1 : 0)
-        VStack(alignment: .leading, spacing: 0) {
-          Text(title).font(JovieFont.body(size: 15, weight: .medium))
-            .frame(minHeight: 20)
-          Text(detail).font(JovieFont.body(size: 13))
-            .foregroundStyle(JovieColor.textSecondary).frame(minHeight: 17)
-        }.lineLimit(large ? nil : 1).fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading)
+        if let open {
+          Button(action: open) { words(title, detail).contentShape(Rectangle()) }
+        } else {
+          words(title, detail)
+        }
       }
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 14) { actions(quiet, pill) }.fixedSize()
@@ -212,7 +240,19 @@ struct JovieBar<Ask: View>: View {
       }
     }
     .foregroundStyle(JovieColor.textPrimary).buttonStyle(.plain)
-    .padding(.leading, 6).padding(.trailing, 20).padding(.vertical, large ? 8 : 0)
+    .padding(.leading, marked ? 6 : 20).padding(.trailing, 20).padding(.vertical, large ? 8 : 0)
+  }
+
+  private func words(_ title: String, _ detail: String) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(title).font(JovieFont.body(size: 15, weight: .medium))
+        .frame(minHeight: 20)
+      if !detail.isEmpty {
+        Text(detail).font(JovieFont.body(size: 13))
+          .foregroundStyle(JovieColor.textSecondary).frame(minHeight: 17)
+      }
+    }.lineLimit(size.isAccessibilitySize ? nil : 1).fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
   }
 
   @ViewBuilder private func actions(_ quiet: String?, _ pill: String?) -> some View {
@@ -238,6 +278,47 @@ struct JovieBar<Ask: View>: View {
         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
   }
+}
+
+/// The resting bar on a screen that isn't Chat. The words open Chat about that
+/// screen, and the microphone starts talking from where the person is.
+struct JovieAskBar: View {
+  @Environment(\.openTalk) private var openTalk
+  let label: String
+  let id: String
+  var notice: JovieBarState? = nil
+  let ask: () -> Void
+
+  var body: some View {
+    JovieBar(state: notice ?? .ask, ask: {
+      HStack(spacing: 2) {
+        Button(action: ask) {
+          HStack(spacing: 2) {
+            Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
+              .frame(width: 44, height: 44)
+            Text(JovieBarState.prompt).font(JovieFont.body(size: 16))
+              .foregroundStyle(JovieColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }.contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+        if let openTalk {
+          Button(action: openTalk) {
+            Image(systemName: "mic").font(.system(size: 15, weight: .semibold))
+              .frame(width: 44, height: 44).contentShape(Rectangle())
+          }
+          .accessibilityLabel("Talk")
+          .accessibilityHint("Opens voice capture")
+        }
+      }
+      .foregroundStyle(JovieColor.textPrimary).buttonStyle(.plain).padding(6)
+    })
+  }
+}
+
+extension EnvironmentValues {
+  @Entry var openTalk: (() -> Void)? = nil
 }
 
 /// Keeps a sliding page inside the sides and top. A bar docked at the bottom

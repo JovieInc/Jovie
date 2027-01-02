@@ -1,0 +1,42 @@
+<!-- CURSOR_AGENT_PR_BODY_BEGIN -->
+## What
+
+Portable `SKILL.md` for the split skill-roots lock (JOV-18505). Harnesses load both `.claude/skills` and `.agents/skills`. Neither root is removed. Work stays Linear. Landing stays the GitHub merge queue.
+
+Pre-flight receipt: f81e4e73f5c2 · JovieInc/ci@70c9c9720df7
+
+gbrain-unavailable: GBrain MCP namespace failed live discovery on this run. Linear and captain threads do not use GBrain Local Read or Statsig.
+
+## Blast radius
+
+- What could break: skill catalog, lint, governance, and skill-eval coverage for `skill-roots`.
+- Proof: `node scripts/skill-catalog.mjs`; `node scripts/skill-lint.mjs`; `node scripts/skill-governance-guard.mjs`; `node scripts/skill-evals/route.mjs`.
+
+## Guardrail
+
+- Class: harness lock-in
+- Mechanism: Existing skill catalog / lint / eval coverage
+- Enforced at: CI skill gates
+- Status: NOW
+
+Refs JOV-18505
+
+## Skill/rule blind A/B (JOV-18435)
+
+Hermetic mock relay (`ab-demonstrate` pattern, zero spend). Fixed-task blind eval on head `a0bb29d0a726daf60f784ff68612613053a863dd` vs `origin/main`.
+
+`.claude/skills/RESOLVER.md`: **executed `zero-lift`** (catalog line only; not shippable as candidate per AB.md). No marker attached.
+
+<!-- jovie-skill-rule-ab-receipt/v1 {"head":"a0bb29d0a726daf60f784ff68612613053a863dd","scope":".agents/skills/skill-roots/SKILL.md","textA":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","textB":"3a7c44e89282040aa17ab9c3f7030b22e87f689dad5aaf9954ef3027c4626a1b","verdict":"ship-candidate","scoreA":0,"scoreB":0.6666666666666666,"lift":0.8,"status":"executed"} -->
+
+<!-- jovie-skill-rule-ab-receipt/v1 {"head":"a0bb29d0a726daf60f784ff68612613053a863dd","scope":".claude/skills/skill-roots/SKILL.md","textA":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","textB":"3a7c44e89282040aa17ab9c3f7030b22e87f689dad5aaf9954ef3027c4626a1b","verdict":"ship-candidate","scoreA":0,"scoreB":0.6666666666666666,"lift":0.8,"status":"executed"} -->
+<!-- CURSOR_AGENT_PR_BODY_END -->
+
+<div><a href="https://cursor.com/agents/bc-4a17f205-2f02-5845-b71d-2de1786ecc48?cursor_ref=pr_footer&cursor_cta=open_in_web"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cursor.com/assets/images/open-in-web-dark.png"><source media="(prefers-color-scheme: light)" srcset="https://cursor.com/assets/images/open-in-web-light.png"><img alt="Open in Web" width="114" height="28" src="https://cursor.com/assets/images/open-in-web-dark.png"></picture></a>&nbsp;<a href="https://cursor.com/background-agent?bcId=bc-4a17f205-2f02-5845-b71d-2de1786ecc48&cursor_ref=pr_footer&cursor_cta=open_in_cursor"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cursor.com/assets/images/open-in-cursor-dark.png"><source media="(prefers-color-scheme: light)" srcset="https://cursor.com/assets/images/open-in-cursor-light.png"><img alt="Open in Cursor" width="131" height="28" src="https://cursor.com/assets/images/open-in-cursor-dark.png"></picture></a>&nbsp;</div>
+
+<!-- codesmith:footer -->
+---
+<sup><a href="https://app.blacksmith.sh/JovieInc/codesmith/Jovie/pr/30292?autoLogin=true&ref=codesmith_pr_footer">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>
+
+<!-- codesmith:autofix:disabled -->
+<!-- /codesmith:footer -->

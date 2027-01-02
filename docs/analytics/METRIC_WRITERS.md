@@ -7,6 +7,7 @@
 | Service taps (`smart_link_destination_clicked`) | `server_analytics_events` | `apps/web/lib/server-analytics.ts` | `POST /api/track` |
 | Member profile visits | `audience_members.visits` | `apps/web/lib/audience/profile-arrival.ts` (`profileVisitWrite`) | `POST /api/audience/visit` |
 | Daily profile views | `daily_profile_views` | `apps/web/lib/analytics/daily-profile-views.ts` | `POST /api/audience/visit` |
+| Artist setup screen counts (`funnel_step`) | `server_analytics_events` | `apps/web/lib/analytics/signup-funnel.server.ts` via `trackSetupOnce` in `signup-funnel-client.ts` | `POST /api/journey/step` |
 | `traffic.write_claim` (Sentry counter) | none (telemetry) | `apps/web/lib/traffic/write-dedupe.ts` | `POST /api/px`, `POST /api/acquisition` |
 
 A source-code redirect records a scan. The destination profile sends the

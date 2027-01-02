@@ -56,6 +56,9 @@
 /scripts/lanes/bindings.py @itstimwhite
 /scripts/lanes/priority_admission.py @itstimwhite
 
+# Owned orchestration freeze exceptions (JOV-18503): agents cannot self-approve growth allowlist entries.
+/canon/owned-orchestration-growth-exceptions.json @itstimwhite
+
 # Vendored third-party skill packs (JOV-17026)
 /.agents/skills/gstack/ @itstimwhite
 /.agents/skills/ai-sdk/ @itstimwhite

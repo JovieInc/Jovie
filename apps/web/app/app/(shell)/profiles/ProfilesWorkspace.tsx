@@ -63,6 +63,7 @@ import {
 } from '@/components/molecules/drawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import { EmptyState } from '@/components/molecules/EmptyState';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { PageShell } from '@/components/organisms/PageShell';
 import {
   type ContextMenuItemType,
@@ -460,17 +461,17 @@ function ConnectionRail({
               .filter(Boolean)
               .join(' · ')}
             meta={
-              <ShareableLinkRow
-                url={
-                  row.rowType === 'surface' && row.kind === 'social'
-                    ? (row.trackedUrl ?? row.url)
-                    : row.url
-                }
-                density='rail'
-                surface='flat'
-                className='w-full min-w-0'
-                testId='profiles-rail-shareable-link'
-              />
+              row.rowType === 'surface' && row.visitorBlocker ? (
+                <VisitorNotice blocker={row.visitorBlocker} />
+              ) : (
+                <ShareableLinkRow
+                  url={connectionDisplayUrl(row)}
+                  density='rail'
+                  surface='flat'
+                  className='w-full min-w-0'
+                  testId='profiles-rail-shareable-link'
+                />
+              )
             }
             stableLayout
             titleLineClamp={1}
@@ -669,10 +670,12 @@ function ConnectionRail({
                           }
                         >
                           <ExternalLink className='h-3.5 w-3.5' />{' '}
-                          {primaryAction === 'review' &&
-                          row.rowType === 'surface'
-                            ? 'Inspect Source'
-                            : 'Open'}
+                          {row.rowType === 'surface' && row.visitorBlocker
+                            ? row.visitorBlocker.message
+                            : primaryAction === 'review' &&
+                                row.rowType === 'surface'
+                              ? 'Inspect Source'
+                              : 'Open'}
                         </Link>
                       </Button>
                       {primaryAction !== 'open' &&

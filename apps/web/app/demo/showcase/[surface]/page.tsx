@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { SmartLinksProofSurface } from '@/app/(marketing)/smart-links/SmartLinksProofs';
 import {
   DEMO_SHOWCASE_SURFACE_IDS,
   type DemoShowcaseSurfaceId,
@@ -34,11 +35,23 @@ export default async function DemoShowcasePage({
 
   return (
     <Suspense fallback={null}>
-      {surface === 'public-profile' ? (
-        <DemoPublicProfileSurface />
-      ) : (
-        <DemoShowcaseSurface surface={surface} />
-      )}
+      <ShowcaseContent surface={surface} />
     </Suspense>
   );
+}
+
+function ShowcaseContent({
+  surface,
+}: {
+  readonly surface: DemoShowcaseSurfaceId;
+}) {
+  if (surface === 'public-profile') {
+    return <DemoPublicProfileSurface />;
+  }
+
+  if (surface === 'smart-links-proofs') {
+    return <SmartLinksProofSurface />;
+  }
+
+  return <DemoShowcaseSurface surface={surface} />;
 }

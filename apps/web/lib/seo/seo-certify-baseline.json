@@ -23,10 +23,8 @@
     "/card": ["agentic:structured-data"],
     "/changelog/26.8.1": ["geo:geo-last-updated"],
     "/cli": ["copy:copy-lint", "geo:geo-sibling-links"],
-    "/compare/linktree": ["geo:geo-last-updated", "geo:geo-sibling-links"],
     "/developers": ["geo:geo-jsonld-type"],
     "/download": ["geo:geo-jsonld-type", "geo:geo-sibling-links"],
-    "/engineering": ["agentic:structured-data"],
     "/launch": ["copy:copy-lint", "geo:geo-sibling-links"],
     "/pay": [
       "agentic:structured-data",

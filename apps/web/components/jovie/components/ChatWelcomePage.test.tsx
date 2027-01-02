@@ -105,6 +105,17 @@ describe('WelcomePageView', () => {
     }
   });
 
+  it('distinguishes unavailable releases from a confirmed empty catalog', () => {
+    const { rerender } = view({ releases: undefined });
+    expect(
+      screen.getByText('Recent releases are unavailable right now.')
+    ).toBeInTheDocument();
+    rerender(<WelcomePageView {...PAGE} releases={[]} />);
+    expect(
+      screen.queryByText('Recent releases are unavailable right now.')
+    ).toBeNull();
+  });
+
   it('holds the covers’ place while they load, and drops an empty row', () => {
     const { rerender } = view({ releases: null });
     expect(screen.getByRole('list')).toBeInTheDocument();

@@ -6,7 +6,12 @@ import { ShopifyStoreCard, ShopifyStoreCardSkeleton } from './ShopifyStoreCard';
 
 const dashboard = vi.hoisted(() => ({
   pathname: '/app/dashboard/earnings',
-  selectedProfile: { username: 'sashawaves' } as { username?: string } | null,
+  selectedProfile: { username: 'sashawaves' } as {
+    id?: string;
+    isPublic?: boolean;
+    usernameNormalized?: string;
+    username?: string;
+  } | null,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -31,7 +36,12 @@ function respondWith(saved: string | null, put?: () => Promise<Response>) {
 describe('ShopifyStoreCard', () => {
   beforeEach(() => {
     dashboard.pathname = '/app/dashboard/earnings';
-    dashboard.selectedProfile = { username: 'sashawaves' };
+    dashboard.selectedProfile = {
+      id: 'paper',
+      isPublic: true,
+      usernameNormalized: 'sashawaves',
+      username: 'sashawaves',
+    };
     vi.stubGlobal('fetch', fetchMock);
   });
 

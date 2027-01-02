@@ -341,6 +341,10 @@ export async function GET(request: Request) {
     emitCrmNetworkMetric()
   );
 
+  results.youtubeRetention = await runSubJob('youtubeRetention', () =>
+    runDataRetentionCleanup({ youtubeOnly: true })
+  );
+
   // 13. Data retention — Sundays only (heavy operation)
   const isSunday = new Date().getDay() === 0;
   results.dataRetention = isSunday
@@ -359,7 +363,11 @@ export async function GET(request: Request) {
       duration,
     },
     {
-      status: allSuccessful ? 200 : 207,
+      status: results.youtubeRetention.success
+        ? allSuccessful
+          ? 200
+          : 207
+        : 500,
       headers: NO_STORE_HEADERS,
     }
   );

@@ -99,6 +99,7 @@ export const linkfireComparison: ComparisonData = {
       ],
     },
   ],
+  revisedAt: '2027-01-01',
   bottomLine:
     'Jovie and Linkfire overlap on core artist-link workflows. Jovie centers a public artist profile and enrolled release workspace; Linkfire publishes a broader plan ladder for solo artists, teams, and enterprise organizations. The better fit depends on the exact access and team workflow you need.',
   claimIds: [

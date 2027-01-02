@@ -43,6 +43,8 @@ import {
   deriveIntentLevel,
   getActionWeight,
   mergeAudienceTags,
+  resolveAudienceIntent,
+  trafficTags,
 } from '../lib/audience-utils';
 
 export const runtime = 'nodejs';
@@ -296,7 +298,7 @@ export async function POST(request: NextRequest) {
     const fingerprint = createFingerprint(resolvedIP, userAgent);
     const normalizedDevice = deviceType ?? 'unknown';
     const now = new Date();
-    const preliminaryAudienceTags: string[] = [];
+    const preliminaryAudienceTags = trafficTags(preliminaryBotDetection);
 
     // Encrypt IP address for storage (GDPR/CCPA compliance)
     const encryptedIP = encryptIP(resolvedIP);
@@ -366,7 +368,7 @@ export async function POST(request: NextRequest) {
         memberVisits: member.visits ?? 0,
         memberConversions: existingActionCount,
       });
-      const audienceTags = botDetection.isBot ? ['bot'] : [];
+      const audienceTags = trafficTags(botDetection);
       const actionCount = Math.min(existingActionCount + 1, 5);
       const weight = getActionWeight(linkType);
       const tags = mergeAudienceTags(member.tags, audienceTags);
@@ -411,7 +413,7 @@ export async function POST(request: NextRequest) {
           lastSeenAt: now,
           updatedAt: now,
           engagementScore: updatedScore,
-          intentLevel,
+          intentLevel: resolveAudienceIntent(intentLevel, tags),
           deviceType: normalizedDevice,
           geoCity: city ?? member.geoCity ?? null,
           geoCountry: country ?? member.geoCountry ?? null,

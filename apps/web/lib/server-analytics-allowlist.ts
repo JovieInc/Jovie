@@ -35,6 +35,7 @@ export const UUID_PROPERTY_NAMES = new Set([
   'releaseId',
   'session_id',
   'tourDateId',
+  'visit_id',
 ]);
 export const SAFE_TOKEN_PROPERTY_NAMES = new Set([
   'batch_id',
@@ -339,6 +340,11 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     path: 'lib/analytics/signup-funnel.server.ts',
     invocations: 1,
     events: ['funnel_step'],
+  },
+  {
+    path: 'lib/analytics/returning-fan.server.ts',
+    invocations: 1,
+    events: ['returning_fan_alerts_seen', 'returning_fan_listened'],
   },
   {
     path: 'lib/auth/otp-send-bot-check.ts',

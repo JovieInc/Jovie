@@ -32,6 +32,8 @@ final class ApprovalStore {
   private(set) var dispatching = false
   private(set) var refreshing = false
   private(set) var asking = false
+  /// The answer that didn't reach Jovie, once Jovie confirms nothing happened.
+  private(set) var failed: Bool?
   var waiting: Bool { pending != nil }
   var deadline: Date? { pending?.deadline }
   var approving: Bool { pending?.yes == true }
@@ -72,9 +74,10 @@ final class ApprovalStore {
     confirming = false
     needsRefresh = false
     asking = false
+    failed = nil
   }
 
-  func refresh(held: (id: String, reason: String)? = nil) async {
+  func refresh(held: (id: String, reason: String?)? = nil) async {
     guard let client, !refreshing, !waiting, !dispatching, !confirming, !asking else { return }
     let session = generation
     refreshing = true
@@ -113,7 +116,19 @@ final class ApprovalStore {
 
   private var ready: Bool {
     item != nil && now() - appeared >= 0.5 && !waiting && !refreshing &&
-      !confirming && !asking && !needsRefresh
+      !confirming && !asking && !needsRefresh && failed == nil
+  }
+
+  /// Goes through the same four seconds and Undo as the first try.
+  func retry() {
+    guard let failed, let item, item.offers(failed), !item.needsConfirmation else { return }
+    self.failed = nil
+    begin(failed, confirmed: false)
+  }
+
+  func dismissFailure() {
+    failed = nil
+    appeared = now()
   }
 
   func dismissNotice() { statusNotice = nil }
@@ -228,7 +243,13 @@ final class ApprovalStore {
       needsRefresh = true
       message = "Checking whether sending started…"
       await refresh()
-    case nil: show(item, message: "Didn't send. Try again.")
+    case nil:
+      // The answer may have arrived even though the reply didn't, so only say
+      // nothing went out once Jovie still lists this approval as open.
+      await refresh(held: (item.id, nil))
+      guard session == generation, !needsRefresh, let open = self.item, open.id == item.id,
+            open.revision == item.revision else { return }
+      failed = pending.yes
     }
   }
 }

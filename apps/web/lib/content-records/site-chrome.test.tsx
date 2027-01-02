@@ -76,6 +76,22 @@ describe('site-chrome content kind', () => {
     }
   });
 
+  it('keeps /compare in resolved footer chrome even when a published record omits it', () => {
+    const chrome = clone();
+    chrome.footer.columns[2]!.links = chrome.footer.columns[2]!.links.filter(
+      link => link.href !== '/compare'
+    );
+    const resolved = toResolvedSiteChrome(chrome);
+    const compare = resolved.footerColumns
+      .flatMap(column => column.links)
+      .find(link => link.href === '/compare');
+    expect(compare).toEqual({
+      href: '/compare',
+      label: 'Compare',
+      external: undefined,
+    });
+  });
+
   it('requires Privacy and Terms links in the legal row', () => {
     const chrome = clone();
     chrome.footer.legal = [

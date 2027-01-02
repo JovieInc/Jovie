@@ -15,6 +15,10 @@ import {
   resolveSeededPublicTrackPath,
 } from './performance-route-resolvers';
 
+// First and largest paint, layout shift, then response time. The local
+// screen walk uses Element Timing and click-to-ready on in-document steps.
+export { default as SIGNUP_SCREENS } from './performance-signup.json';
+
 export type PerfTimingMetricName =
   | 'first-contentful-paint'
   | 'largest-contentful-paint'
@@ -876,7 +880,7 @@ const PUBLIC_PROFILE_MODE_SHELL_ROUTES = [
       content: ['[data-testid="profile-primary-tab-subscribe"]'],
       navTrigger: [
         '[data-testid="profile-home-alerts-row"] button',
-        'button:has-text("Get updates")',
+        'button:has-text("Get Alerts")',
       ],
     },
     viewport: { width: 390, height: 844 },

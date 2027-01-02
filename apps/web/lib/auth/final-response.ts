@@ -119,6 +119,8 @@ export function buildFinalResponse(
     );
   }
 
+  if (pathname.startsWith('/playlists/draft/')) return res;
+
   const geo = getGeoFromRequest(req);
   const countryCode =
     req.headers.get('x-vercel-ip-country') ?? req.headers.get('cf-ipcountry');

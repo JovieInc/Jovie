@@ -135,7 +135,7 @@ export async function proxyPass({
       tasks: row.tasks.length,
       costUsd,
       results: pairs,
-      ...summarizePairs(pairs),
+      ...summarizePairs(pairs, row.tasks),
     };
     const passed = green(receipt);
     const record = { ...receipt, green: passed, job: passed ? null : 'repair' };

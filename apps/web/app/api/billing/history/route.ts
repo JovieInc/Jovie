@@ -14,10 +14,7 @@ import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
 
-const CACHE_HEADERS = {
-  'Cache-Control': 'private, max-age=60, stale-while-revalidate=300',
-} as const;
-
+// Never kept by the browser, so a new payment shows as soon as they are back.
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
 type BillingHistoryEntry = {
@@ -120,13 +117,13 @@ export async function GET() {
     // Get the internal user ID from billing info
     const billingResult = await getUserBillingInfo();
     if (!billingResult.success || !billingResult.data) {
-      return NextResponse.json({ entries: [] }, { headers: CACHE_HEADERS });
+      return NextResponse.json({ entries: [] }, { headers: NO_STORE_HEADERS });
     }
 
     const auditResult = await getBillingAuditLog(50);
 
     if (!auditResult.success || !auditResult.data) {
-      return NextResponse.json({ entries: [] }, { headers: CACHE_HEADERS });
+      return NextResponse.json({ entries: [] }, { headers: NO_STORE_HEADERS });
     }
 
     const entries: BillingHistoryEntry[] = auditResult.data.map(entry => ({
@@ -140,7 +137,7 @@ export async function GET() {
       ),
     }));
 
-    return NextResponse.json({ entries }, { headers: CACHE_HEADERS });
+    return NextResponse.json({ entries }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     logger.error('Error getting billing history:', error);
 

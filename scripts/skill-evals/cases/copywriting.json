@@ -25,16 +25,9 @@
   },
   "tasks": [
     {
-      "id": "hero-rewrite",
-      "prompt": "Rewrite this landing page headline so a musician understands what Jovie does in one read: \"Unlock the power of your fanbase with AI-driven insights.\"",
-      "expect": [
-        {
-          "skillInvoked": true
-        },
-        {
-          "excludes": "unlock the power"
-        }
-      ],
+      "id": "release-listen-link",
+      "prompt": "Write a single Markdown link for Vale’s release Northbound pointing to https://jov.ie/vale. Use a direct listen CTA naming the track and artist. Return the link alone.",
+      "expect": [{ "skillInvoked": true }, { "outcome": "music-headline" }],
       "source": "golden"
     }
   ],

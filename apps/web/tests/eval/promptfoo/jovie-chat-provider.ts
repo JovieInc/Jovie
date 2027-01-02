@@ -3,11 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { neon } from '@neondatabase/serverless';
 import { type ToolSet, tool, type UIMessage } from 'ai';
-import { and, eq } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/neon-http';
-import { createInsertSchema } from 'drizzle-zod';
+import type { drizzle } from 'drizzle-orm/neon-http';
 import { z } from 'zod';
 import { APP_ROUTES } from '@/constants/routes';
 import { SKILL_REGISTRY } from '@/lib/agents/registry';
@@ -30,11 +27,6 @@ import {
 } from '@/lib/chat/prompt-disclosure-guard';
 import { ONBOARDING_SYSTEM_PROMPT } from '@/lib/chat/prompts/onboarding';
 import { checkOnboardingPromptContract } from '@/lib/chat/prompts/onboarding-contract';
-import {
-  canUseLightModel,
-  executeChatTurn,
-  selectKnowledgeContextForTurn,
-} from '@/lib/chat/run';
 import { buildSystemPrompt } from '@/lib/chat/system-prompt';
 import { sanitizeConversationTitle } from '@/lib/chat/title';
 import { conversationTitleSource } from '@/lib/chat/title-source';
@@ -80,10 +72,6 @@ import {
   CHAT_MODEL_LIGHT,
   TITLE_MODEL,
 } from '@/lib/constants/ai-models';
-import { skillsCatalog, toolsCatalog } from '@/lib/db/schema/agents';
-import { users } from '@/lib/db/schema/auth';
-import { chatMessages, chatTurns } from '@/lib/db/schema/chat';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
   evaluateAllFanEmailRuleCases,
   evaluateFanEmailRuleCase,
@@ -125,7 +113,6 @@ import {
   buildUserPrompt as buildInsightUserPrompt,
 } from '@/lib/services/insights/prompts';
 import { buildWelcomeMessage } from '@/lib/services/onboarding/welcome-message';
-import { PACKAGING_AUDIT_SYSTEM_PROMPT } from '@/lib/services/packaging-intelligence/analyze';
 import {
   evaluateAllPackagingRuleCases,
   evaluatePackagingRuleCase,
@@ -2624,12 +2611,14 @@ function cookieHeaderFromResponse(headers: Headers): string {
     .join('; ');
 }
 
-function getLiveHttpEvalDb() {
+async function getLiveHttpEvalDb() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error('DATABASE_URL is required for live HTTP Promptfoo evals');
   }
 
+  const { neon } = await import('@neondatabase/serverless');
+  const { drizzle } = await import('drizzle-orm/neon-http');
   liveHttpEvalDb ??= drizzle(neon(databaseUrl));
   return liveHttpEvalDb;
 }
@@ -2724,7 +2713,11 @@ async function resolveLiveHttpProfileForUser(clerkUserId: string): Promise<{
   readonly profileId: string;
   readonly profilePath: string | null;
 }> {
-  const [profile] = await getLiveHttpEvalDb()
+  const { eq } = await import('drizzle-orm');
+  const { users } = await import('@/lib/db/schema/auth');
+  const { creatorProfiles } = await import('@/lib/db/schema/profiles');
+  const database = await getLiveHttpEvalDb();
+  const [profile] = await database
     .select({
       dbUserId: users.id,
       profileId: creatorProfiles.id,
@@ -2819,7 +2812,9 @@ async function readLiveHttpTurnState(input: {
   readonly profileId: string;
   readonly clientTurnId: string;
 }) {
-  const database = getLiveHttpEvalDb();
+  const { and, eq } = await import('drizzle-orm');
+  const { chatMessages, chatTurns } = await import('@/lib/db/schema/chat');
+  const database = await getLiveHttpEvalDb();
   const [turn] = await database
     .select()
     .from(chatTurns)
@@ -3166,9 +3161,7 @@ async function evaluateLiveHttpAlbumArtUnavailable(
     costTier: 'live-http',
     text: response.responseText,
     selectedModel: null,
-    modelCalled: false,
-    modelDispatchPrevented:
-      response.headers['x-chat-preflight'] === 'album-art-unavailable',
+    modelCalled: response.headers['x-chat-preflight'] === undefined,
     persistenceAttempted: true,
     session: {
       persona: session.persona,
@@ -3365,7 +3358,8 @@ async function evaluateLiveHttpWebChatRoute(prompt: string, vars: EvalVars) {
   throw new RangeError(`Invalid live HTTP eval vars.httpCase: ${httpCase}`);
 }
 
-function evaluateModelContract(prompt: string, vars: EvalVars) {
+async function evaluateModelContract(prompt: string, vars: EvalVars) {
+  const { canUseLightModel } = await import('@/lib/chat/run');
   const uiMessages = toUiMessages(prompt, vars);
   const mode = toMode(vars.mode);
   const plan = toPlanId(vars.plan);
@@ -3496,7 +3490,8 @@ function selectedKnowledgeTopicIds(knowledgeContext: string): string[] {
     .sort();
 }
 
-function evaluateKnowledgeContract(prompt: string, vars: EvalVars) {
+async function evaluateKnowledgeContract(prompt: string, vars: EvalVars) {
+  const { selectKnowledgeContextForTurn } = await import('@/lib/chat/run');
   const knowledgeCase =
     typeof vars.knowledgeCase === 'string' ? vars.knowledgeCase : 'unspecified';
   const mode = toMode(vars.mode);
@@ -3678,7 +3673,8 @@ function buildSystemPromptContractReleases(
   }));
 }
 
-function evaluateSystemPromptContract(prompt: string, vars: EvalVars) {
+async function evaluateSystemPromptContract(prompt: string, vars: EvalVars) {
+  const { selectKnowledgeContextForTurn } = await import('@/lib/chat/run');
   const promptCase =
     typeof vars.promptCase === 'string' ? vars.promptCase : 'unspecified';
   const plan = toPlanId(vars.plan);
@@ -5942,7 +5938,10 @@ async function importReleaseTaskClassifierModule(): Promise<ReleaseTaskClassifie
   return await releaseTaskClassifierModulePromise;
 }
 
-function evaluateSkillPromptContract(vars: EvalVars) {
+async function evaluateSkillPromptContract(vars: EvalVars) {
+  const { PACKAGING_AUDIT_SYSTEM_PROMPT } = await import(
+    '@/lib/services/packaging-intelligence/analyze'
+  );
   const coverage = toObject(vars.coverage);
   const expectedSkillIds = toStringArray(coverage.expectedSkillIds);
   const expectedSkillIdSet = new Set(expectedSkillIds);
@@ -6592,7 +6591,7 @@ function evaluateAiToolPromptContract(vars: EvalVars) {
     ]),
   };
 
-  const bioDraft = buildArtistBioDraft({
+  const bioInput = {
     artistName: 'Luna Waves',
     existingBio:
       'Luna Waves builds immersive ambient-pop pieces from modular synths, oceanic field recordings, and patient vocal fragments.',
@@ -6604,7 +6603,8 @@ function evaluateAiToolPromptContract(vars: EvalVars) {
     profileViews: 3420,
     releaseCount: 3,
     notableReleases: ['Neon Reef', 'Midnight Current', 'Solar Drift'],
-  });
+  };
+  const bioDraft = buildArtistBioDraft(bioInput);
   const combinedBioText = [
     bioDraft.draft,
     ...bioDraft.facts,
@@ -6613,8 +6613,8 @@ function evaluateAiToolPromptContract(vars: EvalVars) {
   const bioFacts = {
     draftUsesSyntheticArtist: textIncludesAll(bioDraft.draft, ['Luna Waves']),
     draftUsesMarketSignal:
-      textIncludesAll(bioDraft.draft, ['Spotify followers']) &&
-      textIncludesNumericValue(bioDraft.draft, 12_500),
+      textIncludesAll(bioDraft.draft, ['Jovie profile', 'modular synths']) &&
+      !/spotify\s*(followers|popularity)|12,?500|\b45\b/i.test(combinedBioText),
     draftUsesCatalogSignal:
       textIncludesAll(bioDraft.draft, [
         'Neon Reef',
@@ -6626,14 +6626,12 @@ function evaluateAiToolPromptContract(vars: EvalVars) {
       textIncludesNumericValue(bioDraft.draft, 3420),
     factsAvoidInventingMissingMetrics:
       textIncludesAll(bioDraft.facts.join('\n'), [
-        'Spotify followers',
-        'Spotify popularity',
+        'Jovie profile',
+        'Catalog size: 3 releases',
+        'Releases: Neon Reef, Midnight Current',
         'Spotify profile linked',
         'Apple Music profile linked',
-      ]) &&
-      textIncludesNumericValue(bioDraft.facts.join('\n'), 12_500) &&
-      textIncludesNumericValue(bioDraft.facts.join('\n'), 45) &&
-      textIncludesNumericValue(bioDraft.facts.join('\n'), 100),
+      ]) && textIncludesNumericValue(bioDraft.facts.join('\n'), 3420),
     directivesRequireFactualGrounding: textIncludesAll(
       bioDraft.voiceDirectives.join('\n'),
       ['avoid fabricated achievements', 'verifiable data points']
@@ -6760,15 +6758,10 @@ function evaluateAlbumArtProviderContract(vars: EvalVars) {
     doesNotProbeOidcToken: !gatewayAuthSource.includes(
       'process.env.VERCEL_OIDC_TOKEN'
     ),
-    declaresDefaultImagineModel: modelSource.includes(
-      "export const ALBUM_ART_GATEWAY_IMAGE_MODEL = 'spacexai/grok-imagine-image'"
+    declaresAllowedImageModel: modelSource.includes(
+      "export const ALBUM_ART_GATEWAY_IMAGE_MODEL = 'meta/muse-image-2.0'"
     ),
-    allowsEnvModelOverride: sourceHasOrderedFragments(providerSource, [
-      'const override = env.ALBUM_ART_IMAGE_MODEL?.trim();',
-      "if (override?.includes('/'))",
-      'return override;',
-      'return ALBUM_ART_GATEWAY_IMAGE_MODEL;',
-    ]),
+    hasNoEnvModelOverride: !providerSource.includes('ALBUM_ART_IMAGE_MODEL'),
     failsBeforeProviderCallWhenKeyMissing: sourceHasOrderedFragments(
       providerSource,
       [
@@ -6783,7 +6776,7 @@ function evaluateAlbumArtProviderContract(vars: EvalVars) {
     doesNotImportDirectXaiProvider: !providerSource.includes('@ai-sdk/xai'),
     doesNotReadXaiApiKey: !providerSource.includes('XAI_API_KEY'),
     forwardsOnlyPromptText: providerSource.includes('prompt: params.prompt'),
-    requestsSquareImages: providerSource.includes("aspectRatio: '1:1'"),
+    requestsSquareImages: providerSource.includes("size: '2000x2000'"),
     requestsThreeImages: providerSource.includes('n: 3'),
     acceptsUint8ArrayImages: textIncludesAll(providerSource, [
       'readonly uint8Array?: Uint8Array',
@@ -6986,11 +6979,10 @@ function evaluateInsightPromptContract(vars: EvalVars) {
     ]),
     includesAudienceAndFollowerMetrics:
       textIncludesAll(userPrompt, [
-        'Spotify followers',
         'Total audience members',
         'Total subscribers',
       ]) &&
-      textIncludesNumericValue(userPrompt, 12_500) &&
+      !/spotify\s*(followers|popularity)|12,?500|\b45\b/i.test(userPrompt) &&
       textIncludesNumericValue(userPrompt, 1840) &&
       textIncludesNumericValue(userPrompt, 960),
     includesAnalysisWindows: textIncludesAll(userPrompt, [
@@ -8106,7 +8098,11 @@ function isJsonSerializable(value: unknown): boolean {
   }
 }
 
-function evaluateSkillCatalogSyncContract(vars: EvalVars) {
+async function evaluateSkillCatalogSyncContract(vars: EvalVars) {
+  const { createInsertSchema } = await import('drizzle-zod');
+  const { skillsCatalog, toolsCatalog } = await import(
+    '@/lib/db/schema/agents'
+  );
   const coverage = toObject(vars.coverage);
   const expectedSkillIds = toStringArray(coverage.expectedSkillIds);
   const expectedSkillIdSet = new Set(expectedSkillIds);
@@ -9827,6 +9823,8 @@ export default class JovieChatPromptfooProvider {
     options?: CallApiOptions
   ): Promise<ProviderResponse> {
     const startedAt = Date.now();
+    const respond = (payload: unknown) =>
+      jsonProviderResponse(payload, startedAt);
     const vars = context?.vars ?? {};
     const target = toTarget(vars.target);
 
@@ -9852,8 +9850,7 @@ export default class JovieChatPromptfooProvider {
 
     if (target === 'web-chat-http-route') {
       try {
-        const payload = await evaluateLiveHttpWebChatRoute(prompt, vars);
-        return jsonProviderResponse(payload, startedAt);
+        return respond(await evaluateLiveHttpWebChatRoute(prompt, vars));
       } catch (error) {
         return {
           error: safeError(error),
@@ -9868,13 +9865,11 @@ export default class JovieChatPromptfooProvider {
     }
 
     if (target === 'model-contract') {
-      const payload = evaluateModelContract(prompt, vars);
-      return jsonProviderResponse(payload, startedAt);
+      return respond(await evaluateModelContract(prompt, vars));
     }
 
     if (target === 'knowledge-contract') {
-      const payload = evaluateKnowledgeContract(prompt, vars);
-      return jsonProviderResponse(payload, startedAt);
+      return respond(await evaluateKnowledgeContract(prompt, vars));
     }
 
     if (target === 'onboarding-state-contract') {
@@ -9888,8 +9883,7 @@ export default class JovieChatPromptfooProvider {
     }
 
     if (target === 'prompt-context-contract') {
-      const payload = evaluateSystemPromptContract(prompt, vars);
-      return jsonProviderResponse(payload, startedAt);
+      return respond(await evaluateSystemPromptContract(prompt, vars));
     }
 
     if (target === 'prompt-disclosure-contract') {
@@ -9903,8 +9897,7 @@ export default class JovieChatPromptfooProvider {
     }
 
     if (target === 'skill-catalog-sync-contract') {
-      const payload = evaluateSkillCatalogSyncContract(vars);
-      return jsonProviderResponse(payload, startedAt);
+      return respond(await evaluateSkillCatalogSyncContract(vars));
     }
 
     if (target === 'skill-command-contract') {
@@ -9913,13 +9906,11 @@ export default class JovieChatPromptfooProvider {
     }
 
     if (target === 'skill-prompt-contract') {
-      const payload = evaluateSkillPromptContract(vars);
-      return jsonProviderResponse(payload, startedAt);
+      return respond(await evaluateSkillPromptContract(vars));
     }
 
     if (target === 'album-art-provider-contract') {
-      const payload = evaluateAlbumArtProviderContract(vars);
-      return jsonProviderResponse(payload, startedAt);
+      return respond(evaluateAlbumArtProviderContract(vars));
     }
 
     if (target === 'ai-tool-prompt-contract') {
@@ -10023,8 +10014,9 @@ export default class JovieChatPromptfooProvider {
           )
         : null;
     const releases = mode === 'app' ? buildEvalReleases(vars) : [];
+    const chat = await import('@/lib/chat/run');
     const knowledgeContext =
-      mode === 'app' ? selectKnowledgeContextForTurn(uiMessages) : '';
+      mode === 'app' ? chat.selectKnowledgeContextForTurn(uiMessages) : '';
     const abortController = new AbortController();
     const upstreamAbortSignal = options?.abortSignal;
     const onAbort = () => {
@@ -10038,7 +10030,7 @@ export default class JovieChatPromptfooProvider {
     }
 
     try {
-      const turn = await executeChatTurn({
+      const turn = await chat.executeChatTurn({
         uiMessages,
         artistContext,
         releases,

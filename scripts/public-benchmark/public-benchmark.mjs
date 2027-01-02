@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 // Public profile benchmark (JOV-7152): reproducible speed + agent-readiness
 // comparison of public artist profiles across link-in-bio platforms.
 // Methodology: docs/benchmarks/public-profile-benchmark.md.
@@ -656,10 +657,12 @@ async function readLighthouseRun(path) {
  * @param {any} browser @param {string} url
  */
 async function renderedLoad(browser, url) {
-  const context = await browser.newContext({
-    viewport: { width: 412, height: 823 },
-    isMobile: true,
-  });
+  const context = await browser.newContext(
+    syntheticBrowser({
+      viewport: { width: 412, height: 823 },
+      isMobile: true,
+    })
+  );
   try {
     const page = await context.newPage();
     const response = await page.goto(url, {

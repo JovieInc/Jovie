@@ -21,7 +21,7 @@ export const SETTINGS_CAPTURE_SECTIONS = {
     title: 'Audience & tracking',
   },
   '/app/settings/billing': { id: 'billing', title: 'Billing' },
-  '/app/settings/connectors': { id: 'connectors', title: 'Integrations' },
+  '/app/settings/connectors': { id: 'connectors', title: 'Connections' },
   '/app/settings/contacts': { id: 'contacts', title: 'Contacts' },
   '/app/settings/data-privacy': { id: 'data-privacy', title: 'Data & privacy' },
   '/app/settings/payments': { id: 'payments', title: 'Payments' },

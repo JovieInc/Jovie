@@ -238,7 +238,13 @@ def authorize(patch, base_sha, objects_dir):
         # path or with a protected key; identical keys above already caught collisions.
         for key, plain in nfkc_sources.items():
             if key != plain and policy_violation(key, policy):
-                raise PatchRejected("collision", [nfkc_sources[key]])
+                raw = nfkc_sources[key]
+                # Git quotes non-ASCII pathnames on some platforms; on Linux the same
+                # bytes can appear unquoted. Hold outside-workflow lookalikes like
+                # quoted headers (quoted-path) while workflow lookalikes still collide.
+                if not raw.isascii() and "/workflows/" not in key:
+                    raise PatchRejected("quoted-path", [raw])
+                raise PatchRejected("collision", [raw])
         for key in keys:
             if policy_violation(key, policy):
                 raise PatchRejected(f"sensitive:{keys[key]}", [keys[key]])

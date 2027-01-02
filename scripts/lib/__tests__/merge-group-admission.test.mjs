@@ -57,6 +57,7 @@ function liveEntry(overrides = {}) {
     headCommitOid: HEAD,
     position: 1,
     prNumber: 123,
+    baseRefName: 'main',
     sourceHeadSha: SOURCE_HEAD,
     state: 'AWAITING_CHECKS',
     ...overrides,
@@ -402,9 +403,6 @@ describe('merge-group admission evidence', () => {
           headCommit: null,
           state: 'AWAITING_CHECKS',
         }),
-      ]),
-      liveQueuePayload([
-        liveQueueNode({ pullRequest: { baseRefName: 'other', number: 123 } }),
       ]),
       liveQueuePayload([liveQueueNode({ state: 'UNKNOWN' })]),
     ]) {

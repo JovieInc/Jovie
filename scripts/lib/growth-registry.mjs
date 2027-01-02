@@ -16,6 +16,18 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  activationFunnelStage,
+  isCanonicalActivationMetric,
+  loadGrowthActivation,
+  validateGrowthActivation,
+} from './growth-activation.mjs';
+import {
+  loadGateRecords,
+  validateGateRecords,
+  validateLoopContract,
+} from './growth-loop-contract.mjs';
+import { validateBriefUnitEconomics } from './growth-loop-unit-economics.mjs';
 
 export const LOOPS_SCHEMA = 'jovie-growth-loops/v1';
 export const EXPERIMENTS_SCHEMA = 'jovie-growth-experiments/v1';
@@ -28,6 +40,7 @@ export const LOOP_STATUSES = Object.freeze([
   'live',
   'paused',
   'killed',
+  'rejected',
 ]);
 /** Statuses that must produce events and are watched by the dead-man check. */
 export const ACTIVE_STATUSES = Object.freeze(['pilot', 'live']);
@@ -54,6 +67,7 @@ export const GROWTH_STAGES = Object.freeze([
   'admitted',
   'sign-in',
   'claimed',
+  'onboarding_complete',
   'checkout',
   'paid',
 ]);
@@ -82,7 +96,56 @@ function parseJsonl(path) {
 
 export function loadLoops(root) {
   const { header, entries, parseErrors } = parseJsonl(join(root, LOOPS_PATH));
-  return { schema: header?.schema, entries, parseErrors };
+  return {
+    schema: header?.schema,
+    header,
+    activationNumber: header?.activationNumber ?? null,
+    entries,
+    parseErrors,
+  };
+}
+
+export function loadGrowthSpine(root) {
+  const loops = loadLoops(root);
+  const experiments = loadExperiments(root);
+  const activation = loadGrowthActivation(root);
+  const gateRecords = loadGateRecords(root);
+  return { loops, experiments, activation, gateRecords };
+}
+
+export function validateGrowthSpine(root) {
+  const spine = loadGrowthSpine(root);
+  const errors = [
+    ...validateGrowthActivation(spine.activation),
+    ...validateLoops(spine.loops),
+    ...validateGateRecords(spine.gateRecords, spine.loops),
+    ...validateExperiments(spine.experiments, spine.loops, spine.activation),
+  ];
+  const activationId = spine.activation.activation?.id;
+  if (
+    activationId &&
+    spine.loops.activationNumber &&
+    spine.loops.activationNumber !== activationId
+  ) {
+    errors.push(
+      `growth-loops header activationNumber (${spine.loops.activationNumber}) must match ${activationId}`
+    );
+  }
+  const activationStage = activationFunnelStage(spine.activation);
+  for (const loop of spine.loops.entries ?? []) {
+    const brief = loop?.contract?.briefPath;
+    if (brief && !existsSync(join(root, brief))) {
+      errors.push(`loops (${loop.id}): missing brief at ${brief}`);
+    } else if (brief && loop?.id !== 'claim-link-outreach') {
+      errors.push(...validateBriefUnitEconomics(join(root, brief)));
+    }
+    if (loop.metrics?.activated !== activationStage) {
+      errors.push(
+        `loops (${loop.id}): metrics.activated must be ${activationStage} (growth activation funnel stage)`
+      );
+    }
+  }
+  return errors;
 }
 
 export function loadExperiments(root) {
@@ -157,15 +220,17 @@ export function validateLoops(registry) {
         );
       sources.set(key, e.id);
     }
+    errors.push(...validateLoopContract(e, at));
   }
   return errors;
 }
 
-export function validateExperiments(ledger, loops) {
+export function validateExperiments(ledger, loops, activationRegistry = null) {
   const errors = [...(ledger?.parseErrors ?? [])];
   if (ledger?.schema !== EXPERIMENTS_SCHEMA)
     errors.push(`schema must be ${EXPERIMENTS_SCHEMA}`);
   const loopIds = new Set((loops?.entries ?? []).map(l => l.id));
+  const activationId = activationRegistry?.activation?.id ?? null;
   const seen = new Set();
   for (const [i, e] of (ledger?.entries ?? []).entries()) {
     const at = `experiments[${i}]${e?.id ? ` (${e.id})` : ''}`;
@@ -177,8 +242,20 @@ export function validateExperiments(ledger, loops) {
       errors.push(`${at}: loop ${e?.loop} is not in the loop registry`);
     if (!EXPERIMENT_STATUSES.includes(e?.status))
       errors.push(`${at}: status must be ${EXPERIMENT_STATUSES.join('|')}`);
-    for (const f of ['hypothesis', 'channel', 'primaryMetric']) {
+    for (const f of ['hypothesis', 'channel']) {
       if (!nonEmpty(e?.[f])) errors.push(`${at}: ${f} is required`);
+    }
+    const primaryActivationMetric =
+      e?.primaryActivationMetric ?? e?.primaryMetric;
+    if (!nonEmpty(primaryActivationMetric)) {
+      errors.push(`${at}: primaryActivationMetric is required`);
+    } else if (
+      activationId &&
+      !isCanonicalActivationMetric(primaryActivationMetric, activationRegistry)
+    ) {
+      errors.push(
+        `${at}: primaryActivationMetric must be "${activationId}" (growth-loop activation number); legacy primaryMetric prose is allowed only during migration when it equals the id`
+      );
     }
     if (!EXPERIMENT_DECISIONS.includes(e?.decision))
       errors.push(`${at}: decision must be ${EXPERIMENT_DECISIONS.join('|')}`);
@@ -220,11 +297,34 @@ export function trackedLink(loop, url, { content } = {}) {
  * (AcquisitionFirstTouch: campaign + source). Returns null when the touch
  * carries no registered loop id; callers bucket those as "unattributed".
  */
+const SEO_GSC_LOOP_ID = 'seo-gsc-pages';
+const SEO_ORGANIC_ROUTE_KINDS = new Set([
+  'blog',
+  'alternatives',
+  'compare',
+  'artists',
+  'artist-profiles',
+  'artist-profile',
+  'seo-landing',
+]);
+
+/** @param {Record<string, unknown>} firstTouch @param {Array<{ id: string }>} loops */
 export function loopIdFromFirstTouch(firstTouch, loops) {
   const campaign = String(firstTouch?.campaign ?? '').toLowerCase();
-  if (!campaign) return null;
-  const match = loops.find(l => l.id === campaign);
-  return match ? match.id : null;
+  if (campaign) {
+    const match = loops.find(l => l.id === campaign);
+    if (match) return match.id;
+  }
+  const source = String(firstTouch?.source ?? '').toLowerCase();
+  const medium = String(firstTouch?.medium ?? '').toLowerCase();
+  if (source === 'google' && medium === 'organic') {
+    return loops.some(l => l.id === SEO_GSC_LOOP_ID) ? SEO_GSC_LOOP_ID : null;
+  }
+  const routeKind = String(firstTouch?.routeKind ?? '').toLowerCase();
+  if (routeKind && SEO_ORGANIC_ROUTE_KINDS.has(routeKind)) {
+    return loops.some(l => l.id === SEO_GSC_LOOP_ID) ? SEO_GSC_LOOP_ID : null;
+  }
+  return null;
 }
 
 /**
@@ -270,8 +370,10 @@ function percentile(sorted, p) {
  * Per-loop funnel: counts per stage and p50/p95 minutes from the previous
  * reached stage (measure-everything rule). Input rows are journeys:
  * {loop: string|null, at: {stage: isoTimestamp}} with `visit` required.
+ * @param {{ loops?: Array<{ id: string, metrics?: { signups?: string, activated?: string } }> }} [options]
  */
-export function loopFunnelReport(journeys) {
+export function loopFunnelReport(journeys, options = {}) {
+  const loopsById = new Map((options.loops ?? []).map(l => [l.id, l]));
   const byLoop = new Map();
   for (const j of journeys) {
     const key = j.loop ?? 'unattributed';
@@ -303,7 +405,28 @@ export function loopFunnelReport(journeys) {
         n: s.length,
       };
     }
-    report[loop] = { journeys: rows.length, counts, latency };
+    const loopMeta = loopsById.get(loop);
+    const signupStage = loopMeta?.metrics?.signups;
+    const activationStage =
+      loopMeta?.metrics?.activated ?? 'onboarding_complete';
+    const signupCount = signupStage ? (counts[signupStage] ?? 0) : null;
+    const activationCount = counts[activationStage] ?? 0;
+    const activationRate =
+      signupCount !== null && signupCount > 0
+        ? activationCount / signupCount
+        : null;
+    report[loop] = {
+      journeys: rows.length,
+      counts,
+      latency,
+      activation: {
+        stage: activationStage,
+        count: activationCount,
+        signupStage: signupStage ?? null,
+        signupCount,
+        rate: activationRate,
+      },
+    };
   }
   return report;
 }

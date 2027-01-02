@@ -28,6 +28,7 @@
     ".github/workflows/m2-revenue-path-canary.yml": 1,
     ".github/workflows/mac-lane-route.yml": 2,
     ".github/workflows/main-red-eject.yml": 1,
+    ".github/workflows/marketing-heading-matrix-full.yml": 1,
     ".github/workflows/merge-group-dead-run-sweep.yml": 1,
     ".github/workflows/merge-group-proof-shadow.yml": 1,
     ".github/workflows/merge-queue-green-enroll.yml": 5,

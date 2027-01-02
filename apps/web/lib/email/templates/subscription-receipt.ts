@@ -1,6 +1,9 @@
 import { BASE_URL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
-import { receiptBillingTerms } from '@/lib/billing/offer/claims';
+import {
+  receiptBillingTerms,
+  receiptRefundTerms,
+} from '@/lib/billing/offer/claims';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import {
   emailButton,
@@ -124,6 +127,7 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
       ? money(f.nextAmount, f.nextCurrency, true)
       : undefined
   );
+  const refund = receiptRefundTerms(renewing);
   const questions = 'Questions? Reply to this email.';
   const html = renderEmailLayout({
     title: subject,
@@ -146,6 +150,7 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
           (invoice ? ', or ' + emailLink(invoice, 'get your invoice') : '') +
           '.'
       ),
+      ...(refund ? [emailFooterLine(escapeHtml(refund))] : []),
       emailFooterLine(questions),
     ],
   });
@@ -161,6 +166,7 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
       ')' +
       (invoice ? ', or get your invoice (' + invoice + ')' : '') +
       '.',
+    refund,
     questions,
   ]
     .filter(Boolean)

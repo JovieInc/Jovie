@@ -24,11 +24,13 @@ import { ContentMetricCard } from '@/components/molecules/ContentMetricCard';
 import { ContentMetricCardSkeleton } from '@/components/molecules/ContentMetricCardSkeleton';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { TableEmptyState, UnifiedTable } from '@/components/organisms/table';
 import { PersonCell } from '@/components/organisms/table/atoms/PersonCell';
 import { BASE_URL } from '@/constants/domains';
 import { useClipboard } from '@/hooks/useClipboard';
 import { useNotifications } from '@/lib/hooks/useNotifications';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import { type TipperRow, useEarningsQuery } from '@/lib/queries';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { downloadBlob, downloadString } from '@/lib/utils/download';
@@ -169,10 +171,12 @@ export function EarningsTab() {
   const handle =
     selectedProfile?.usernameNormalized ?? selectedProfile?.username ?? '';
 
+  const blocker = profileVisitorBlocker(selectedProfile);
+  const canShare = !blocker;
   const tipUrl = useMemo(() => {
-    if (!handle) return '';
+    if (!handle || !canShare) return '';
     return `${BASE_URL}/${handle}/pay`;
-  }, [handle]);
+  }, [handle, canShare]);
 
   // ── QR generation state ──────────────────────────
   const [displayDataUrl, setDisplayDataUrl] = useState<string | null>(null);
@@ -391,86 +395,99 @@ export function EarningsTab() {
         </>
       )}
 
-      {/* ── QR Code Card ───────────────────────────── */}
-      <p className='text-app font-caption tracking-normal text-secondary-token'>
-        QR Code
-      </p>
+      {blocker ? (
+        <VisitorNotice blocker={blocker} />
+      ) : (
+        <>
+          <p className='text-app font-caption tracking-normal text-secondary-token'>
+            QR Code
+          </p>
 
-      <ContentSurfaceCard>
-        <div className='p-3 sm:p-4'>
-          <div className='flex items-center gap-2 mb-4'>
-            <div
-              className='flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-subtle bg-surface-1'
-              aria-hidden='true'
-            >
-              <QrCode className='h-3.5 w-3.5 text-accent' />
-            </div>
-            <h2 className='text-app font-caption text-primary-token'>
-              Tip QR Code
-            </h2>
-          </div>
-
-          <div className='flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:gap-6'>
-            {/* Preview */}
-            <div className='shrink-0 rounded-lg bg-on-media dark:bg-surface-1 p-2'>
-              <QrPreview dataUrl={displayDataUrl} isLoading={isGenerating} />
-            </div>
-
-            {/* Actions */}
-            <div className='flex flex-1 flex-col gap-4'>
-              <div>
-                <p className='text-app font-caption text-primary-token'>
-                  Share your tip page
-                </p>
-                <p className='mt-1 text-app leading-5 text-secondary-token'>
-                  Download this QR code to print on merch, flyers, or display at
-                  shows. The high-res version is 1024px for crisp output.
-                </p>
-              </div>
-
-              {/* Tip URL display */}
-              <div className='flex items-center gap-2 rounded-md border border-subtle bg-surface-0 px-2.5 py-2'>
-                <Link2 className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
-                <span className='min-w-0 flex-1 truncate text-app text-secondary-token'>
-                  {tipUrl}
-                </span>
-              </div>
-
-              {/* Action buttons */}
-              <div className='flex flex-wrap gap-2'>
-                <DrawerButton
-                  tone='secondary'
-                  size='sm'
-                  onClick={handleDownloadPng}
-                  disabled={isDownloadingPng}
+          <ContentSurfaceCard>
+            <div className='p-3 sm:p-4'>
+              <div className='flex items-center gap-2 mb-4'>
+                <div
+                  className='flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-subtle bg-surface-1'
+                  aria-hidden='true'
                 >
-                  <FileImage className='h-3.5 w-3.5' />
-                  {isDownloadingPng ? 'Generating...' : 'Download PNG'}
-                </DrawerButton>
+                  <QrCode className='h-3.5 w-3.5 text-accent' />
+                </div>
+                <h2 className='text-balance text-app font-caption text-primary-token'>
+                  Tip QR Code
+                </h2>
+              </div>
 
-                <DrawerButton
-                  tone='secondary'
-                  size='sm'
-                  onClick={handleDownloadSvg}
-                  disabled={isDownloadingSvg}
-                >
-                  <FileCode2 className='h-3.5 w-3.5' />
-                  {isDownloadingSvg ? 'Generating...' : 'Download SVG'}
-                </DrawerButton>
+              <div className='flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:gap-6'>
+                {/* Preview */}
+                <div className='shrink-0 rounded-lg bg-on-media dark:bg-surface-1 p-2'>
+                  <QrPreview
+                    dataUrl={displayDataUrl}
+                    isLoading={isGenerating}
+                  />
+                </div>
 
-                <DrawerButton tone='ghost' size='sm' onClick={handleCopyLink}>
-                  {isCopySuccess ? (
-                    <Check className='h-3.5 w-3.5 text-success' />
-                  ) : (
-                    <Copy className='h-3.5 w-3.5' />
-                  )}
-                  {isCopySuccess ? 'Copied' : 'Copy tip link'}
-                </DrawerButton>
+                {/* Actions */}
+                <div className='flex flex-1 flex-col gap-4'>
+                  <div>
+                    <p className='text-app font-caption text-primary-token'>
+                      Share your tip page
+                    </p>
+                    <p className='mt-1 text-pretty text-app leading-5 text-secondary-token'>
+                      Download this QR code to print on merch, flyers, or
+                      display at shows. The high-res version is 1024px for crisp
+                      output.
+                    </p>
+                  </div>
+
+                  {/* Tip URL display */}
+                  <div className='flex items-center gap-2 rounded-md border border-subtle bg-surface-0 px-2.5 py-2'>
+                    <Link2 className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
+                    <span className='min-w-0 flex-1 truncate text-app text-secondary-token'>
+                      {tipUrl}
+                    </span>
+                  </div>
+
+                  {/* Action buttons */}
+                  <div className='flex flex-wrap gap-2'>
+                    <DrawerButton
+                      tone='secondary'
+                      size='sm'
+                      onClick={handleDownloadPng}
+                      disabled={isDownloadingPng}
+                    >
+                      <FileImage className='h-3.5 w-3.5' />
+                      {isDownloadingPng ? 'Generating...' : 'Download PNG'}
+                    </DrawerButton>
+
+                    <DrawerButton
+                      tone='secondary'
+                      size='sm'
+                      onClick={handleDownloadSvg}
+                      disabled={isDownloadingSvg}
+                    >
+                      <FileCode2 className='h-3.5 w-3.5' />
+                      {isDownloadingSvg ? 'Generating...' : 'Download SVG'}
+                    </DrawerButton>
+
+                    <DrawerButton
+                      tone='ghost'
+                      size='sm'
+                      onClick={handleCopyLink}
+                    >
+                      {isCopySuccess ? (
+                        <Check className='h-3.5 w-3.5 text-success' />
+                      ) : (
+                        <Copy className='h-3.5 w-3.5' />
+                      )}
+                      {isCopySuccess ? 'Copied' : 'Copy tip link'}
+                    </DrawerButton>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      </ContentSurfaceCard>
+          </ContentSurfaceCard>
+        </>
+      )}
     </div>
   );
 }

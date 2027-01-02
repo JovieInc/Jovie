@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { marketingFullscreenParameters } from '@/components/marketing/storybook/marketingStoryMeta';
+import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingFooterColumns';
 import type {
   MarketingFooterColumn,
   MarketingFooterLink,
@@ -29,7 +30,11 @@ type Story = StoryObj<typeof meta>;
 export const Minimal: Story = {
   render: () => (
     <div className='bg-base'>
-      <MarketingFooter variant='minimal' showCta={false} />
+      <MarketingFooter
+        variant='minimal'
+        showCta={false}
+        columns={MARKETING_FOOTER_COLUMNS}
+      />
     </div>
   ),
 };
@@ -37,7 +42,11 @@ export const Minimal: Story = {
 export const Expanded: Story = {
   render: () => (
     <div className='bg-base'>
-      <MarketingFooter variant='expanded' showCta={false} />
+      <MarketingFooter
+        variant='expanded'
+        showCta={false}
+        columns={MARKETING_FOOTER_COLUMNS}
+      />
     </div>
   ),
 };
