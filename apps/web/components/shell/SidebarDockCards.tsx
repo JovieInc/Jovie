@@ -157,9 +157,9 @@ function DockDesktopOpen({ desktopRoute, onDismiss }: DesktopOpenProps) {
   const row = getSidebarNavRowClassName({
     calm: true,
     className:
-      'sidebar-pen-entry press h-auto min-h-(--app-shell-sidebar-row-height) pe-(--app-shell-sidebar-icon-gap)! focus-visible:outline-(--color-accent-blue-text)! pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2',
+      'press h-auto min-h-(--app-shell-sidebar-row-height) pe-(--app-shell-sidebar-icon-gap)! text-secondary-token focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--color-accent-blue-text) pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2',
   });
-  const icon = getSidebarNavIconClassName({});
+  const icon = getSidebarNavIconClassName({ className: 'text-tertiary-token' });
 
   return (
     <DockCardFrame
