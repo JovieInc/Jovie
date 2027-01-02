@@ -550,8 +550,7 @@ export function CalendarPageClient() {
                         'system-b-calendar-day-cell relative flex flex-col items-start gap-1 px-2 pt-2 pb-1.5 text-left transition-colors duration-subtle ease-subtle',
                         cell.inMonth
                           ? 'system-b-calendar-day-cell-active'
-                          : 'system-b-calendar-day-cell-muted',
-                        isSelected && 'system-b-calendar-day-cell-selected'
+                          : 'system-b-calendar-day-cell-muted'
                       )}
                     >
                       <span
