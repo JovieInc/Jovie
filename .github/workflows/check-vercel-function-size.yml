@@ -170,35 +170,22 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: node scripts/env-contract/store-check.mjs --base "$(git merge-base "origin/${BASE_REF}" HEAD)"
       - name: Unit-test the size guard
-        run: node --test .github/scripts/check-vercel-function-size.test.mjs
-      # Untrusted runs get no Vercel credential (JovieInc/ci canon/SECRETS.md):
-      # Dependabot and fork PRs run without Actions secrets, and dependency code
-      # must never hold a token that pulls preview env. Their size is measured
-      # in full by the merge-group job above, which runs on the queue's trusted
-      # context with the token, before anything lands. Never ask for a
-      # Dependabot copy of VERCEL_TOKEN.
+        run: node --test .github/scripts/check-vercel-function-size.test.mjs .github/scripts/check-vercel-function-size-trust.test.mjs
+      # Untrusted runs never pull preview env (JovieInc/ci canon/SECRETS.md):
+      # Dependabot and fork PRs are skipped here by who opened them, not by
+      # whether a token is present, so a Dependabot-scoped token cannot fail the
+      # check. The merge-group job above measures them in full, with the token,
+      # before anything lands. Never ask for a Dependabot copy of VERCEL_TOKEN.
       - name: Detect deployment surfaces in diff
         id: surfaces
         env:
+          BASE_REF: ${{ github.base_ref }}
           HAS_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
-        run: |
-          set -euo pipefail
-          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
-          if [ "$HAS_VERCEL_TOKEN" != 'true' ]; then
-            echo "applicable=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No Vercel credential in this run (Dependabot or fork PR). The merge-group check-vercel-function-size job measures this change in full before it lands."
-          elif git diff --quiet "$base_sha"...HEAD -- \
-            apps/web \
-            packages \
-            pnpm-lock.yaml \
-            vercel.json \
-            .github/scripts/check-vercel-function-size.mjs \
-            .github/workflows/check-vercel-function-size.yml; then
-            echo "applicable=false" >> "$GITHUB_OUTPUT"
-            echo "No Vercel/serverless surfaces changed; non-applicable receipt recorded."
-          else
-            echo "applicable=true" >> "$GITHUB_OUTPUT"
-          fi
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          RUN_ACTOR: ${{ github.actor }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: bash .github/scripts/ci/vercel-size-pr-applicability.sh
       - name: Verify checkout
         if: steps.surfaces.outputs.applicable == 'true'
         run: test -f .github/actions/setup-node-pnpm/action.yml
