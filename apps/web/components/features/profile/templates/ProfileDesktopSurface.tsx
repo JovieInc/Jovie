@@ -396,6 +396,7 @@ export function ProfileDesktopSurface({
   const activePrimaryTab = resolvePublicProfileActiveDestination({
     mode: activeMode,
   });
+  const scrollTabIndex = activeMode === 'profile' ? -1 : 0;
   const visiblePrimaryTabs = getPermittedPublicProfileNavigation().filter(
     tab => tab.id !== 'tour' || hasEventsDestination
   );
@@ -1013,7 +1014,7 @@ export function ProfileDesktopSurface({
             className='relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-auto [touch-action:pan-y] [will-change:scroll-position] p-5 pt-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
             data-testid='profile-desktop-content-scroll'
             aria-label={`${artist.name} profile content`}
-            tabIndex={overlaysEnabled ? 0 : undefined}
+            tabIndex={overlaysEnabled ? scrollTabIndex : undefined}
           >
             <div
               className='mx-auto flex w-full min-w-0 max-w-(--profile-desktop-content-max) flex-none flex-col gap-4'

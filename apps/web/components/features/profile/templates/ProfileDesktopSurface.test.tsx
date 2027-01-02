@@ -225,20 +225,22 @@ function renderDesktopSurface(
 }
 
 describe('ProfileDesktopSurface', () => {
-  it('exposes one full-width scroll region to keyboard users', () => {
-    const { container } = renderDesktopSurface();
-    const region = screen.getByRole('region', {
-      name: `${artist.name} profile content`,
-    });
-    expect([...container.querySelectorAll('.overflow-y-auto')]).toEqual([
-      region,
-    ]);
-    expect(screen.getByTestId('profile-desktop-surface')).toHaveClass('w-full');
+  const modes = ['profile', 'listen', 'tour', 'about'] as const;
+  it.each(modes)('has one keyboard scroll region in %s', activeMode => {
+    const { container } = renderDesktopSurface({ activeMode });
+    const name = `${artist.name} profile content`;
+    const region = screen.getByRole('region', { name });
+    const panes = container.querySelectorAll('.overflow-y-auto');
+    expect([...panes]).toEqual([region]);
+    const surface = screen.getByTestId('profile-desktop-surface');
+    expect(surface).toHaveClass('w-full');
     expect(region).toHaveClass('flex-1', 'min-h-0');
-    expect(region.tabIndex).toBe(0);
+    expect(region.tabIndex).toBe(activeMode === 'profile' ? -1 : 0);
     region.focus();
     expect(region).toHaveFocus();
-    expect(fireEvent.keyDown(region, { key: 'PageDown' })).toBe(true);
+    for (const key of ['PageDown', ' ', 'End']) {
+      expect(fireEvent.keyDown(region, { key })).toBe(true);
+    }
   });
 
   beforeEach(() => {

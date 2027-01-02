@@ -3,6 +3,47 @@ import { settleViewport } from '../utils/viewport-sweep-audit';
 import { openProfile, shot } from '../utils/viewport-sweep-harness';
 
 export function checkProfileScroll(url: string) {
+  test('desktop profile keeps Home tab order and keyboard scrolling', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await openProfile(page, `${url}&artist=demo&releases=forty`, 1440);
+    await page.setViewportSize({ width: 1440, height: 560 });
+    await settleViewport(page);
+    const scroll = page.getByTestId('profile-desktop-content-scroll');
+    const position = () => scroll.evaluate(node => node.scrollTop);
+    const artist = page
+      .getByTestId('profile-desktop-caption')
+      .getByRole('link')
+      .first();
+    await page.getByRole('button', { name: 'Menu', exact: true }).focus();
+    await page.keyboard.press('Tab');
+    await expect(artist).toBeFocused();
+    await expect(scroll).toHaveAttribute('tabindex', '-1');
+    for (const mode of ['Home', 'Music']) {
+      if (mode === 'Music') {
+        await page.getByRole('button', { name: 'Music', exact: true }).click();
+        await expect(scroll).toHaveAttribute('tabindex', '0');
+        await scroll.focus();
+      }
+      for (const key of ['PageDown', 'Space', 'End']) {
+        await page.keyboard.press('Home');
+        await expect.poll(position).toBe(0);
+        await page.keyboard.press(key);
+        await expect.poll(position).toBeGreaterThan(0);
+        if (key === 'End') {
+          await expect
+            .poll(() =>
+              scroll.evaluate(
+                node => node.scrollHeight - node.clientHeight - node.scrollTop
+              )
+            )
+            .toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
   for (const width of [390, 500, 768, 1024, 1440]) {
     test(`public profile fills ${width}px with one edge-to-edge scroller`, async ({
       page,
