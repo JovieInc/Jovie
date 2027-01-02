@@ -4,6 +4,7 @@ import {
   buildArtistRulesPromptSection,
   type EnforcedArtistRule,
 } from '@/lib/artist-rules/gate';
+import { alertFansLine } from '@/lib/chat/alert-fans-line';
 import {
   buildDiscographySection,
   discographyTotalLine,
@@ -36,6 +37,7 @@ interface ArtistContext {
   readonly spotifyFollowers: number | null;
   readonly spotifyPopularity: number | null;
   readonly profileViews: number | null;
+  readonly alertFans?: number | null;
   readonly hasSocialLinks: boolean;
   readonly hasMusicLinks: boolean;
   readonly tippingStats: {
@@ -171,6 +173,7 @@ Everything you say about this artist's own accounts, connections, releases, song
 
 ## Profile Analytics
 - **Profile Views:** ${context.profileViews?.toLocaleString() ?? 'Not measured'}
+- **Fans With Jovie Alerts On:** ${alertFansLine(context.alertFans)}
 - **Has Social Links:** ${context.hasSocialLinks ? 'Yes' : 'No'}
 - **Has Music Links (DSPs):** ${context.hasMusicLinks ? 'Yes (the public profile shows streaming links)' : 'No'}
 

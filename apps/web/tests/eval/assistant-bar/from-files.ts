@@ -82,6 +82,7 @@ function rank(seed: string): string {
 const PRODUCT_FACTS: readonly string[] = [
   "Jovie doesn't make or host pre-saves. One from a distributor can go on the profile.",
   'Profile links take music and social platforms only, so no ticket, shop, course or website links yet.',
+  'Fans turn on Jovie Alerts from the Jovie profile. Jovie sends fans nothing yet, not even on release day.',
   'Jovie tasks are a list. They carry a due date but send no alert.',
 ];
 
