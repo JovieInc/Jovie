@@ -215,9 +215,34 @@ export function buildEmptyAssistantReplyFallback(
 }
 
 /**
+ * Word-choice slips. They are logged, so the prompt can be fixed, but the
+ * answer stays: the artist already read it live, and losing a good answer over
+ * "might" or "drops Friday" is worse than the word. On the live model this
+ * threw away 30 of 432 replies (2027-01-02). Every rule not listed here, such
+ * as an income claim, abuse or model residue, still swaps the reply.
+ */
+const STYLE_ONLY_RULES: ReadonlySet<string> = new Set([
+  'ai-transition',
+  'cheerleading',
+  'corporate-verb',
+  'emoji',
+  'exclamation-budget',
+  'filler',
+  'formulaic-contrast',
+  'formulaic-range',
+  'hedging',
+  'launch-vocabulary',
+  'long-sentence',
+  'multi-exclamation',
+  'negative-parallelism',
+  'vague-quantifier',
+]);
+
+/**
  * Gate a completed assistant reply against the copy floor and the artist's
  * own rules. Mechanical violations (dashes) are rewritten first, as the floor
- * requires; only a reply that still fails is replaced with the safe fallback.
+ * requires. A reply that still breaks an honesty or safety rule is replaced
+ * with the safe fallback; a word-choice slip is reported and the reply kept.
  * A reply that names someone the artist asked never to feature is held back.
  * Blank text (including tool-only turns) is replaced with a draft-hold
  * fallback so the artist never sees an empty bubble (ASS-95). When `ask` /
@@ -246,8 +271,9 @@ export function gateAssistantReply(
   if (ruleViolations.length > 0) {
     return { text: ARTIST_RULE_REPLY_FALLBACK, violations: ruleViolations };
   }
-  const { ok, violations } = lintVoice(repaired);
-  return { text: ok ? repaired : ASSISTANT_REPLY_FALLBACK, violations };
+  const { violations } = lintVoice(repaired);
+  const unsafe = violations.some(v => !STYLE_ONLY_RULES.has(v.rule));
+  return { text: unsafe ? ASSISTANT_REPLY_FALLBACK : repaired, violations };
 }
 
 /**
