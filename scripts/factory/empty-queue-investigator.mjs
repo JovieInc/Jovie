@@ -61,6 +61,7 @@ export async function investigateAll({
         failures[repo] = {
           event: buildFailureEvent(report),
           investigation: linearIssueBody(report),
+          summary: `Native merge queue empty with demand: ${report.rootCause}. See the Linear investigation for exact heads.`,
         };
       }
     } catch {

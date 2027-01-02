@@ -23,7 +23,10 @@ function load(name) {
   return loadSnapshotFromFixture(join(fixtureDir, name));
 }
 
-function github(snapshot, { truncated = false, oid = undefined } = {}) {
+function github(
+  snapshot,
+  { truncated = false, oid = undefined, runs = [] } = {}
+) {
   return async args => {
     const query = args.find(arg => arg.startsWith('query='));
     const ok = data => ({
@@ -32,7 +35,11 @@ function github(snapshot, { truncated = false, oid = undefined } = {}) {
       stderr: '',
       deferred: false,
     });
-    if (!query) return ok({ value: snapshot.queueFreeze });
+    if (!query) {
+      if (args[1].includes('/actions/workflows/'))
+        return ok({ workflow_runs: runs });
+      return ok({ value: snapshot.queueFreeze });
+    }
     expect(query.match(/{/g)).toHaveLength(query.match(/}/g).length);
     if (query.includes('mergeQueue(')) {
       return ok({
@@ -110,6 +117,8 @@ describe('empty-queue-investigator classification', () => {
       const snapshot = load(`${cause}.json`);
       if (snapshot.openPrs[0].isDraft)
         snapshot.openPrs[0].mergeStateStatus = 'DRAFT';
+      if (cause === 'review-metadata-hold')
+        snapshot.openPrs[0].mergeStateStatus = 'BLOCKED';
       const fetched = await fetchRepoSnapshot(snapshot.repo, {
         runGh: github(snapshot),
       });
@@ -153,6 +162,18 @@ describe('empty-queue-investigator classification', () => {
     expect(
       classifyEmptyQueue(load('parked-green-draft.json')).topUnblockAction
     ).toContain('PR owner');
+  });
+
+  it('uses recent decided workflow runs to identify an outage before PRs turn green', async () => {
+    const blocked = load('zero-ready-supply.json');
+    const runs = ['failure', 'startup_failure', 'success', 'cancelled'].map(
+      conclusion => ({ status: 'completed', conclusion })
+    );
+    const fetched = await fetchRepoSnapshot(blocked.repo, {
+      runGh: github(blocked, { runs }),
+    });
+    expect(fetched.runnerHealth.recentCiFailureRate).toBeCloseTo(2 / 3);
+    expect(classifyEmptyQueue(fetched).rootCause).toBe('runner-or-ci-degraded');
   });
 
   it('produces one pair per repo and confines the doctor backlog to Jovie', async () => {
@@ -232,7 +253,7 @@ describe('empty-queue-investigator classification', () => {
       runUrl: 'https://example.test/run',
     });
     expect(event.fingerprint).toBe(
-      'empty-queue-investigator:JovieInc/LogYourBody:dirty-or-conflict'
+      'empty-queue-investigator:JovieInc/LogYourBody'
     );
     expect(event.detail).toContain('#77@d000000');
     const linear = linearIssueBody(report, {

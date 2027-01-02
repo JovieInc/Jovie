@@ -121,12 +121,7 @@ def judge(observation: dict) -> dict[str, str]:
 
 
 def feed(observation: dict) -> dict:
-    result = {
+    return {
         "deployHealth": deploy_health.feed_block(observation.get("deployHealth"), observation.get("now") or time.time()),
         "mainHealth": main_health.feed_block(observation.get("mainHealth")),
     }
-    sample = (observation.get("sentinel") or {}).get("emptyQueues")
-    if sample:
-        result["factoryFailures"] = [row["event"] for row in sample["failures"].values()]
-        result["emptyQueueReadErrors"] = sample["errors"]
-    return result

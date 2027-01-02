@@ -650,7 +650,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         **health_checks.observe(state, now),
         "sentinel": throughput_sentinel.observe(
             state, now, receipts,
-            {"inventoryBytes": getattr(lane, "REPAIR_INVENTORY_MAX_BYTES", 16 * 1024 * 1024)}, backlog=pool, host=lane.HOST,
+            {"inventoryBytes": getattr(lane, "REPAIR_INVENTORY_MAX_BYTES", 16 * 1024 * 1024)}, backlog=eligible_pool, host=lane.HOST,
             fetch_remote=not os.environ.get("LANES_SELFTEST")),
         "linearError": linear_error, "linearSkipped": linear_skipped, "githubRemaining": github,
         "linearSync": {**linear_sync.status(state, now), "urgentSla": urgent_sla.view(state)},
@@ -2267,7 +2267,7 @@ def status_feed(host, lane, obs: dict, alerts: dict, tick: dict, previous: dict 
             # Burn-before-reset ledger (codex_lane.subsidy_ledger): per-pool remaining %, reset,
             # banked resets, burn order, the open reset proposal card and window-use metrics.
             "subsidyLedger": (obs.get("codex") or {}).get("subsidyLedger"),
-            "alerts": alerts, "conditions": conditions or {},
+            **throughput_sentinel.queue_investigator.status_fields(obs, alerts, conditions or {}),
             "delivery": obs.get("delivery"),
             "diskFreePct": obs.get("diskFreePct"), "githubRemaining": obs.get("githubRemaining"),
             "held_by_reason": obs.get("heldByReason") or {}, "failed_by_reason": obs.get("failedByReason") or {},

@@ -48,3 +48,29 @@ def combine(observation: dict, existing: dict) -> None:
                 existing["throughput-queue-empty-red"] = f"{red}\n\n{row['investigation']}"
                 continue
         existing[key] = row["investigation"]
+
+
+def status_fields(observation: dict, alerts: dict, conditions: dict) -> dict:
+    fields = {"alerts": dict(alerts), "conditions": dict(conditions)}
+    sample = (observation.get("sentinel") or {}).get("emptyQueues")
+    if sample:
+        fields["factoryFailures"] = [
+            {**row["event"], "detail": row["summary"]} for row in sample["failures"].values()
+        ]
+        fields["emptyQueueReadErrors"] = sample["errors"]
+    for key in alerts.keys() | conditions.keys():
+        if not key.startswith("throughput-queue-empty:") and key != "throughput-queue-empty-red":
+            continue
+        summary = "Native merge queue is empty with shipping demand; see the Linear investigation for exact heads."
+        repo = key.partition(":")[2] or "JovieInc/Jovie"
+        row = (sample or {}).get("failures", {}).get(repo)
+        if row:
+            summary = row["summary"]
+        if key in alerts:
+            if key != "throughput-queue-empty-red" or "## Always Be Shipping" in alerts[key]:
+                fields["alerts"][key] = summary
+        if key in conditions:
+            evidence = conditions[key].get("evidence") or ""
+            if key != "throughput-queue-empty-red" or "## Always Be Shipping" in evidence:
+                fields["conditions"][key] = {**conditions[key], "evidence": summary}
+    return fields

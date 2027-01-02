@@ -69,7 +69,8 @@ export function reviewMetadataHold(pr) {
   )
     return null;
   const mergeState = String(pr.mergeStateStatus ?? '').toUpperCase();
-  if (!GREENISH_MERGE_STATES.has(mergeState)) return null;
+  if (!GREENISH_MERGE_STATES.has(mergeState) && mergeState !== 'BLOCKED')
+    return null;
   if (!requiredChecksSettledGreen(pr)) return null;
   const labels = labelSet(prLabelNames(pr));
   if ([...labels].some(name => BLOCKING_LABELS.has(name))) return null;
@@ -161,7 +162,7 @@ export function topUnblockAction(rootCause, evidence) {
     rows?.[0]?.[field] != null ? `#${rows[0][field]}` : 'see evidence';
   switch (rootCause) {
     case 'review-metadata-hold':
-      return `Request exact-head Capy cross-family review on ${first(evidence.reviewHolds)} (reason ${evidence.reviewHolds?.[0]?.reason ?? 'review-metadata'}).`;
+      return `Check the exact-head Capy review receipt with the PR owner of ${first(evidence.reviewHolds)} (${evidence.reviewHolds?.[0]?.reason ?? 'review-metadata'}).`;
     case 'parked-green-draft':
       return `The PR owner decides when the park marker on green draft ${first(evidence.parkedDrafts)} (${evidence.parkedDrafts?.[0]?.headSha?.slice(0, 7) ?? 'head'}) can be released.`;
     case 'queue-freeze-or-hold':
@@ -177,8 +178,14 @@ export function topUnblockAction(rootCause, evidence) {
       return evidence.backlogCount
         ? `Check admission for ${evidence.backlogCount} qualified backlog items with the lane owner.`
         : 'Check pending checks and draft readiness with the PR owners.';
-    case 'runner-or-ci-degraded':
-      return 'Inspect runner health and Actions queue waits before retrying failed checks.';
+    case 'runner-or-ci-degraded': {
+      const { queuedRuns, recentCiFailureRate } = evidence.runnerHealth;
+      const failures =
+        recentCiFailureRate == null
+          ? 'unknown'
+          : `${Math.round(recentCiFailureRate * 100)}%`;
+      return `Inspect runner health before retrying checks: ${queuedRuns ?? 'unknown'} queued runs, ${failures} recent merge-group CI failures.`;
+    }
     default:
       return 'Investigate merge-queue supply and enrollment receipts.';
   }
@@ -242,6 +249,7 @@ export function classifyEmptyQueue(snapshot) {
     repo: snapshot.repo,
     queueDepth: depth,
     rootCause,
+    inventoryTruncated: snapshot.inventoryTruncated === true,
     evidence,
     prs: prRows,
     topUnblockAction: topUnblockAction(rootCause, evidence),
@@ -260,6 +268,9 @@ export function buildFailureEvent(
     `queueDepth: 0`,
     `rootCause: ${report.rootCause}`,
     `prs: ${prLines || 'none listed'}`,
+    ...(report.inventoryTruncated
+      ? ['PR inventory is limited to the first 100 open main-targeting PRs.']
+      : []),
     `topUnblockAction: ${report.topUnblockAction}`,
   ].join('\n');
   return buildFactoryFailure({
@@ -268,7 +279,7 @@ export function buildFailureEvent(
     owner: 'jovie-ci',
     link: runUrl || `https://github.com/${report.repo}/actions`,
     firstSeen: now,
-    fingerprint: `empty-queue-investigator:${report.repo}:${report.rootCause}`,
+    fingerprint: `empty-queue-investigator:${report.repo}`,
     needsTim: false,
     detail,
   });
@@ -287,6 +298,9 @@ export function linearIssueBody(report, { runUrl = '' } = {}) {
     '',
     '### PRs (numbers + SHAs)',
     prRows || '_No PR rows classified; see factory failure detail._',
+    report.inventoryTruncated
+      ? '_Inventory is limited to the first 100 open main-targeting PRs._'
+      : null,
     '',
     '### Top unblock action',
     report.topUnblockAction,
