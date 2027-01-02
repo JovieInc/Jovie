@@ -66,6 +66,7 @@ const inline = (body, original_commit_id = headSha) => ({
   user: { login: authorLogin },
 });
 
+/** @type {Array<Partial<Parameters<typeof evaluateCrossFamilyLaneAdmission>[0]> & { name: string, body?: string, allowed?: boolean, mainAllowed?: boolean }>} */
 const cases = [
   {
     name: 'signed not approved',
