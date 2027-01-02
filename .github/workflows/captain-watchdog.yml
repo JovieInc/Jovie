@@ -65,7 +65,7 @@ jobs:
             scripts/ovie-factory/captain-watchdog-run.mts
             scripts/ovie-factory/captain-watchdog.json
             scripts/ovie-factory/captain-watchdog.mts
-            scripts/ovie-factory/dispatch-credit-gate.mts
+            scripts/ovie-factory/capy-credit-gate.mts
             scripts/ovie-factory/dispatch.mts
             scripts/ovie-factory/lanes.json
             scripts/ovie-factory/linear-incident.mts

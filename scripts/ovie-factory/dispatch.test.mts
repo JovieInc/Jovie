@@ -9,8 +9,8 @@ import {
   type LinearClient,
 } from '../../packages/api-client/linear.ts';
 import { MemoryLedgerStore } from '../../packages/api-client/store.ts';
+import type { CreditGate } from './capy-credit-gate.mts';
 import { actionNotice, dispatch, type Issue } from './dispatch.mts';
-import type { CreditGate } from './dispatch-credit-gate.mts';
 import { alert, missedFailure, stale } from './watch.mts';
 
 const delegate = { id: 'd8cbf2f3-6b61-4956-be72-744ba96d8e76' };

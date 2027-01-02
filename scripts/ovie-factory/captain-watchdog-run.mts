@@ -21,12 +21,12 @@ import {
   type Snapshot,
   type State,
 } from './captain-watchdog.mts';
-import { linear } from './dispatch.mts';
 import {
   actionRunUrl,
   creditPauseFailure,
   reportCapyCreditStall,
-} from './dispatch-credit-gate.mts';
+} from './capy-credit-gate.mts';
+import { linear } from './dispatch.mts';
 import { fileOrComment } from './linear-incident.mts';
 
 export const CAPY_API = 'https://api.capy.ai/api/v1';

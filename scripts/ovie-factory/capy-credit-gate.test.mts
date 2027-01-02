@@ -12,7 +12,7 @@ import {
   evaluateCreditProbe,
   parseUsageBalance,
   probeCapyCloudCredits,
-} from './dispatch-credit-gate.mts';
+} from './capy-credit-gate.mts';
 
 test('parseUsageBalance detects exhausted dollar and machine-minute pools', () => {
   assert.equal(

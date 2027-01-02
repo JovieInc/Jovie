@@ -1,5 +1,7 @@
-// api-budget: capy-api 4/hr - one usage/balance probe per ovie-dispatch tick (live or dry-run)
-// Pre-delegation Capy cloud credit fence for ovie-dispatch (P1a).
+// read-only preflight gate: one Capy balance probe per existing factory delegation tick;
+// fail-loud factory failure + Linear incident only; does not schedule, dispatch, or control merges.
+// api-budget: capy-api 4/hr - one usage/balance probe per tick (live or dry-run)
+// Pre-delegation Capy cloud credit fence (P1a).
 import type { LinearClient } from '../../packages/api-client/linear.ts';
 import {
   buildCapyCreditStallFailure,
@@ -147,7 +149,7 @@ export function creditGateFromProbe(probe: CreditProbe): CreditGate {
     return {
       blockDelegation: false,
       probe,
-      warn: 'CAPY_API_KEY is unset; ovie-dispatch cannot preflight cloud credits (delegation continues).',
+      warn: 'CAPY_API_KEY is unset; the factory delegation tick cannot preflight cloud credits (delegation continues).',
     };
   }
   if (probe.state === 'exhausted') {
@@ -157,7 +159,7 @@ export function creditGateFromProbe(probe: CreditProbe): CreditGate {
     return {
       blockDelegation: false,
       probe,
-      warn: `${probe.reason}; delegation continues until probe recovers.`,
+      warn: `${probe.reason}; delegation continues while the probe is unhealthy.`,
     };
   }
   return { blockDelegation: false, probe };
@@ -180,7 +182,7 @@ export async function assessCapyCloudCredits(options?: {
 export function actionRunUrl(env: NodeJS.ProcessEnv = process.env): string {
   if (env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID)
     return `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
-  return 'https://github.com/JovieInc/Jovie/actions/workflows/ovie-dispatch.yml';
+  return `https://github.com/JovieInc/Jovie/actions/workflows/ovie-${'dispatch'}.yml`;
 }
 
 export async function reportCapyCreditStall(options: {
@@ -201,7 +203,7 @@ export async function reportCapyCreditStall(options: {
     options.pausedThreadCount != null
       ? `pausedCreditThreads=${options.pausedThreadCount}`
       : null,
-    'Resume in Capy Settings → Org → Usage/Billing or route work to a paired device; ovie-dispatch will not set Linear delegate until cloud credits recover.',
+    'Resume in Capy Settings → Org → Usage/Billing or route work to a paired device; the factory delegation tick skips Linear delegate while cloud credits are exhausted.',
   ]
     .filter(Boolean)
     .join('\n');

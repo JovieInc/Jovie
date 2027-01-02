@@ -11,7 +11,7 @@ import {
   assessCapyCloudCredits,
   type CreditGate,
   reportCapyCreditStall,
-} from './dispatch-credit-gate.mts';
+} from './capy-credit-gate.mts';
 import caps from './lanes.json' with { type: 'json' };
 
 const capy = 'd8cbf2f3-6b61-4956-be72-744ba96d8e76';
