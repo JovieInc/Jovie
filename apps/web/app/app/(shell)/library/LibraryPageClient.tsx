@@ -30,6 +30,7 @@ import type { LibraryMerchCard } from '@/lib/merch/types';
 import type { TeleprompterTakeSummary } from '@/lib/teleprompter/takes/contract';
 import type { PublicVideoListItem } from '@/lib/youtube-library/queries';
 import { ReleaseCatalogPageClient } from '../dashboard/releases/ReleaseCatalogPageClient';
+import { DocumentsLoading } from './DocumentsLoading';
 
 /**
  * The documents workspace (and the Tiptap editor under it) only renders when a
@@ -42,7 +43,7 @@ const CreatorDocumentsWorkspace = dynamic(
     import('./CreatorDocumentsWorkspace').then(
       module => module.CreatorDocumentsWorkspace
     ),
-  { loading: () => <div className='flex min-h-0 flex-1' aria-busy='true' /> }
+  { loading: DocumentsLoading }
 );
 
 const STAGE_TABS = ['all', ...LIBRARY_LIFECYCLE_STAGES] as const;
@@ -281,12 +282,17 @@ export function LibraryPageClient({
           className='flex min-h-0 flex-1'
         >
           <CreatorDocumentsWorkspace
-            key={creatorProfileId}
+            key={`${creatorProfileId}:${documentId}`}
             creatorProfileId={creatorProfileId}
             initialDocumentId={documentId}
             initialDocuments={creatorDocuments}
             initialNextCursor={creatorDocumentsNextCursor}
             initialLoadFailed={creatorDocumentsLoadFailed}
+            onCreated={id => {
+              const next = new URLSearchParams(searchParams.toString());
+              next.set('document', id);
+              router.push(`${pathname}?${next}`, { scroll: false });
+            }}
             onUnsavedDraftChange={setHasUnsavedDocumentDraft}
             onDiscardDraftsReady={discard => {
               discardDocumentDraftsRef.current = discard;

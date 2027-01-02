@@ -1,0 +1,54 @@
+@media (width < 40rem) {
+  .row {
+    height: var(--phone-list-row-height);
+  }
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .menu {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.workspace :is(textarea, input, [contenteditable="true"]) {
+  border-radius: var(--radius-md);
+}
+
+.workspace :is(textarea, input, [contenteditable="true"]):focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 4px;
+}
+
+.workspace
+  :is(textarea, input, [contenteditable="true"])[data-pointer-edit]:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  .workspace :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+.body [contenteditable="true"] {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.body [contenteditable="true"] > :first-child {
+  margin-top: 0;
+}
+.body [contenteditable="true"] > p[data-placeholder]:first-child::before {
+  float: left;
+  height: 0;
+  color: var(--color-text-tertiary-token);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+.body [contenteditable="true"] > :last-child {
+  margin-bottom: 0;
+}

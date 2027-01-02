@@ -36,6 +36,7 @@ export type EditorStatus =
   | 'evidence-incomplete'
   | 'claim-ineligible'
   | 'conflict'
+  | 'save-error'
   | 'error';
 
 export type ClaimKind = 'fact' | 'inference' | 'opinion' | 'anecdote';
@@ -50,6 +51,7 @@ const STATUS_LABELS: Record<Exclude<EditorStatus, 'idle'>, string> = {
   'evidence-incomplete': 'Resolve or source every factual claim, then retry.',
   'claim-ineligible': 'The revision changed or that source is not available.',
   conflict: 'Revision changed. Reload before continuing.',
+  'save-error': 'Not saved. Your edits are still here.',
   error: 'Action failed. Retry safely.',
 };
 

@@ -34,6 +34,31 @@ const meta = {
 export default meta;
 export const OlderDraft: StoryObj<typeof meta> = {};
 
+export const LongTitle: StoryObj<typeof meta> = {
+  args: {
+    initialDocuments: [
+      {
+        ...older,
+        title:
+          'Notes from North Pier: the last ferry, the first take and the field recordings we kept for the final verse of the live session',
+      },
+    ],
+    initialNextCursor: null,
+  },
+};
+
+export const Empty: StoryObj<typeof meta> = {
+  args: {
+    initialDocuments: [],
+    initialDocumentId: null,
+    initialNextCursor: null,
+  },
+};
+
+export const LoadFailed: StoryObj<typeof meta> = {
+  args: { ...Empty.args, initialLoadFailed: true },
+};
+
 export const VoiceAndBrand: StoryObj<typeof meta> = {
   args: {
     initialDocuments: [
