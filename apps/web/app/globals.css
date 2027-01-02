@@ -289,10 +289,10 @@ html[data-desktop-runtime="electron"]
   padding-left: var(--app-shell-gap);
 }
 
-@media (pointer: coarse) and (width < 640px) {
+@media (pointer: coarse) and (width < 640px) and (min-device-width: 640px) {
   :root {
     --public-footer-clearance: max(
-      var(--space-20),
+      var(--space-32),
       env(safe-area-inset-bottom, 0px)
     );
   }
