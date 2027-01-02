@@ -76,7 +76,7 @@ describe('materializeSmartLinkArtistCredits', () => {
     mocks.ensure.mockResolvedValue({ status: 'created', handle: 'lead' });
   });
 
-  it('stores exact credits and ensures a profile for each one', async () => {
+  it('stores exact credits and puts up no artist profile', async () => {
     mocks.tracks.mockResolvedValue([
       {
         artists: [
@@ -95,10 +95,8 @@ describe('materializeSmartLinkArtistCredits', () => {
         { name: 'Guest', spotifyId: B },
       ],
     });
-    expect(mocks.findOrCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Guest', spotifyId: B })
-    );
-    expect(mocks.ensure).toHaveBeenCalledWith(`registry-${B}`);
+    expect(mocks.findOrCreate).not.toHaveBeenCalled();
+    expect(mocks.ensure).not.toHaveBeenCalled();
     expect(mocks.warn).not.toHaveBeenCalled();
   });
 
@@ -127,31 +125,9 @@ describe('materializeSmartLinkArtistCredits', () => {
     );
     await materializeSmartLinkArtistCredits('abcd2345');
     expect(mocks.tracks).toHaveBeenCalledWith(['x'.repeat(22)]);
-    expect(mocks.ensure).toHaveBeenCalledWith(`registry-${A}`);
-  });
-
-  it('reports a conflicted profile and keeps going', async () => {
-    mocks.tracks.mockResolvedValue([
-      {
-        artists: [
-          { id: A, name: 'Lead' },
-          { id: B, name: 'Guest' },
-        ],
-      },
-    ]);
-    mocks.ensure
-      .mockResolvedValueOnce({ status: 'conflicted', handle: null })
-      .mockResolvedValueOnce({ status: 'created', handle: 'guest' });
-    const { materializeSmartLinkArtistCredits } = await import(
-      './artist-credits.server'
-    );
-    await materializeSmartLinkArtistCredits('abcd2345');
-    expect(mocks.ensure).toHaveBeenCalledTimes(2);
-    expect(mocks.warn).toHaveBeenCalledWith(
-      'Smart link artist profile not ensured',
-      null,
-      expect.objectContaining({ spotifyId: A, status: 'conflicted' })
-    );
+    expect(mocks.updates[0]).toMatchObject({
+      artistCredits: [{ name: 'Lead', spotifyId: A }],
+    });
   });
 
   it('never throws when the store fails', async () => {
@@ -162,6 +138,47 @@ describe('materializeSmartLinkArtistCredits', () => {
     await expect(
       materializeSmartLinkArtistCredits('abcd2345')
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('claimCreditedArtistProfile', () => {
+  const credit = { name: 'Lead', spotifyId: A };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.findOrCreate.mockResolvedValue({ id: `registry-${A}` });
+  });
+
+  it('puts up the profile of the exact credit and returns its handle', async () => {
+    mocks.ensure.mockResolvedValue({ status: 'created', handle: 'lead' });
+    const { claimCreditedArtistProfile } = await import(
+      './artist-credits.server'
+    );
+    await expect(claimCreditedArtistProfile('abcd2345', credit)).resolves.toBe(
+      'lead'
+    );
+    expect(mocks.findOrCreate).toHaveBeenCalledWith(
+      expect.objectContaining(credit)
+    );
+    expect(mocks.ensure).toHaveBeenCalledExactlyOnceWith(`registry-${A}`);
+  });
+
+  it('reports a conflict or a failure and returns no handle', async () => {
+    const { claimCreditedArtistProfile } = await import(
+      './artist-credits.server'
+    );
+    mocks.ensure.mockResolvedValueOnce({
+      status: 'conflicted',
+      handle: 'other',
+    });
+    await expect(
+      claimCreditedArtistProfile('abcd2345', credit)
+    ).resolves.toBeNull();
+    mocks.ensure.mockRejectedValueOnce(new Error('spotify down'));
+    await expect(
+      claimCreditedArtistProfile('abcd2345', credit)
+    ).resolves.toBeNull();
+    expect(mocks.warn).toHaveBeenCalledTimes(2);
   });
 });
 

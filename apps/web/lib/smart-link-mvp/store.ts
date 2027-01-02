@@ -251,6 +251,39 @@ export async function findSmartLinkPageByCode(
   };
 }
 
+export interface SmartLinkTakedown {
+  readonly code: string;
+  /** Destinations the link had, for the audit row and an operator undo. */
+  readonly removedProviders: readonly SmartLinkProviderRow[];
+}
+
+/**
+ * Take one link down for good: every destination goes, so `/l/{code}` and its
+ * claim page 404. The row stays, so the same song cannot get a new link.
+ * Returns null when no such link exists (or it isn't `createdByUserId`'s).
+ */
+export async function takeDownSmartLink(
+  code: string,
+  createdByUserId?: string
+): Promise<SmartLinkTakedown | null> {
+  const where = createdByUserId
+    ? and(
+        eq(smartLinks.code, code),
+        eq(smartLinks.createdByUserId, createdByUserId)
+      )
+    : eq(smartLinks.code, code);
+  const [link] = await db
+    .select({ providers: smartLinks.providers })
+    .from(smartLinks)
+    .where(where)
+    .limit(1);
+  if (!link) return null;
+  if (link.providers.length > 0) {
+    await db.update(smartLinks).set({ providers: [] }).where(where);
+  }
+  return { code, removedProviders: link.providers };
+}
+
 export async function recordSmartLinkArrival(code: string): Promise<void> {
   await db
     .update(smartLinks)

@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { NextRequest } from 'next/server';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { BASE_URL } from '@/constants/app';
+import { buildVerifiedProfileClaimHref } from '@/data/marketingCtaIntents';
 import { isSmartLinkCrawler } from '@/lib/analytics/smart-link-admission';
 import {
   PRIMARY_PROVIDER_KEYS,
@@ -25,6 +26,7 @@ import {
 } from '@/lib/smart-link-mvp/artist-credits.server';
 import { claimedReleasePath } from '@/lib/smart-link-mvp/claimed-release';
 import { isLinkCreatorDevice } from '@/lib/smart-link-mvp/creator-cookie';
+import { isTakenDown } from '@/lib/smart-link-mvp/identity';
 import { jovieLinkMetadata } from '@/lib/smart-link-mvp/page-metadata';
 import {
   findSmartLinkByCode,
@@ -51,7 +53,7 @@ export async function generateMetadata({
   const { code } = await params;
   if (!CODE_PATTERN.test(code)) return {};
   const link = await findSmartLinkByCode(code);
-  if (!link) return {};
+  if (!link || isTakenDown(link)) return {};
   const pageUrl = new URL(`/l/${code}`, BASE_URL).toString();
   return jovieLinkMetadata({
     title: link.title,
@@ -92,7 +94,7 @@ export default async function JovieLinkPage({
   const { code } = await params;
   if (!CODE_PATTERN.test(code)) notFound();
   const link = await findSmartLinkPageByCode(code);
-  if (!link || link.providers.length === 0) notFound();
+  if (!link || isTakenDown(link)) notFound();
 
   const requestHeaders = await headers();
   const request = new NextRequest(`${BASE_URL}/l/${code}`, {
@@ -117,7 +119,7 @@ export default async function JovieLinkPage({
   const profiles = await loadCreditProfiles(
     (credits ?? []).map(credit => credit.spotifyId)
   ).catch(() => new Map());
-  if (shouldRefreshArtistCredits(link, profiles.size, Date.now())) {
+  if (shouldRefreshArtistCredits(link, Date.now())) {
     scheduleSmartLinkArtistCredits(code);
   }
   const destination = await claimedReleasePath(link, profiles).catch(
@@ -160,15 +162,17 @@ export default async function JovieLinkPage({
       primaryArtists={byline.length > 1 ? byline : undefined}
       claimMenuHref={claimMenuHref}
       claimBanner={
-        leadProfile &&
-        !leadProfile.isClaimed &&
+        credits?.[0] &&
+        !leadProfile?.isClaimed &&
         isLinkCreatorDevice(code, request.cookies)
           ? {
-              profileId: leadProfile.profileId,
               linkCode: code,
-              username: leadProfile.handle,
-              // Several credited artists: let each pick their own profile.
-              claimHref: byline.length > 1 ? claimMenuHref : undefined,
+              // One artist with a profile goes straight to its claim. Several,
+              // or one without a profile yet, pick their name first.
+              claimHref:
+                leadProfile && byline.length === 1
+                  ? buildVerifiedProfileClaimHref(leadProfile.handle)
+                  : claimMenuHref,
             }
           : null
       }

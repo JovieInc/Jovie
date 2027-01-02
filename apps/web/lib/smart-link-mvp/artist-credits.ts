@@ -72,23 +72,18 @@ export function normalizeArtistCredits(
 }
 
 /**
- * True when credits were never read, or when the last pass left something
- * unfinished (no credits, or a credit without a public profile) and the retry
- * window has passed. Profile creation is idempotent, so a retry is safe.
+ * True when credits were never read, or when the last pass found none and the
+ * retry window has passed.
  */
 export function shouldRefreshArtistCredits(
   link: {
     readonly artistCredits: readonly SmartLinkArtistCreditRow[] | null;
     readonly artistCreditsCheckedAt: Date | null;
   },
-  linkedCreditCount: number,
   now: number
 ): boolean {
   if (link.artistCredits === null || !link.artistCreditsCheckedAt) return true;
-  const finished =
-    link.artistCredits.length > 0 &&
-    linkedCreditCount >= link.artistCredits.length;
-  if (finished) return false;
+  if (link.artistCredits.length > 0) return false;
   return now - link.artistCreditsCheckedAt.getTime() >= ARTIST_CREDIT_RETRY_MS;
 }
 

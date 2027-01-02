@@ -22,6 +22,7 @@ vi.mock('next/navigation', () => ({ notFound: mocks.notFound }));
 vi.mock('next/link', () => ({
   default: (props: { href: string; children: unknown }) => props,
 }));
+vi.mock('./actions', () => ({ claimCreditedArtist: vi.fn() }));
 vi.mock('@/lib/smart-link-mvp/store', () => ({
   findSmartLinkPageByCode: mocks.find,
 }));
@@ -33,7 +34,13 @@ describe('/l/[code]/claim', () => {
       code: 'abcd2345',
       title: 'Creep',
       artistName: 'Radiohead',
-      providers: [],
+      providers: [
+        {
+          key: 'spotify',
+          label: 'Spotify',
+          url: 'https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r',
+        },
+      ],
       artistCredits: null,
       artistCreditsCheckedAt: null,
     });
@@ -46,10 +53,12 @@ describe('/l/[code]/claim', () => {
       page.default({ params: Promise.resolve({ code: 'nope' }) })
     ).rejects.toThrow('NOT_FOUND');
 
-    mocks.find.mockResolvedValueOnce(null);
-    await expect(
-      page.default({ params: Promise.resolve({ code: 'abcd2345' }) })
-    ).rejects.toThrow('NOT_FOUND');
+    for (const gone of [null, { code: 'abcd2345', providers: [] }]) {
+      mocks.find.mockResolvedValueOnce(gone);
+      await expect(
+        page.default({ params: Promise.resolve({ code: 'abcd2345' }) })
+      ).rejects.toThrow('NOT_FOUND');
+    }
   });
 
   it('renders the unclaimed claim copy for a known link', async () => {
@@ -69,7 +78,13 @@ describe('/l/[code]/claim', () => {
       code: 'abcd2345',
       title: 'Creep',
       artistName: 'Radiohead',
-      providers: [],
+      providers: [
+        {
+          key: 'spotify',
+          label: 'Spotify',
+          url: 'https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r',
+        },
+      ],
       artistCredits: [
         { name: 'Radiohead', spotifyId: '4Z8W4fKeB5YxbusRsdQVPb' },
         { name: 'Guest', spotifyId: '1Xyo4u8uXC1ZmMpatF05PJ' },
@@ -95,10 +110,12 @@ describe('/l/[code]/claim', () => {
     expect(rendered.props.rows).toEqual([
       {
         name: 'Radiohead',
+        spotifyId: '4Z8W4fKeB5YxbusRsdQVPb',
         profile: { profileId: 'p1', handle: 'radiohead', isClaimed: false },
       },
       {
         name: 'Guest',
+        spotifyId: '1Xyo4u8uXC1ZmMpatF05PJ',
         profile: { profileId: 'p2', handle: 'guest', isClaimed: true },
       },
     ]);

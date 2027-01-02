@@ -15,6 +15,10 @@ import { adminAuditLog } from '@/lib/db/schema/admin';
 import { feedbackItems } from '@/lib/db/schema/feedback';
 import { wrappedLinks } from '@/lib/db/schema/links';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
+import {
+  type SmartLinkTakedown,
+  takeDownSmartLink,
+} from '@/lib/smart-link-mvp/store';
 import type { ReportTargetType } from '@/lib/validation/schemas/report';
 
 export const ABUSE_REPORT_SOURCE = 'abuse_report';
@@ -33,6 +37,11 @@ function profileIdFromSmartLinkSlug(slug: string): string | null {
   return i === -1 ? null : slug.slice(i + 2) || null;
 }
 
+/** The code in a free Jovie link, `jov.ie/l/{code}` or `/l/{code}`. */
+function jovieLinkCode(target: string): string | null {
+  return /(?:^|\/)l\/([a-z2-9]{8})(?:[/?#]|$)/.exec(target)?.[1] ?? null;
+}
+
 async function disableWrappedLinks(where: SQL, now: Date) {
   const rows = await db
     .update(wrappedLinks)
@@ -44,20 +53,26 @@ async function disableWrappedLinks(where: SQL, now: Date) {
 }
 
 /**
- * Apply an admin takedown (JOV-6599): expire the wrapped link (or, for
- * profile/smart_link, unpublish the profile and expire all owner links),
+ * Apply an admin takedown (JOV-6599): expire the wrapped link, take down the
+ * one free Jovie link (`/l/{code}`) and nothing else of the artist's, or, for
+ * other profile/smart_link targets, unpublish the profile and expire all owner links,
  * resolve matching pending abuse reports, and write an audit row.
  */
 export async function applyModerationTakedown(input: ModerationTakedownInput) {
   const now = new Date();
   let profileId: string | null = null;
   let wrappedLinksDisabled = 0;
+  let jovieLink: SmartLinkTakedown | null = null;
+  const linkCode =
+    input.targetType === 'smart_link' ? jovieLinkCode(input.target) : null;
 
   if (input.targetType === 'wrapped_link') {
     wrappedLinksDisabled = await disableWrappedLinks(
       eq(wrappedLinks.shortId, input.target),
       now
     );
+  } else if (linkCode) {
+    jovieLink = await takeDownSmartLink(linkCode);
   } else if (input.targetType !== 'page') {
     const slugProfileId =
       input.targetType === 'smart_link'
@@ -132,6 +147,7 @@ export async function applyModerationTakedown(input: ModerationTakedownInput) {
       reason: input.reason ?? null,
       profileId,
       wrappedLinksDisabled,
+      jovieLink,
       reportsResolved: resolvedReports.length,
     },
   });
@@ -140,6 +156,7 @@ export async function applyModerationTakedown(input: ModerationTakedownInput) {
     ok: true,
     profileId,
     wrappedLinksDisabled,
+    jovieLinkRemoved: jovieLink !== null,
     reportsResolved: resolvedReports.length,
   };
 }

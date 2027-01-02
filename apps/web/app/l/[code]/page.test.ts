@@ -118,6 +118,12 @@ describe('/l/[code] reader', () => {
     ).rejects.toThrow('NOT_FOUND');
     expect(mocks.click).not.toHaveBeenCalled();
     expect(mocks.track).not.toHaveBeenCalled();
+
+    // A link taken down names no song or artist in its metadata either.
+    mocks.find.mockResolvedValueOnce({ ...LINK, providers: [] });
+    await expect(
+      page.generateMetadata({ params: Promise.resolve({ code: 'abcd2345' }) })
+    ).resolves.toEqual({});
   });
 
   it('renders the release landing and records only a human view', async () => {
@@ -240,8 +246,6 @@ describe('/l/[code] reader', () => {
     expect(await visit(LINK.code, cookie)).toMatchObject({
       claimMenuHref: '/l/abcd2345/claim',
       claimBanner: {
-        profileId: 'p1',
-        username: 'radiohead',
         linkCode: LINK.code,
         claimHref: '/l/abcd2345/claim',
       },
@@ -252,9 +256,7 @@ describe('/l/[code] reader', () => {
     expect((await visit(LINK.code, changed)).claimBanner).toBeNull();
     const expires = started + lifetime * 1000;
     vi.setSystemTime(expires - 1);
-    expect((await visit(LINK.code, cookie)).claimBanner).toMatchObject({
-      username: 'radiohead',
-    });
+    expect((await visit(LINK.code, cookie)).claimBanner).not.toBeNull();
     vi.setSystemTime(expires);
     expect((await visit(LINK.code, cookie)).claimBanner).toBeNull();
     vi.setSystemTime(expires + 86400000);
@@ -263,6 +265,12 @@ describe('/l/[code] reader', () => {
     expect(await visit(LINK.code, '')).toMatchObject({
       claimBanner: null,
       claimMenuHref: '/l/abcd2345/claim',
+    });
+    // No artist profile yet: the maker still gets a way to claim.
+    mocks.loadProfiles.mockResolvedValue(new Map());
+    expect((await visit(LINK.code, cookie)).claimBanner).toEqual({
+      linkCode: LINK.code,
+      claimHref: '/l/abcd2345/claim',
     });
     mocks.loadProfiles.mockResolvedValue(
       new Map([

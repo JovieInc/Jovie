@@ -8,6 +8,7 @@ vi.mock('@/lib/smart-link-mvp/artist-credits.server', () => ({
   loadCreditProfiles: vi.fn(),
   scheduleSmartLinkArtistCredits: vi.fn(),
 }));
+vi.mock('./actions', () => ({ claimCreditedArtist: vi.fn() }));
 vi.mock('@/lib/smart-link-mvp/store', () => ({
   findSmartLinkPageByCode: vi.fn(),
 }));
@@ -27,6 +28,7 @@ describe('/l claim surfaces promise only the profile claim', () => {
       <SmartLinkClaimView
         code='abcd2345'
         title='Midnight Drive'
+        claimAction={vi.fn()}
         rows={[
           {
             name: 'Nova Reyes',

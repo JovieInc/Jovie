@@ -67,8 +67,8 @@ export async function readSpotifyArtistCredits(link: {
 }
 
 /**
- * Fill a link's artist credits and make sure each credited artist has a
- * public Jovie profile, unclaimed unless someone already claimed it.
+ * Fill a link's artist credits. It never puts up an artist profile: a link
+ * stands alone until the artist asks to claim (`claimCreditedArtistProfile`).
  *
  * Runs after the response (link create and link view). Every failure is
  * reported and leaves the link retryable; nothing here can break the page.
@@ -106,11 +106,6 @@ export async function materializeSmartLinkArtistCredits(
         route: '/l/[code]',
         smartLinkCode: code,
       });
-      return;
-    }
-
-    for (const credit of credits ?? []) {
-      await ensureCreditProfile(code, credit);
     }
   } catch (error) {
     await captureWarning('Smart link artist credits failed', error, {
@@ -120,10 +115,15 @@ export async function materializeSmartLinkArtistCredits(
   }
 }
 
-async function ensureCreditProfile(
+/**
+ * The public profile a credited artist claims, made the moment they press
+ * Claim. Returns its handle, or null when it cannot be set up safely; every
+ * failure is reported.
+ */
+export async function claimCreditedArtistProfile(
   code: string,
   credit: SmartLinkArtistCreditRow
-): Promise<void> {
+): Promise<string | null> {
   try {
     const registry = await findOrCreateArtist({
       name: credit.name,
@@ -140,19 +140,22 @@ async function ensureCreditProfile(
         spotifyId: credit.spotifyId,
         status: result.status,
       });
+      return null;
     }
+    return result.handle;
   } catch (error) {
     await captureWarning('Smart link artist profile ensure failed', error, {
       route: '/l/[code]',
       smartLinkCode: code,
       spotifyId: credit.spotifyId,
     });
+    return null;
   }
 }
 
 /**
  * Run {@link materializeSmartLinkArtistCredits} after the response, so a link
- * page or a create never waits on Spotify or a profile write.
+ * page or a create never waits on Spotify.
  */
 export function scheduleSmartLinkArtistCredits(code: string): void {
   after(() => materializeSmartLinkArtistCredits(code));

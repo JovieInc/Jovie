@@ -88,41 +88,30 @@ describe('shouldRefreshArtistCredits', () => {
     expect(
       shouldRefreshArtistCredits(
         { artistCredits: null, artistCreditsCheckedAt: null },
-        0,
         now
       )
     ).toBe(true);
   });
 
-  it('stops once every credit has a profile', () => {
+  it('stops once the link has credits, profile or not', () => {
     expect(
       shouldRefreshArtistCredits(
         { artistCredits: credits, artistCreditsCheckedAt: stale },
-        1,
         now
       )
     ).toBe(false);
   });
 
-  it('retries unfinished work only after the retry window', () => {
+  it('retries an empty lookup only after the retry window', () => {
     expect(
       shouldRefreshArtistCredits(
-        { artistCredits: credits, artistCreditsCheckedAt: recent },
-        0,
+        { artistCredits: [], artistCreditsCheckedAt: recent },
         now
       )
     ).toBe(false);
-    expect(
-      shouldRefreshArtistCredits(
-        { artistCredits: credits, artistCreditsCheckedAt: stale },
-        0,
-        now
-      )
-    ).toBe(true);
     expect(
       shouldRefreshArtistCredits(
         { artistCredits: [], artistCreditsCheckedAt: stale },
-        0,
         now
       )
     ).toBe(true);

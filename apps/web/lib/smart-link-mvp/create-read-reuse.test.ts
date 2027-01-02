@@ -238,4 +238,23 @@ describe('JOV-7663 create → canonical read → reuse → session persistence',
     expect(calls.n).toBe(0);
     expect(db.rows).toHaveLength(0);
   });
+
+  it('never makes a new link for a song that was taken down', async () => {
+    const db = durableBacking();
+    const resolver = fixtureResolver({ n: 0 });
+    const actor: LinkActor = {
+      userId: 'user_team',
+      anonymousSubjectHash: null,
+    };
+    await createSmartLink(
+      session(db.attachStore(), resolver, actor, () => 'abcd2345')
+    );
+    db.rows[0] = { ...db.rows[0]!, providers: [] };
+
+    const again = await createSmartLink(
+      session(db.attachStore(), resolver, actor, () => 'wxyz6789')
+    );
+    expect(again).toMatchObject({ status: 'not_found', code: 'NOT_FOUND' });
+    expect(db.rows).toHaveLength(1);
+  });
 });

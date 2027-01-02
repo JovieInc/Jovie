@@ -74,6 +74,14 @@ export interface FeaturedArtist {
   readonly handle: string | null;
 }
 
+/**
+ * A free Jovie link says where its claim starts; a profile's own release page
+ * uses that profile's verified `/{handle}/claim`, never bare signup.
+ */
+type SmartLinkClaimBannerProps =
+  | { readonly linkCode: string; readonly claimHref: string }
+  | { readonly profileId: string; readonly username: string };
+
 interface ReleaseLandingPageProps
   extends Readonly<{
     readonly release: {
@@ -100,13 +108,7 @@ interface ReleaseLandingPageProps
       readonly url: string;
     } | null;
     readonly claimMenuHref?: string;
-    readonly claimBanner?: {
-      readonly linkCode?: string;
-      readonly profileId: string;
-      readonly username: string;
-      /** Defaults to the verified `/{handle}/claim` path, never bare signup. */
-      readonly claimHref?: string;
-    } | null;
+    readonly claimBanner?: SmartLinkClaimBannerProps | null;
     /** URL to the promo download gate page, shown when promo files exist */
     readonly downloadUrl?: string | null;
     readonly initialMenuOpen?: boolean;
@@ -117,16 +119,13 @@ interface ReleaseLandingPageProps
     readonly alertsArtist: Artist | null;
   }> {}
 
-function SmartLinkClaimBanner({
-  profileId,
-  linkCode,
-  username,
-  claimHref,
-}: Readonly<NonNullable<ReleaseLandingPageProps['claimBanner']>>) {
-  const dismissalKey = useMemo(
-    () => `smartlink:claim-banner:dismissed:${linkCode ?? profileId}`,
-    [linkCode, profileId]
-  );
+function SmartLinkClaimBanner(banner: Readonly<SmartLinkClaimBannerProps>) {
+  const dismissalId = 'linkCode' in banner ? banner.linkCode : banner.profileId;
+  const claimHref =
+    'claimHref' in banner
+      ? banner.claimHref
+      : buildVerifiedProfileClaimHref(banner.username);
+  const dismissalKey = `smartlink:claim-banner:dismissed:${dismissalId}`;
   const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
@@ -162,7 +161,7 @@ function SmartLinkClaimBanner({
             {VERIFIED_PROFILE_CLAIM_SUPPORT}
           </p>
           <Link
-            href={claimHref ?? buildVerifiedProfileClaimHref(username)}
+            href={claimHref}
             className='text-foreground/90 hover:text-foreground relative mt-2 inline-flex items-center gap-1 rounded-sm text-2xs font-semibold transition-colors focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
           >
             Claim profile
