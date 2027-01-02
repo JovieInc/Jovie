@@ -51,7 +51,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
   },
   hero: {
     headline: 'Keep the people who find you.',
-    subhead: 'They sign up by email on your profile.',
+    subhead: 'They leave an email, and your audience grows.',
     quietLinkLabel: 'See how it works',
     primaryCtaLabel: 'Claim Your Profile',
     primaryCtaHref: CLAIM_HREF,
