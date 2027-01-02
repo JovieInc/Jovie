@@ -25,6 +25,7 @@ import {
   getVerifyErrorMessage,
   isInvalidOtp,
   isMaxAttemptsError,
+  isRecentCodeStillValid,
   isSpentCodeError,
   reportUnmappedVerifyError,
 } from '@/lib/auth/email-code-errors';
@@ -166,6 +167,12 @@ export function EmailCodeAuthForm({
         setResendCooldown(RESEND_COOLDOWN_SECONDS);
       } catch (error) {
         setErrorMessage(getSendErrorMessage(error));
+        if (isRecentCodeStillValid(error)) {
+          savePage?.sent(trimmedEmail);
+          setStep('code');
+          setResendCooldown(RESEND_COOLDOWN_SECONDS);
+          return;
+        }
         if (isSignupFunnel) {
           trackFunnelStep({
             funnel: 'artist_signup',

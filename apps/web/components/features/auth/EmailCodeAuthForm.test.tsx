@@ -175,7 +175,7 @@ describe('EmailCodeAuthForm', () => {
   it('records a signup auth_start, then an error step when the send fails', async () => {
     sendVerificationOtp.mockResolvedValueOnce({
       data: null,
-      error: { status: 500, statusText: 'Server Error' },
+      error: { status: 503, code: 'OTP_NOT_SENT' },
     });
     renderForm();
     await submitEmail();

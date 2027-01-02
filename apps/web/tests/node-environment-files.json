@@ -245,6 +245,7 @@
   "lib/auth/otp-delivery.server.test.ts",
   "lib/auth/otp-delivery.test.ts",
   "lib/auth/otp-send-bot-check.test.ts",
+  "lib/auth/otp-send-guard.test.ts",
   "lib/auth/ovie-web-origin.test.ts",
   "lib/auth/page-account.server.test.ts",
   "lib/auth/passkey-es256-verify.test.ts",
