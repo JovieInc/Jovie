@@ -57,6 +57,13 @@ describe('classifyOpportunitySignalType', () => {
         rationale: null,
       })
     ).toBe('brand_deal');
+    expect(
+      classifyOpportunitySignalType({
+        kind: 'funding.opportunity',
+        payload: {},
+        rationale: null,
+      })
+    ).toBe('funding');
   });
 
   it('does not treat sponsor or UGC aliases as executable brand deals', () => {

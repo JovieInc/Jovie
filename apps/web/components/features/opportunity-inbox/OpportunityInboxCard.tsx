@@ -6,6 +6,7 @@ import {
   ArrowRight,
   CalendarDays,
   Handshake,
+  Landmark,
   MessageSquare,
   MessagesSquare,
   Music2,
@@ -34,6 +35,7 @@ const SIGNAL_TYPE_VISUALS: Readonly<
   new_event: { icon: CalendarDays, accentClassName: 'text-accent-purple' },
   new_profile_match: { icon: UserRound, accentClassName: 'text-accent-pink' },
   brand_deal: { icon: Handshake, accentClassName: 'text-accent-orange' },
+  funding: { icon: Landmark, accentClassName: 'text-accent-green' },
   fan_reply: { icon: MessagesSquare, accentClassName: 'text-accent-teal' },
   other: { icon: Sparkles, accentClassName: '' },
 };

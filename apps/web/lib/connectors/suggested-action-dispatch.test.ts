@@ -3,28 +3,32 @@ import { resolveSuggestedActionDispatch } from './suggested-action-dispatch';
 import { buildYouTubeThumbnailCandidatePayload } from './youtube-thumbnail-candidate';
 
 describe('resolveSuggestedActionDispatch', () => {
-  it('normalizes a verified calendar action into the only executable mode', () => {
-    expect(
-      resolveSuggestedActionDispatch({
-        kind: 'calendar.create_event',
-        payload: {
+  it.each([undefined, 'funding'])(
+    'normalizes a verified calendar action with signal type %s into the only executable mode',
+    signalType => {
+      expect(
+        resolveSuggestedActionDispatch({
+          kind: 'calendar.create_event',
+          signalType,
+          payload: {
+            title: 'Soundcheck',
+            startsAt: '2026-08-28T18:00:00.000Z',
+            endsAt: null,
+            venueName: 'The Fillmore',
+            city: 'San Francisco',
+          },
+        })
+      ).toEqual({
+        mode: 'calendar-workflow',
+        eventPayload: {
           title: 'Soundcheck',
           startsAt: '2026-08-28T18:00:00.000Z',
-          endsAt: null,
-          venueName: 'The Fillmore',
-          city: 'San Francisco',
+          timeZone: 'UTC',
+          location: 'The Fillmore, San Francisco',
         },
-      })
-    ).toEqual({
-      mode: 'calendar-workflow',
-      eventPayload: {
-        title: 'Soundcheck',
-        startsAt: '2026-08-28T18:00:00.000Z',
-        timeZone: 'UTC',
-        location: 'The Fillmore, San Francisco',
-      },
-    });
-  });
+      });
+    }
+  );
 
   it('keeps the YouTube playbook decision-only', () => {
     expect(

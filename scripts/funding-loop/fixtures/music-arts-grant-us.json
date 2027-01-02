@@ -1,0 +1,31 @@
+{
+  "id": "music-arts-grant-us",
+  "creator": {
+    "displayName": "Rae Lin",
+    "primaryDisciplines": ["music", "composition"],
+    "countryCode": "US",
+    "careerStage": "mid",
+    "interests": ["electronic", "live performance"]
+  },
+  "opportunity": {
+    "title": "Music Creator Fund 2027",
+    "programName": "Music Creator Fund",
+    "funderName": "Arts Alliance",
+    "opportunityType": "grant",
+    "awardMinCents": 250000,
+    "awardMaxCents": 1000000,
+    "currency": "USD",
+    "deadlineAt": "2027-03-01T23:59:59.000Z",
+    "eligibilitySummary": "US-based independent musicians and composers.",
+    "sourceUrl": "https://example.org/music-creator-fund",
+    "sourceLabel": "Arts Alliance grants portal",
+    "observedAt": "2027-01-01T12:00:00.000Z",
+    "evidenceStatus": "verified",
+    "disciplines": ["music", "composition"],
+    "geographicScope": "United States",
+    "matchScore": 78,
+    "matchReasons": ["Discipline fit: music"],
+    "externalSendApproved": false,
+    "submissionApprovalId": null
+  }
+}

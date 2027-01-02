@@ -8,13 +8,17 @@
  */
 
 import { BRAND_DEAL_OPPORTUNITY_KIND } from './brand-deal-opportunity';
-import { SOCIAL_REPLY_DRAFT_KIND } from './suggested-action-kinds';
+import {
+  FUNDING_OPPORTUNITY_KIND,
+  SOCIAL_REPLY_DRAFT_KIND,
+} from './suggested-action-kinds';
 
 export const OPPORTUNITY_SIGNAL_TYPES = [
   'new_song',
   'new_event',
   'new_profile_match',
   'brand_deal',
+  'funding',
   'fan_reply',
   'other',
 ] as const;
@@ -47,8 +51,12 @@ const KIND_PREFIX_RULES: readonly (readonly [
   ['new_event', ['calendar.', 'event.', 'tour.', 'booking.', 'show.']],
   ['new_profile_match', ['profile.', 'profile_match.', 'match.', 'collab.']],
   ['brand_deal', [BRAND_DEAL_OPPORTUNITY_KIND]],
+  ['funding', [FUNDING_OPPORTUNITY_KIND]],
   ['fan_reply', [SOCIAL_REPLY_DRAFT_KIND]],
 ];
+
+const FUNDING_PATTERN =
+  /\b(grants?|fellowships?|residenc(y|ies)|funding opportunit(y|ies)|artist award|creative capital)\b/i;
 
 const PROFILE_MATCH_PATTERN =
   /\b(profile[\s-]match(es)?|matched profile|matching profile|collab(oration)?s?|similar artists?|artist match(es)?)\b/i;
@@ -98,6 +106,9 @@ export function classifyOpportunitySignalType(
   if (SONG_PATTERN.test(text)) {
     return 'new_song';
   }
+  if (FUNDING_PATTERN.test(text)) {
+    return 'funding';
+  }
   if (EVENT_PATTERN.test(text)) {
     return 'new_event';
   }
@@ -122,6 +133,7 @@ export const OPPORTUNITY_SIGNAL_TYPE_META: Readonly<
     filterLabel: 'Profile Matches',
   },
   brand_deal: { label: 'Brand Deal', filterLabel: 'Brand Deals' },
+  funding: { label: 'Funding', filterLabel: 'Funding' },
   fan_reply: { label: 'Fan Reply', filterLabel: 'Fan Replies' },
   other: { label: 'Suggestion', filterLabel: 'Other' },
 };

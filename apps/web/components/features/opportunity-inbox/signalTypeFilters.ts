@@ -27,6 +27,10 @@ export const SIGNAL_TYPE_FILTERS: readonly {
     label: OPPORTUNITY_SIGNAL_TYPE_META.brand_deal.filterLabel,
   },
   {
+    value: 'funding',
+    label: OPPORTUNITY_SIGNAL_TYPE_META.funding.filterLabel,
+  },
+  {
     value: 'fan_reply',
     label: OPPORTUNITY_SIGNAL_TYPE_META.fan_reply.filterLabel,
   },
