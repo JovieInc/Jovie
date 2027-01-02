@@ -202,6 +202,7 @@
   "lib/api/route-rate-limit.test.ts",
   "lib/app-shell/",
   "lib/approvals/contract.test.ts",
+  "lib/approvals/inbox-waiting.server.test.ts",
   "lib/approvals/item-types.test.ts",
   "lib/approvals/profile-approval-queue.test.ts",
   "lib/approvals/profile-approval.test.ts",
