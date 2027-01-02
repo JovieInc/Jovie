@@ -306,7 +306,7 @@ describe('factory readings', () => {
     getAdminCapacity.mockRejectedValue(new Error('no registry'));
     const { deps } = setup();
     const readings = await getFactoryReadings('admin', deps);
-    expect(readings.plans).toEqual([]);
+    expect(readings.plans).toBeNull();
     expect(readings.design).not.toBeNull();
   });
 });

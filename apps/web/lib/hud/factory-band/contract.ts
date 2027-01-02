@@ -85,7 +85,8 @@ export interface FactoryReadings {
   readonly captains: CaptainReading;
   readonly design: DesignProgress | null;
   readonly waiting: WaitingOnTim | null;
-  readonly plans: readonly FactoryPlan[];
+  /** Null when the plan registry could not be read. */
+  readonly plans: readonly FactoryPlan[] | null;
 }
 
 /** Age of a reading, or null when the time is missing, unreadable or in the future. */

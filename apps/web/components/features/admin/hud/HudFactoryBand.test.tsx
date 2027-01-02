@@ -91,11 +91,19 @@ describe('HudFactoryBand', () => {
   it('survives a payload without factory readings, axe-clean', async () => {
     const { container } = band({ readings: undefined });
     expect(headline()).toHaveTextContent('No fresh reading');
-    expect(screen.getByText('No plan readings.')).toBeInTheDocument();
+    expect(screen.getByText('Plans could not be read.')).toBeInTheDocument();
     expect(
       screen.getByText('Linear has not answered yet.')
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('tells no plans apart from a failed plan read', () => {
+    const { unmount } = band({ readings: { ...factoryReadings, plans: [] } });
+    expect(screen.getByText('No plans reported.')).toBeInTheDocument();
+    unmount();
+    band({ readings: { ...factoryReadings, plans: null } });
+    expect(screen.getByText('Plans could not be read.')).toBeInTheDocument();
   });
 
   it('marks old Linear readings stale', () => {

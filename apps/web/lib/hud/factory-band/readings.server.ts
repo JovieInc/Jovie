@@ -222,14 +222,14 @@ export async function getFactoryLinear(
   return inFlight;
 }
 
-async function factoryPlans(now: number): Promise<FactoryPlan[]> {
+async function factoryPlans(now: number): Promise<FactoryPlan[] | null> {
   const capacity = await getAdminCapacity(now).catch(async error => {
     await captureError('Factory band plan read failed', error, {
       route: 'hud/factory-band',
     });
     return null;
   });
-  if (!capacity) return [];
+  if (!capacity) return null;
   return capacity.view.providers.flatMap(provider => {
     const accounts = provider.accounts.filter(
       account => account.status === 'active' && account.quota

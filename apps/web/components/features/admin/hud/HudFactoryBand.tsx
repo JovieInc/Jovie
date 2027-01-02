@@ -63,7 +63,9 @@ function Part({
       data-testid={testId}
     >
       <div className='flex items-baseline justify-between gap-3'>
-        <h3 className='text-app font-semibold text-primary-token'>{title}</h3>
+        <h3 className='text-balance text-app font-semibold text-primary-token'>
+          {title}
+        </h3>
         <p
           className={`text-2xs tabular-nums ${stale ? 'text-warning' : 'text-tertiary-token'}`}
         >
@@ -163,7 +165,9 @@ function Captains({
           <StatusGlyph state='error' size='sm' aria-hidden='true' />
           No fresh reading
         </p>
-        <p className='mt-1 text-app text-secondary-token'>{view.reason}</p>
+        <p className='mt-1 text-app tabular-nums text-secondary-token'>
+          {view.reason}
+        </p>
         <p className='text-app text-tertiary-token'>
           {last ? `Last good reading ${last}` : 'No good reading so far'}
         </p>
@@ -310,7 +314,7 @@ export function HudFactoryBandView({
     linearAge === null || linearAge > LINEAR_READING_MAX_AGE_MS;
   const design = readings?.design ?? null;
   const waiting = readings?.waiting ?? null;
-  const plans = readings?.plans ?? [];
+  const plans = readings?.plans;
   const mergeEvidence = shipping.sources?.['github-merges'];
 
   return (
@@ -321,7 +325,7 @@ export function HudFactoryBandView({
       data-pulse={pulse.state}
     >
       <header>
-        <h2 className='text-app font-medium text-secondary-token'>
+        <h2 className='text-balance text-app font-medium text-secondary-token'>
           Jovie Factory
         </h2>
         <p
@@ -450,15 +454,14 @@ export function HudFactoryBandView({
           <Part
             title='Model Plans'
             readAt={oldestReading(plans)}
-            stale={plans.some(plan => !plan.fresh)}
+            stale={plans?.some(plan => !plan.fresh)}
             now={now}
             testId='hud-factory-plans'
           >
-            {plans.length > 0 ? (
-              plans.map(plan => <PlanRow key={plan.id} plan={plan} now={now} />)
-            ) : (
-              <Missing>No plan readings.</Missing>
-            )}
+            {plans?.map(plan => (
+              <PlanRow key={plan.id} plan={plan} now={now} />
+            )) ?? <Missing>Plans could not be read.</Missing>}
+            {plans?.length === 0 ? <Missing>No plans reported.</Missing> : null}
           </Part>
         </div>
       </div>

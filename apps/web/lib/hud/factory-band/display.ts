@@ -39,10 +39,12 @@ export function ago(
   return text === 'now' ? 'just now' : `${text} ago`;
 }
 
-export function oldestReading(plans: readonly FactoryPlan[]): string | null {
+export function oldestReading(
+  plans: readonly FactoryPlan[] | undefined | null
+): string | null {
   return (
     plans
-      .map(plan => plan.observedAt)
+      ?.map(plan => plan.observedAt)
       .sort()
       .at(0) ?? null
   );
