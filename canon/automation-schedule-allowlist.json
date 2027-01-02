@@ -6,6 +6,11 @@
       "file": ".github/workflows/summer-eve-pin.yml",
       "registryId": "github:jovie:summer-eve-pin",
       "justification": "JOV-17080 reduces the existing hourly identity check to daily. The external summer-config deployment does not emit an event to this repository."
+    },
+    {
+      "file": ".github/workflows/throughput-sentinel.yml",
+      "registryId": "github:jovie:throughput-sentinel",
+      "justification": "Tim 2027-01-01 Always Be Shipping: no single GitHub event proves empty native merge queues across JovieInc/Jovie, summer-config, ci, and LogYourBody while enroll paths are green. Fifteen-minute hosted backstop until gem:lanes-tick runs the same investigator every tick."
     }
   ]
 }
