@@ -30,15 +30,15 @@ import {
 
 const CODEX_STATE_RE = /<!--\s*codex-review-state:v1\s+(\{[\s\S]*?\})\s*-->/i;
 const CAPY_TRIGGER_RE = /@capy\s+review\b/i;
-const CAPY_ADVISORY_RE = /Advisory review by ([^,]+), a Capy agent/i;
-const REVIEWER_MODEL_RE = /^\s*Reviewer-model:\s*(.+)\s*$/im;
-const REVIEWER_FAMILY_RE = /^\s*Reviewer-family:\s*(.+)\s*$/im;
-/** Capy subscription reviews when the native model id is not exposed. */
-const CAPY_UNAVAILABLE_MODEL_RE =
-  /\b(OpenAI|Anthropic|Google|xAI|Z\.?AI|Moonshot(?:\s*AI)?)\s+model,\s*exact\s+ID\s+unavailable\b/i;
+const CAPY_ADVISORY_RE = /Advisory review by ([^,\r\n]+), a Capy agent/gi;
+const REVIEWER_IDENTITY_RE =
+  /^[ \t]*Reviewer-(model|provider|family):[ \t]*(\S[^\r\n]*)$/gim;
+const CAPY_UNAVAILABLE_SUFFIX_RE =
+  /\bmodel,[ \t]*exact[ \t]+ID[ \t]+unavailable\b/gi;
 const CAPY_SKILL_PACK_RE =
-  /<!--\s*skill-pack-agent-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
-const ATTESTATION_RE = /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
+  /<!--\s*skill-pack-agent-review\/v1\s+(\{[\s\S]*?\})\s*-->/gi;
+const ATTESTATION_RE =
+  /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/gi;
 const CAPY_BADGE_RE =
   /<!--\s*capy-badge:start\s*-->[\s\S]*?<!--\s*capy-badge:end\s*-->/gi;
 const CAPY_NO_ISSUES_RE = /\bCapy found no issues\b/i;
@@ -47,6 +47,7 @@ const CAPY_SUMMARY_FINDINGS_RE =
   /found \d+ potential issues?|needs a change|not approved yet|verdict:\s*not approved/i;
 const CAPY_FINDING_MARKER_RE = /<!--\s*capy:finding:[^>]+\s*-->/i;
 const SHA40 = /^[0-9a-f]{40}$/i;
+const UNVERIFIABLE_CAPY_MODEL = 'unverifiable-model';
 const KNOWN_REVIEWER_FAMILIES = new Set([
   'anthropic',
   'openai',
@@ -89,23 +90,20 @@ export function isCapyReviewerLogin(login) {
   return normalizeReviewerLogin(login) === CAPY_REVIEWER_LOGIN;
 }
 
-/**
- * @param {string} familyWord Matched provider name from Capy unavailable prose.
- */
-function capyUnavailableModelSlug(familyWord) {
-  const normalized = String(familyWord ?? '')
+function capyProviderModel(provider) {
+  const normalized = String(provider ?? '')
     .toLowerCase()
     .replace(/\s+/g, '');
-  if (normalized === 'openai') return 'vercel-ai-gateway/openai';
-  if (normalized === 'anthropic') return 'vercel-ai-gateway/anthropic';
-  if (normalized === 'google') return 'vercel-ai-gateway/google';
-  if (normalized === 'xai') return 'vercel-ai-gateway/xai';
-  if (normalized === 'zai' || normalized === 'z.ai')
-    return 'vercel-ai-gateway/zai';
-  if (normalized === 'moonshot' || normalized === 'moonshotai') {
-    return 'vercel-ai-gateway/moonshotai';
-  }
-  return '';
+  if (normalized === 'grok') return 'xai/grok';
+  const family =
+    normalized === 'z.ai'
+      ? 'zai'
+      : normalized === 'moonshot'
+        ? 'moonshotai'
+        : normalized;
+  return KNOWN_REVIEWER_FAMILIES.has(family)
+    ? `vercel-ai-gateway/${family}`
+    : UNVERIFIABLE_CAPY_MODEL;
 }
 
 /**
@@ -113,45 +111,51 @@ function capyUnavailableModelSlug(familyWord) {
  * #30276 attestation reviewerModel. "Capy found no issues" names no model.
  * @param {string} body
  */
+function capyReviewModelDeclarations(body = '') {
+  const text = stripCapyReviewBadge(body);
+  const models = [];
+  for (const [, model] of text.matchAll(CAPY_ADVISORY_RE)) {
+    models.push(model.trim() || UNVERIFIABLE_CAPY_MODEL);
+  }
+  for (const [, field, identity] of text.matchAll(REVIEWER_IDENTITY_RE)) {
+    models.push(
+      field.toLowerCase() === 'model'
+        ? identity.trim()
+        : capyProviderModel(identity.trim())
+    );
+  }
+  for (const match of text.matchAll(CAPY_UNAVAILABLE_SUFFIX_RE)) {
+    const prefix = text.slice(Math.max(0, match.index - 80), match.index);
+    const provider = prefix
+      .split(/[\r\n"“(]/)
+      .at(-1)
+      ?.trim()
+      .replace(
+        /^(?:(?:reviewed|generated|run) (?:by|with|using)|the review for this head records) (?:an? )?/i,
+        ''
+      );
+    models.push(capyProviderModel(provider));
+  }
+  for (const { pattern, key } of [
+    { pattern: CAPY_SKILL_PACK_RE, key: 'reviewer' },
+    { pattern: ATTESTATION_RE, key: 'reviewerModel' },
+  ]) {
+    for (const [, receipt] of text.matchAll(pattern)) {
+      try {
+        const model = JSON.parse(receipt)?.[key];
+        if (typeof model === 'string' && model.trim())
+          models.push(model.trim());
+        else if (model != null) models.push(UNVERIFIABLE_CAPY_MODEL);
+      } catch {
+        models.push(UNVERIFIABLE_CAPY_MODEL);
+      }
+    }
+  }
+  return models;
+}
+
 export function parseCapyReviewModel(body = '') {
-  const text = String(body ?? '');
-  const advisory = text.match(CAPY_ADVISORY_RE);
-  if (advisory?.[1]?.trim()) return advisory[1].trim();
-  const reviewerModel = text.match(REVIEWER_MODEL_RE)?.[1]?.trim();
-  if (reviewerModel) return reviewerModel;
-  const reviewerFamily = text
-    .match(REVIEWER_FAMILY_RE)?.[1]
-    ?.trim()
-    .toLowerCase();
-  if (reviewerFamily && KNOWN_REVIEWER_FAMILIES.has(reviewerFamily)) {
-    return `vercel-ai-gateway/${reviewerFamily}`;
-  }
-  const unavailable = text.match(CAPY_UNAVAILABLE_MODEL_RE);
-  if (unavailable?.[1]) {
-    const slug = capyUnavailableModelSlug(unavailable[1]);
-    if (slug) return slug;
-  }
-  const receipt = text.match(CAPY_SKILL_PACK_RE);
-  if (receipt) {
-    try {
-      const model = String(JSON.parse(receipt[1])?.reviewer ?? '').trim();
-      if (model) return model;
-    } catch {
-      /* malformed receipt names no model */
-    }
-  }
-  const attestation = text.match(ATTESTATION_RE);
-  if (attestation) {
-    try {
-      const model = String(
-        JSON.parse(attestation[1])?.reviewerModel ?? ''
-      ).trim();
-      if (model) return model;
-    } catch {
-      /* malformed attestation names no model */
-    }
-  }
-  return '';
+  return capyReviewModelDeclarations(body)[0] ?? '';
 }
 
 /** @param {string} body */
@@ -297,25 +301,8 @@ function capyBodies(input) {
   return bodies;
 }
 
-/**
- * Exact-head clean reviews often omit Reviewer-model; Capy may record provider
- * only in a follow-up issue comment on the same PR.
- * @param {string} reviewBody
- * @param {{ comments?: Array<{ body?: string, authorLogin?: string }>, reviews?: Array<{ user?: { login?: string }, body?: string }> }} input
- */
-function resolveCapyReviewModel(reviewBody, input) {
-  const model = parseCapyReviewModel(reviewBody);
-  if (model) return model;
-  if (!capyReviewHasNoFindings(reviewBody)) return '';
-  for (const body of capyBodies(input)) {
-    const candidate = parseCapyReviewModel(body);
-    if (candidate) return candidate;
-  }
-  return '';
-}
-
 function capyApprovalHolds(input, writerFamily) {
-  const models = capyBodies(input).map(parseCapyReviewModel).filter(Boolean);
+  const models = capyBodies(input).flatMap(capyReviewModelDeclarations);
   if (models.length === 0) {
     return { allowed: false, reason: 'capy-review-model-missing' };
   }
@@ -351,21 +338,33 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
   ) {
     return { allowed: false, reason: 'capy-review-has-findings' };
   }
-  const model = resolveCapyReviewModel(latest.body ?? '', input);
+  const topLevelModels = capyBodies(input).flatMap(capyReviewModelDeclarations);
+  const declaredModels = topLevelModels.concat(
+    (input.inlineComments ?? [])
+      .filter(comment => isCapyReviewerLogin(comment?.user?.login ?? ''))
+      .flatMap(comment => capyReviewModelDeclarations(comment.body))
+  );
+  for (const declared of declaredModels) {
+    const verdict = capyModelAdmission(declared, writerFamily);
+    if (!verdict.ok) return { allowed: false, reason: verdict.reason };
+  }
+  const clean = capyReviewHasNoFindings(latest.body ?? '');
+  const model =
+    parseCapyReviewModel(latest.body ?? '') ||
+    (clean ? (topLevelModels[0] ?? '') : '');
   const verdict = capyModelAdmission(model, writerFamily);
   const everyday =
     verdict.reason === 'capy-review-model-missing' &&
-    capyReviewHasNoFindings(latest.body ?? '') &&
+    clean &&
     !CAPY_FINDING_MARKER_RE.test(latest.body ?? '') &&
     Array.isArray(input.reviewThreads) &&
     input.reviewThreads.length < 100 &&
     Array.isArray(input.inlineComments) &&
+    declaredModels.length === 0 &&
     input.inlineComments.every(
       comment =>
         typeof comment?.body === 'string' &&
-        typeof comment?.user?.login === 'string' &&
-        (!isCapyReviewerLogin(comment.user.login) ||
-          !parseCapyReviewModel(comment.body))
+        typeof comment?.user?.login === 'string'
     ) &&
     !classifyCrossFamilyChanges(input.changedFiles, headSha).sensitive;
   if (!verdict.ok && !everyday) {
