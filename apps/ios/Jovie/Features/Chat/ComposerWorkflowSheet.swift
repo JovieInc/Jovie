@@ -68,6 +68,7 @@ enum ComposerWorkflowAction: String, CaseIterable, Identifiable {
 
 struct ComposerWorkflowSheet: View {
   let onSelect: (ComposerWorkflowAction) -> Void
+  @State private var contentHeight = ComposerWorkflowSheetHeight.estimated
 
   private let columns = [
     GridItem(.flexible(), spacing: JovieSpacing.medium),
@@ -75,6 +76,22 @@ struct ComposerWorkflowSheet: View {
   ]
 
   var body: some View {
+    if UIDevice.current.userInterfaceIdiom == .phone {
+      ScrollView {
+        content
+          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            contentHeight = height
+          }
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .presentationDetents([.height(contentHeight)])
+    } else {
+      content
+        .presentationDetents([.height(ComposerWorkflowSheetHeight.estimated)])
+    }
+  }
+
+  private var content: some View {
     VStack(alignment: .leading, spacing: JovieSpacing.large) {
       Capsule()
         .fill(JovieColor.borderDefault)
