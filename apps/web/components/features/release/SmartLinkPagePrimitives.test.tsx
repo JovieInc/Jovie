@@ -60,6 +60,7 @@ describe('SmartLinkPoweredByFooter', () => {
     render(<SmartLinkPoweredByFooter className='max-md:pb-3 max-md:pt-2' />);
 
     expect(screen.getByRole('contentinfo')).toHaveClass(
+      'public-footer',
       'pt-10',
       'pb-6',
       'max-md:pt-2',

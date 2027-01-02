@@ -130,7 +130,12 @@ export function SmartLinkPoweredByFooter({
   return (
     // Spacing groups on the 4/8 grid: 40px of air above the footer, brand line
     // first, 8px, then quiet utility links 24px apart. No separators.
-    <footer className={cn('shrink-0 px-5 pb-6 pt-10 text-center', className)}>
+    <footer
+      className={cn(
+        'public-footer shrink-0 px-5 pb-6 pt-10 text-center',
+        className
+      )}
+    >
       <Link
         href={viaJovieHref('footer', APP_ROUTES.START)}
         className={FOOTER_BRAND_CLASSES}

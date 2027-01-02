@@ -289,6 +289,20 @@ html[data-desktop-runtime="electron"]
   padding-left: var(--app-shell-gap);
 }
 
+@media (pointer: coarse) and (width < 640px) and (min-device-width: 640px) {
+  :root {
+    --public-footer-clearance: max(
+      var(--space-32),
+      env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  .public-footer,
+  .marketing-footer-premium .public-container.mf-container {
+    padding-bottom: var(--public-footer-clearance);
+  }
+}
+
 /* Public pages use document scrolling rather than app-shell scroll panes.
    Only override html — setting overflow-y:auto on body promotes overflow-x:clip
    to overflow-x:hidden, which creates a scroll container that breaks sticky. */
