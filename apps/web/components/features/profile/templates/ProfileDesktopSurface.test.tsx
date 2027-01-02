@@ -225,6 +225,22 @@ function renderDesktopSurface(
 }
 
 describe('ProfileDesktopSurface', () => {
+  it('exposes one full-width scroll region to keyboard users', () => {
+    const { container } = renderDesktopSurface();
+    const region = screen.getByRole('region', {
+      name: `${artist.name} profile content`,
+    });
+    expect([...container.querySelectorAll('.overflow-y-auto')]).toEqual([
+      region,
+    ]);
+    expect(screen.getByTestId('profile-desktop-surface')).toHaveClass('w-full');
+    expect(region).toHaveClass('flex-1', 'min-h-0');
+    expect(region.tabIndex).toBe(0);
+    region.focus();
+    expect(region).toHaveFocus();
+    expect(fireEvent.keyDown(region, { key: 'PageDown' })).toBe(true);
+  });
+
   beforeEach(() => {
     mockUseIsAuthenticated.mockReturnValue(false);
     mockGetCanonicalProfileDSPs.mockReturnValue([SPOTIFY_PROFILE_DSP]);
