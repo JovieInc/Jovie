@@ -1,5 +1,6 @@
 {
-  "_comment": "Captain watchdog config (JOV-17329): the captain roster it checks, and recorded failure texts replayed as eval cases. Add every misclassified failure to cases with its correct kind.",
+  "_comment": "Captain watchdog config (JOV-17329): roster threads to check, optional factoryThreads for non-captain Needs-you threads, failure replay cases, and blueNoteCases for classification fixtures.",
+  "factoryThreads": [],
   "captains": [
     {
       "name": "Links",
@@ -106,6 +107,32 @@
       "code": "LLM.Error.InvalidRequest",
       "message": "Input exceeds the context window of this model",
       "kind": "unknown"
+    }
+  ],
+  "blueNoteCases": [
+    {
+      "source": "Tim screenshot 2026-12-31 gem merge-queue churn thread",
+      "askText": "Provide a working test environment on gem — The admission patch is saved locally, but two required checks cannot finish on gem. Please make an approved gem environment available where a process can reach its own 127.0.0.1 listener, Python can create the required test environment with the repo's pinned dependencies, and Playwright can use WebKit 2287. I won't install software, change security or network settings, use another device, or skip the checks.",
+      "bucket": "routine",
+      "kind": "test_environment"
+    },
+    {
+      "source": "Capy credit pause UI",
+      "askText": "Add credits or pick a plan to resume this thread",
+      "bucket": "tim_stop",
+      "kind": "paid_credits"
+    },
+    {
+      "source": "Outbound stop",
+      "askText": "Should I send this email to the customer from Tim's mailbox?",
+      "bucket": "tim_stop",
+      "kind": "outbound"
+    },
+    {
+      "source": "QUEUE_FREEZE false assumption",
+      "askText": "QUEUE_FREEZE is on so I cannot enroll; waiting for Tim",
+      "bucket": "routine",
+      "kind": "queue_freeze"
     }
   ]
 }

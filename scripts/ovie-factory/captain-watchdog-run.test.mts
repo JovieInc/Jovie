@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { LinearClient } from '../../packages/api-client/linear.ts';
-import type { Decision } from './captain-watchdog.mts';
+import { type Decision, emptyState } from './captain-watchdog.mts';
 import {
   act,
   type CapyThread,
@@ -225,8 +225,85 @@ test('public thread fields map onto the snapshot without inventing failure text'
     'the public API has no failure text, so failures alert instead of retrying'
   );
   assert.equal(failed.openAsks, 1);
+  assert.equal(failed.needsYou, true);
   assert.equal(failed.queued, true);
   assert.equal(failed.lastMovementAt, '2026-12-18T09:30:00.000Z');
+});
+
+test('blue-note steer sends while a thread is waiting', async () => {
+  const steer: Decision = {
+    captain: 'Worker',
+    thread: 'JOVI-9',
+    charter: null,
+    outcome: 'steered',
+    kind: 'blue_routine',
+    action: 'steer',
+    reason: 'routine',
+    message: 'Capy blue-note steer',
+    line: '',
+  };
+  const { calls, effects } = recorder({ 'JOVI-9': 'waiting' });
+  const done = await act(
+    [steer],
+    {
+      now: '2026-12-18T10:00:00.000Z',
+      breakerTripped: false,
+      rollup: null,
+      models: {},
+    },
+    effects
+  );
+  assert.deepEqual(done, ['JOVI-9: steer sent']);
+  assert.equal(calls.length, 1);
+});
+
+test('factory_failure action delegates to the effect seam', async () => {
+  const emitted: string[] = [];
+  const decision: Decision = {
+    captain: 'Worker',
+    thread: 'JOVI-9',
+    charter: null,
+    outcome: 'waiting_on_tim',
+    kind: 'blue_tim_stop',
+    action: 'factory_failure',
+    reason: 'paid credits',
+    message: null,
+    factoryFailure: {
+      fingerprint: 'ovie-factory-blue-JOVI-9-credits',
+      detail: 'detail',
+      needsTim: true,
+      severity: 'P0',
+    },
+    line: '',
+  };
+  const state = emptyState();
+  state.captains[decision.thread] = {
+    key: 'blue:stop:credits',
+    runs: 1,
+    tries: 0,
+    lastTryAt: null,
+    alerted: false,
+  };
+  const done = await act(
+    [decision],
+    {
+      now: '2026-12-18T10:00:00.000Z',
+      breakerTripped: false,
+      rollup: null,
+      models: {},
+    },
+    {
+      ...recorder().effects,
+      factoryFailure: async d => {
+        emitted.push(d.factoryFailure?.fingerprint ?? '');
+        return { ok: true, action: 'updated', id: 'mock-issue' };
+      },
+    },
+    state
+  );
+  assert.deepEqual(done, ['JOVI-9: factory_failure emitted']);
+  assert.deepEqual(emitted, ['ovie-factory-blue-JOVI-9-credits']);
+  assert.equal(state.captains[decision.thread].alerted, true);
 });
 
 test('capy client reads threads, newest assistant message and sends queued messages', async () => {
@@ -357,6 +434,7 @@ test('gather skips message reads for missing threads', async () => {
       reads.push(id);
       return null;
     },
+    lastAskText: async () => null,
     send: async () => {},
   };
   const snap = await gather(

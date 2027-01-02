@@ -13,6 +13,209 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+/** Capy "Needs you" blue-note classification (read-only routing; JOV-17529). */
+export type BlueBucket = 'none' | 'routine' | 'tim_stop';
+
+export type BlueRoutineKind =
+  | 'test_environment'
+  | 'loopback_sandbox'
+  | 'playwright_browser'
+  | 'python_venv'
+  | 'repo_install'
+  | 'queue_freeze'
+  | 'credit_pause'
+  | 'generic_routine';
+
+export type BlueTimStopKind =
+  | 'paid_credits'
+  | 'secrets'
+  | 'outbound'
+  | 'production_data'
+  | 'live_host_security'
+  | 'approved_environment'
+  | 'unknown_stop';
+
+export type BlueClassification =
+  | { bucket: 'none' }
+  | {
+      bucket: 'routine';
+      kind: BlueRoutineKind;
+      summary: string;
+    }
+  | {
+      bucket: 'tim_stop';
+      kind: BlueTimStopKind;
+      summary: string;
+      needsTim: boolean;
+    };
+
+export type BlueNoteSignals = {
+  needsYou?: boolean;
+  askKind?: string;
+  failureText?: string;
+  askText?: string;
+};
+
+const NEGATED_ROUTINE_CONTEXT =
+  /(^|[.!?]\s+)(?:I (?:won['’]t|will not)|(?:please )?(?:don['’]t|do not)) (?:change (?:security or )?network settings|install software, change security or network settings, use another device, or skip the checks)(?:\.(?=\s|$)|$)/gi;
+const ROUTINE_ENV =
+  /^(?:please )?provide a working test environment on gem(?: for (?:the )?repo(?:'s)? local checks| — the admission patch is saved locally, but two required checks cannot finish on gem\. please make an approved gem environment available where a process can reach its own 127\.0\.0\.1 listener, python can create the required test environment with the repo's pinned dependencies, and playwright can use webkit 2287)[.!?]?$/i;
+const ROUTINE_QUEUE =
+  /^(?:QUEUE_FREEZE|queue freeze) is on so I cannot enroll; waiting for Tim[.!?]?$/i;
+
+const TIM_CREDITS =
+  /add credits or pick a plan|out of credits|need Capy credits|paid credits|pick a plan to resume|insufficient[_ ]credits|out of cloud machine time|none left|billing\.outofcredits/i;
+const TIM_SECRETS =
+  /secret|credential|api[_ ]key|password|token value|rotate.*key|read.*vault/i;
+const TIM_OUTBOUND =
+  /send (?:an )?email|customer|outbound|mailbox|slack message|post to (?:x|twitter)/i;
+const TIM_PROD = /production data|prod data|delete.*production|live database/i;
+const TIM_HOST =
+  /live[- ]host|change security|network settings|firewall|host pin|deployment binding|restart.*controller|wrangler deploy|vercel deploy --prod/i;
+
+export function classifyBlueNote(signals: BlueNoteSignals): BlueClassification {
+  if (!signals.needsYou && !signals.askKind) return { bucket: 'none' };
+  const ask = (signals.askText ?? '')
+    .trim()
+    .replace(/^needs you:\s*/i, '')
+    .replace(NEGATED_ROUTINE_CONTEXT, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const text = [ask, signals.failureText, signals.askKind]
+    .filter(Boolean)
+    .join('\n');
+  if (signals.askKind === 'credits' || TIM_CREDITS.test(text)) {
+    return {
+      bucket: 'tim_stop',
+      kind: 'paid_credits',
+      summary:
+        'Capy org credits or cloud machine time need Tim approval before resume',
+      needsTim: true,
+    };
+  }
+  if (TIM_SECRETS.test(text)) {
+    return {
+      bucket: 'tim_stop',
+      kind: 'secrets',
+      summary: 'Thread blocked on secrets or credentials Tim must wire',
+      needsTim: true,
+    };
+  }
+  if (TIM_OUTBOUND.test(text)) {
+    return {
+      bucket: 'tim_stop',
+      kind: 'outbound',
+      summary: 'Outbound customer or external send is a Tim Stop',
+      needsTim: true,
+    };
+  }
+  if (TIM_PROD.test(text)) {
+    return {
+      bucket: 'tim_stop',
+      kind: 'production_data',
+      summary: 'Production data change is a Tim Stop',
+      needsTim: true,
+    };
+  }
+  if (TIM_HOST.test(text)) {
+    return {
+      bucket: 'tim_stop',
+      kind: 'live_host_security',
+      summary: 'Live host, security or network change is a Tim Stop',
+      needsTim: true,
+    };
+  }
+  if (
+    !signals.failureText?.trim() &&
+    (!signals.askKind || signals.askKind === 'conversation')
+  ) {
+    const routine: [RegExp, BlueRoutineKind, string][] = [
+      [ROUTINE_ENV, 'test_environment', 'Local test environment on Gem'],
+      [ROUTINE_QUEUE, 'queue_freeze', 'Stale QUEUE_FREEZE assumption'],
+      [
+        /^(?:gem (?:blocks|cannot reach) (?:loopback|127\.0\.0\.1))\.?$/i,
+        'loopback_sandbox',
+        'Gem sandbox blocks loopback listeners',
+      ],
+      [
+        /^(?:please )?install (?:the pinned )?playwright webkit(?: 2287)?[.!?]?$/i,
+        'playwright_browser',
+        'Playwright WebKit browser install',
+      ],
+      [
+        /^(?:please )?create (?:a|the) python (?:test )?venv(?: with (?:the )?repo(?:'s)? pinned dependencies)?[.!?]?$/i,
+        'python_venv',
+        'Python test environment / venv',
+      ],
+      [
+        /^(?:please )?(?:run pnpm install|install (?:the )?repo(?:'s)? (?:locked|pinned) (?:packages|dependencies))[.!?]?$/i,
+        'repo_install',
+        'Repo locked package install',
+      ],
+    ];
+    for (const [pattern, kind, summary] of routine) {
+      if (pattern.test(ask)) return { bucket: 'routine', kind, summary };
+    }
+  }
+  return {
+    bucket: 'tim_stop',
+    kind: 'unknown_stop',
+    summary: 'Unclassified Needs-you ask; treat as Tim decision',
+    needsTim: true,
+  };
+}
+
+export const MAX_BLUE_AUTO_STEERS = 2;
+
+export function blueNoteSteerMessage(
+  thread: string,
+  classification: Extract<BlueClassification, { bucket: 'routine' }>
+): string {
+  const header = `Capy blue-note steer (${classification.kind}): do not wait on Tim. You are authorized by capy-autonomy for routine installs and handoffs. Thread ${thread}.`;
+  switch (classification.kind) {
+    case 'loopback_sandbox':
+      return `${header}
+
+Gem blocks 127.0.0.1 loopback (docs/agents/agent-browser.md). For one-shot reads use \`pnpm -s agent:read text - < fixture.html\`. For Storybook or port-based checks, run the same commands on GitHub-hosted Linux (not Gem). If required checks need loopback, push and let Actions run them; do not ask Tim to open the sandbox.
+
+Check the current \`QUEUE_FREEZE\` setting read-only (see .github/MERGE_QUEUE.md); do not change it.`;
+    case 'playwright_browser':
+      return `${header}
+
+Install Playwright's pinned WebKit from the repo root: \`pnpm --filter=@jovie/web exec playwright install --with-deps webkit\` (see .github/actions/setup-playwright). Then rerun the failing check. If Gem cannot install browsers, push and rely on CI's hosted runner.`;
+    case 'python_venv':
+      return `${header}
+
+Create the test venv with the repo's pinned toolchain on an eligible runner (Gem only if Python/network policy allows; otherwise push and use GitHub Actions). Use \`pnpm install\` / documented preflight, not a custom global Python.`;
+    case 'repo_install':
+      return `${header}
+
+Run \`pnpm install\` with scripts per repo policy and install Playwright browsers if the failure names them. Do not ask Tim to install software manually.`;
+    case 'queue_freeze':
+      return `${header}
+
+Verify \`QUEUE_FREEZE\` is not blocking merge queue enroll (repo Actions variables; .github/MERGE_QUEUE.md) — must be empty or 0. If set to 1, note it in the PR but do not treat it as a Tim ask — file evidence only.`;
+    case 'test_environment':
+      return `${header}
+
+Resume work on Gem with the device-linked workspace when available (docs/runbooks/capy-particle-1-mac-commissioning.md). Install locked deps locally, use agent:read fixtures when loopback is blocked, and run loopback-dependent tests on GitHub-hosted Linux. Do not pause for Tim unless a Tim Stop applies.`;
+    case 'credit_pause':
+      return `${header}
+
+This is a credit pause — stop and wait; factory failure routing will escalate to Tim via Ovie, not via another ask here.`;
+    default:
+      return `${header}
+
+Follow capy-autonomy: install locked packages, use another eligible machine when Gem blocks you, and post the blocker on the charter issue only for true Tim Stops.`;
+  }
+}
+
+export function factoryFailureFingerprint(
+  thread: string,
+  askKey: string | null
+) {
+  return `ovie-factory-blue-${thread}-${askKey ?? 'none'}`;
+}
 
 export type Status =
   | 'working'
@@ -30,6 +233,9 @@ export type Captain = {
   failure: { code: string; message: string } | null;
   updatedAt: string | null;
   openAsks: number;
+  needsYou?: boolean;
+  ask?: { key: string; kind: string };
+  askText?: string;
   awaitingCi: number;
   queued: boolean;
   lastMovementAt: string | null;
@@ -54,13 +260,27 @@ export type Kind =
   | 'none'
   | 'model_unavailable'
   | 'gateway_402'
+  | 'blue_routine'
+  | 'blue_tim_stop'
   | 'waiting_on_tim'
   | 'waiting_on_ci'
   | 'idle_with_work'
   | 'no_movement'
   | 'unknown';
-export type Outcome = 'ok' | 'stalled' | 'fixed' | 'steered' | 'alerted';
-export type Action = 'none' | 'retry' | 'steer' | 'alert' | 'wait';
+export type Outcome =
+  | 'ok'
+  | 'stalled'
+  | 'fixed'
+  | 'steered'
+  | 'alerted'
+  | 'waiting_on_tim';
+export type Action =
+  | 'none'
+  | 'retry'
+  | 'steer'
+  | 'alert'
+  | 'factory_failure'
+  | 'wait';
 export type Decision = {
   captain: string;
   thread: string;
@@ -70,6 +290,12 @@ export type Decision = {
   action: Action;
   reason: string;
   message: string | null;
+  factoryFailure?: {
+    fingerprint: string;
+    detail: string;
+    needsTim: boolean;
+    severity: 'P0' | 'P1' | 'P2';
+  };
   line: string;
 };
 
@@ -83,7 +309,7 @@ const BREAKER_WINDOW_MS = 30 * 60_000;
 const MINUTE = 60_000;
 
 const GATEWAY =
-  /\b402\b|payment required|ai gateway|insufficient (?:credits|balance|funds)|out of credits/i;
+  /\b402\b|payment required|ai gateway|insufficient[_ ]credits|insufficient (?:credits|balance|funds)|out of credits|need Capy credits|none left|out of cloud machine time|add credits or pick a plan to resume/i;
 const TRANSIENT =
   /doesn'?t serve this model|model (?:is )?not supported|not supported when using codex|model[^.]{0,40}\b(?:not available|unavailable)|model_not_found|overloaded|rate[ -]?limit|too many requests|temporarily unavailable|service unavailable|\b(?:429|503)\b/i;
 
@@ -116,6 +342,84 @@ function retryText(c: Captain, attempt: number) {
 
 function steerText(c: Captain) {
   return `Watchdog steer: you are idle with ${c.openCharterWork} open item(s) on ${c.charter} and no question waiting on Tim. Next lane: ${c.nextLane ?? 'the highest-priority open item on your charter'}. Pick it up, or post the blocker on ${c.charter}.`;
+}
+
+function blueSignals(c: Captain): Parameters<typeof classifyBlueNote>[0] {
+  return {
+    needsYou: c.needsYou,
+    askKind: c.ask?.kind,
+    failureText: c.failure ? `${c.failure.code} ${c.failure.message}` : '',
+    askText: c.askText,
+  };
+}
+
+function handleBlueNote(
+  c: Captain,
+  classification: BlueClassification,
+  nowIso: string,
+  push: (
+    outcome: Outcome,
+    kind: Kind,
+    action: Action,
+    reason: string,
+    message?: string | null,
+    factoryFailure?: Decision['factoryFailure']
+  ) => void,
+  episode: (key: string) => Entry
+) {
+  if (classification.bucket === 'none') return false;
+  if (classification.bucket === 'routine') {
+    const entry = episode(`blue:routine:${c.ask?.key ?? classification.kind}`);
+    if (entry.tries >= MAX_BLUE_AUTO_STEERS) {
+      push(
+        'stalled',
+        'blue_routine',
+        'wait',
+        `${classification.summary}; ${MAX_BLUE_AUTO_STEERS} auto-steers already sent`
+      );
+      return true;
+    }
+    entry.tries += 1;
+    entry.lastTryAt = nowIso;
+    push(
+      'steered',
+      'blue_routine',
+      'steer',
+      `blue-note routine (${classification.kind}): ${classification.summary}`,
+      blueNoteSteerMessage(c.thread, classification)
+    );
+    return true;
+  }
+  const entry = episode(`blue:stop:${c.ask?.key ?? classification.kind}`);
+  if (entry.alerted) {
+    push(
+      'waiting_on_tim',
+      'blue_tim_stop',
+      'wait',
+      `${classification.summary}; Tim Stop already filed`
+    );
+    return true;
+  }
+  const fingerprint = factoryFailureFingerprint(c.thread, c.ask?.key ?? null);
+  push(
+    'waiting_on_tim',
+    'blue_tim_stop',
+    'factory_failure',
+    `Tim Stop (${classification.kind}): ${classification.summary}`,
+    null,
+    {
+      fingerprint,
+      detail: [
+        classification.summary,
+        c.charter ? `Charter: ${c.charter}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      needsTim: classification.needsTim,
+      severity: classification.kind === 'paid_credits' ? 'P0' : 'P1',
+    }
+  );
+  return true;
 }
 
 export function decide(
@@ -156,7 +460,8 @@ export function decide(
       kind: Kind,
       action: Action,
       reason: string,
-      message: string | null = null
+      message: string | null = null,
+      factoryFailure?: Decision['factoryFailure']
     ) =>
       decisions.push({
         captain: c.name,
@@ -167,6 +472,7 @@ export function decide(
         action,
         reason,
         message,
+        ...(factoryFailure ? { factoryFailure } : {}),
         line: `${c.name} (${c.thread}): ${outcome} — ${reason}`,
       });
     const healthy = (kind: Kind, reason: string) => {
@@ -261,7 +567,10 @@ export function decide(
       continue;
     }
 
-    if (c.status === 'waiting' || c.openAsks > 0) {
+    if (c.status === 'waiting' || c.openAsks > 0 || c.needsYou) {
+      const classification = classifyBlueNote(blueSignals(c));
+      if (handleBlueNote(c, classification, snapshot.now, push, episode))
+        continue;
       healthy('waiting_on_tim', `waiting on Tim (${c.openAsks} open ask(s))`);
       continue;
     }
