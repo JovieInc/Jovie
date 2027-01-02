@@ -1,11 +1,13 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { type ComponentProps, useEffect, useState } from 'react';
 import { useOUpdates } from '@/components/organisms/o-presence/useOUpdates';
 import { UserButton } from '@/components/organisms/user-button';
 import {
   SidebarDock,
+  type SidebarDockProps,
   type SidebarDockUpdateControl,
   sidebarDockDismissedUpdateKey,
 } from '@/components/shell/SidebarDock';
@@ -18,6 +20,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import type { DesktopUpdateControlState } from '@/lib/desktop/desktop-update-control-state';
+import { getDesktopOpenRoute } from '@/lib/desktop/open-route';
 import { useDesktopUpdateState } from '@/lib/desktop/useDesktopUpdateState';
 import {
   isWhatsNewActionComplete,
@@ -160,6 +163,22 @@ function SidebarDockBridgeInner({
           ),
         };
   const pwa = usePWAInstall();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const desktopRoute =
+    pwa.canOpenDesktop && userId && penRail && !collapsed && variant === 'jovie'
+      ? getDesktopOpenRoute(pathname, search)
+      : null;
+  let install: SidebarDockProps['install'];
+  if (desktopRoute) {
+    install = { desktopRoute, onDismiss: pwa.dismissDesktop };
+  } else if (pwa.canPrompt && !pwa.isInstalled) {
+    install = {
+      isIOS: pwa.isIOS,
+      onInstall: pwa.isIOS ? pwa.dismiss : () => void pwa.install(),
+      onDismiss: pwa.dismiss,
+    };
+  }
   const {
     state: oState,
     nowPlaying,
@@ -219,19 +238,7 @@ function SidebarDockBridgeInner({
             ? null
             : release
         }
-        install={
-          pwa.canPrompt && !pwa.isInstalled
-            ? {
-                isIOS: pwa.isIOS,
-                onInstall: pwa.isIOS
-                  ? pwa.dismiss
-                  : () => {
-                      void pwa.install();
-                    },
-                onDismiss: pwa.dismiss,
-              }
-            : undefined
-        }
+        install={install}
         onStatusChange={publishStatus}
       />
       <div className='relative'>

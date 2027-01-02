@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import * as navigation from 'next/navigation';
 import { Suspense } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserButtonProps } from '@/components/organisms/user-button/types';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -215,6 +216,68 @@ function installEvent() {
   });
   return event;
 }
+
+describe('Mac web prompt in the creator sidebar', () => {
+  const open = { name: 'Open in desktop app' };
+  const creator = {
+    ...props,
+    penRail: true,
+    fetchImpl: async () => Response.json(null),
+  };
+
+  beforeEach(() => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1.15'
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ available: true }))
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('tracks creator routes but not settings, other workspaces, or hidden rails', async () => {
+    const path = vi
+      .spyOn(navigation, 'usePathname')
+      .mockReturnValue(APP_ROUTES.CHATS);
+    const { rerender } = render(<SidebarDockBridge {...creator} />);
+    expect(await screen.findByRole('link', open)).toHaveAttribute(
+      'href',
+      expect.stringContaining('://auth-return?route=%2Fapp%2Fchats')
+    );
+    for (const override of [
+      { collapsed: true },
+      { penRail: false },
+      { variant: 'ov' as const },
+      { userId: '' },
+      { showEditorial: false },
+    ]) {
+      rerender(<SidebarDockBridge {...creator} {...override} />);
+      expect(screen.queryByRole('link', open)).toBeNull();
+    }
+    path.mockReturnValue(APP_ROUTES.SETTINGS);
+    rerender(<SidebarDockBridge {...creator} />);
+    expect(screen.queryByRole('link', open)).toBeNull();
+    path.mockReturnValue(APP_ROUTES.LIBRARY);
+    rerender(<SidebarDockBridge {...creator} />);
+    expect(await screen.findByRole('link', open)).toHaveAttribute(
+      'href',
+      expect.stringContaining('://auth-return?route=%2Fapp%2Flibrary')
+    );
+    expect(fetch).toHaveBeenCalledOnce();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Dismiss desktop app prompt' })
+    );
+    path.mockReturnValue(APP_ROUTES.CHATS);
+    rerender(<SidebarDockBridge {...creator} />);
+    expect(screen.queryByRole('link', open)).toBeNull();
+    expect(localStorage.getItem('jv_pwa_dismissed')).toBeNull();
+  });
+});
 
 describe('PWA install within the shared dock', () => {
   it('persists dismissal through the existing PWA store across remounts', async () => {

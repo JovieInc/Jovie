@@ -15,6 +15,7 @@ import { banner } from '@/components/feedback/banner-store';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import { sidebarWhatsNewDeck } from '@/lib/sidebar-whats-new-card';
 import type { WhatsNewEntry } from '@/lib/whats-new';
+import type { DockInstallAction } from './SidebarDockCards';
 
 // Cards load on demand into slots that render at once, for the card FLIP.
 // `loading` gives each card its own Suspense boundary. Without it a card that
@@ -51,11 +52,7 @@ export interface SidebarDockProps {
   /** The desktop app's one update control; absent in web builds. */
   readonly updateControl?: SidebarDockUpdateControl;
   readonly release?: WhatsNewEntry | null;
-  readonly install?: {
-    readonly isIOS?: boolean;
-    readonly onInstall: () => void;
-    readonly onDismiss: () => void;
-  };
+  readonly install?: DockInstallAction;
   readonly children?: (status: SidebarDockStatus | undefined) => ReactNode;
   /** Called when the icon-rail status label changes, for a row elsewhere. */
   readonly onStatusChange?: (status: SidebarDockStatus | undefined) => void;
@@ -144,17 +141,21 @@ export function SidebarDock({
     return () => banner.dismiss(id);
   }, [noticePrefix, showRelease, collapsed]);
   const hasInstall = enabled && Boolean(install);
+  const installLabel =
+    install && 'desktopRoute' in install
+      ? 'Open in desktop app'
+      : 'Install Jovie';
   useEffect(() => {
     const id = `${noticePrefix}install`;
     if (hasInstall && !collapsed)
       banner.show({
         id,
-        title: 'Install Jovie',
+        title: installLabel,
         priority: 0,
         placement: 'sidebar',
       });
     return () => banner.dismiss(id);
-  }, [noticePrefix, hasInstall, collapsed]);
+  }, [noticePrefix, hasInstall, installLabel, collapsed]);
   const selected = (kind: string) =>
     activeNotice?.id === `${noticePrefix}${kind}`;
   const statusLabels = [
@@ -162,7 +163,7 @@ export function SidebarDock({
     // Tooltip copy rule: a short title only. The story lives on /changelog,
     // which the expanded What's new card links to.
     showRelease && `What's new: ${shortTooltipTitle(release?.title ?? '')}`,
-    hasInstall && 'Install Jovie',
+    hasInstall && installLabel,
   ].filter(Boolean);
 
   // FLIP only the cards' paint positions. Footer geometry resolves locally;
@@ -317,8 +318,7 @@ export function SidebarDock({
         {!collapsed && install && selected('install') ? (
           <div data-dock-slot='install'>
             <DockInstallCard
-              isIOS={install.isIOS}
-              onInstall={install.onInstall}
+              {...install}
               onDismiss={() => {
                 returnFocus();
                 install.onDismiss();

@@ -1,15 +1,22 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { banner } from '@/components/feedback/banner-store';
 import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
+import { syncChatThreadUrlWithoutNavigation } from '@/lib/chat/sync-chat-thread-url';
+import { getDesktopAuthReturnProtocolForOrigin } from '@/lib/desktop/auth-return';
 import type { DesktopUpdateControlState } from '@/lib/desktop/desktop-update-control-state';
+import {
+  installDesktopUpdateBridge,
+  uninstallDesktopUpdateBridge,
+} from '@/lib/desktop/desktop-updates.test-utils';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   SidebarDock,
   type SidebarDockUpdateControl,
   sidebarDockSeenKey,
 } from './SidebarDock';
-import { DockWhatsNewCard } from './SidebarDockCards';
+import { DockInstallCard, DockWhatsNewCard } from './SidebarDockCards';
 
 const release = {
   id: '2026-10-15',
@@ -46,6 +53,89 @@ beforeEach(() => {
 afterEach(() => {
   banner.dismiss();
   localStorage.clear();
+});
+
+describe('desktop open card', () => {
+  const open = { name: 'Open in desktop app' };
+  const download = { name: 'Download for Mac' };
+
+  beforeEach(() => {
+    history.replaceState({}, '', '/app/chat');
+  });
+  afterEach(() => {
+    history.replaceState({}, '', '/');
+    uninstallDesktopUpdateBridge();
+    document.documentElement.removeAttribute('data-desktop-runtime');
+  });
+
+  it('opens the latest thread on Enter and reveals a manual download without losing focus', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    const { container, rerender } = render(
+      <DockInstallCard desktopRoute='/app/chat' onDismiss={onDismiss} />
+    );
+    const link = screen.getByRole('link', open);
+    const scheme = getDesktopAuthReturnProtocolForOrigin(location.origin);
+    expect(link).toHaveAttribute(
+      'href',
+      `${scheme}://auth-return?route=%2Fapp%2Fchat`
+    );
+    expect(screen.queryByRole('link', download)).toBeNull();
+    await user.tab();
+    expect(link).toHaveFocus();
+    syncChatThreadUrlWithoutNavigation('new-thread');
+    const launch = vi.fn();
+    document.addEventListener(
+      'click',
+      event => {
+        if (!event.defaultPrevented) launch(link.getAttribute('href'));
+        event.preventDefault();
+      },
+      { once: true }
+    );
+    await user.keyboard('{Enter}');
+    expect(launch).toHaveBeenCalledWith(
+      `${scheme}://auth-return?route=%2Fapp%2Fchat%2Fnew-thread`
+    );
+    expect(link).toHaveFocus();
+    const fallback = screen.getByRole('link', download);
+    expect(fallback).toHaveAttribute('href', '/api/desktop/download');
+    expect(fallback).toHaveAttribute('download');
+    expect(location.pathname).toBe('/app/chat/new-thread');
+    await expectNoA11yViolations(container);
+    await user.tab();
+    expect(fallback).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole('button', { name: 'Dismiss desktop app prompt' })
+    ).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onDismiss).toHaveBeenCalledOnce();
+    rerender(
+      <DockInstallCard desktopRoute='/app/library' onDismiss={onDismiss} />
+    );
+    expect(screen.queryByRole('link', download)).toBeNull();
+  });
+
+  it.each(['route', 'runtime', 'preload'])(
+    'cancels an obsolete launch if the %s changes before activation',
+    change => {
+      render(<DockInstallCard desktopRoute='/app/chat' onDismiss={vi.fn()} />);
+      const link = screen.getByRole('link', open);
+      if (change === 'route') history.replaceState({}, '', '/signin');
+      if (change === 'runtime')
+        document.documentElement.dataset.desktopRuntime = 'electron';
+      if (change === 'preload') installDesktopUpdateBridge();
+      expect(fireEvent.click(link)).toBe(false);
+      expect(screen.queryByRole('link', download)).toBeNull();
+    }
+  );
+
+  it('stays hidden even if the native update bridge is the only shell marker', () => {
+    installDesktopUpdateBridge();
+    render(<DockInstallCard desktopRoute='/app/chat' onDismiss={vi.fn()} />);
+    expect(screen.queryByRole('link', open)).toBeNull();
+  });
 });
 
 describe('SidebarDock cards on the sidebar surface', () => {

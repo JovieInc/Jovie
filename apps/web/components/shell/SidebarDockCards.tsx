@@ -1,10 +1,21 @@
 'use client';
 
 import { Button, IconButton } from '@jovie/ui';
-import { X } from 'lucide-react';
+import { Download, Monitor, X } from 'lucide-react';
 import Image from 'next/image';
 import { type ReactNode, useId, useState } from 'react';
 import { CHANGELOG_FALLBACK } from '@/lib/customer-changelog-hero';
+import {
+  buildDesktopAuthDeepLink,
+  getDesktopAuthReturnProtocolForOrigin,
+} from '@/lib/desktop/auth-return';
+import { getDesktopUpdatesBridge } from '@/lib/desktop/desktop-updates';
+import { isElectronRuntime } from '@/lib/desktop/electron-runtime';
+import { getDesktopOpenRoute } from '@/lib/desktop/open-route';
+import {
+  getSidebarNavIconClassName,
+  getSidebarNavRowClassName,
+} from './SidebarNavItem';
 
 /**
  * Sidebar dock cards: the app update, What's new and Install Jovie.
@@ -131,11 +142,80 @@ export interface DockInstallCardProps {
   readonly onDismiss: () => void;
 }
 
-export function DockInstallCard({
-  isIOS = false,
-  onInstall,
-  onDismiss,
-}: DockInstallCardProps) {
+type DesktopOpenProps = {
+  readonly desktopRoute: string;
+  readonly onDismiss: () => void;
+};
+
+function DockDesktopOpen({ desktopRoute, onDismiss }: DesktopOpenProps) {
+  const [showDownload, setShowDownload] = useState(false);
+  if (!globalThis.location || isElectronRuntime() || getDesktopUpdatesBridge())
+    return null;
+  const protocol = getDesktopAuthReturnProtocolForOrigin(
+    globalThis.location.origin
+  );
+  const row = getSidebarNavRowClassName({
+    calm: true,
+    className:
+      'sidebar-pen-entry press h-auto min-h-(--app-shell-sidebar-row-height) pe-(--app-shell-sidebar-icon-gap)! focus-visible:outline-(--color-accent-blue-text)! pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2',
+  });
+  const icon = getSidebarNavIconClassName({});
+
+  return (
+    <DockCardFrame
+      kind='desktop'
+      label='Jovie Desktop'
+      dismissLabel='Dismiss desktop app prompt'
+      onDismiss={onDismiss}
+    >
+      <div className='flex min-w-0 flex-1 flex-col-reverse'>
+        <a
+          href={buildDesktopAuthDeepLink(desktopRoute, protocol)}
+          className={row}
+          onClick={event => {
+            const { pathname, search } = globalThis.location;
+            const currentRoute = getDesktopOpenRoute(
+              pathname,
+              new URLSearchParams(search)
+            );
+            if (
+              !currentRoute ||
+              isElectronRuntime() ||
+              getDesktopUpdatesBridge()
+            ) {
+              event.preventDefault();
+              return;
+            }
+            event.currentTarget.href = buildDesktopAuthDeepLink(
+              currentRoute,
+              protocol
+            );
+            setShowDownload(true);
+          }}
+        >
+          <Monitor className={icon} aria-hidden='true' />
+          <span className='col-span-2'>Open in desktop app</span>
+        </a>
+        <div aria-live='polite' className='pointer-coarse:not-empty:mb-4'>
+          {showDownload ? (
+            <a href='/api/desktop/download' download className={row}>
+              <Download className={icon} aria-hidden='true' />
+              <span className='col-span-2'>Download for Mac</span>
+            </a>
+          ) : null}
+        </div>
+      </div>
+    </DockCardFrame>
+  );
+}
+
+export type DockInstallAction = DockInstallCardProps | DesktopOpenProps;
+
+export function DockInstallCard(props: DockInstallAction) {
+  if ('desktopRoute' in props) {
+    return <DockDesktopOpen key={props.desktopRoute} {...props} />;
+  }
+  const { isIOS, onInstall, onDismiss } = props;
   return (
     <DockCardFrame
       kind='install'
@@ -169,7 +249,7 @@ function DockCardFrame({
   onDismiss,
   children,
 }: Readonly<{
-  kind: 'update' | 'install';
+  kind: 'update' | 'install' | 'desktop';
   label: string;
   dismissLabel: string;
   onDismiss?: () => void;
@@ -179,7 +259,11 @@ function DockCardFrame({
     <section
       data-dock-card={kind}
       aria-label={label}
-      className='flex h-8 min-w-0 items-center gap-1 ps-2.5 text-xs text-secondary-token'
+      className={
+        kind === 'desktop'
+          ? '-ms-3 flex min-w-0 items-end gap-2.5 pt-2'
+          : 'flex h-8 min-w-0 items-center gap-1 ps-2.5 text-xs text-secondary-token'
+      }
     >
       {children}
       {onDismiss ? (

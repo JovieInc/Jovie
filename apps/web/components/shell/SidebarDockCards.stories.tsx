@@ -2,6 +2,7 @@ import '../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fireEvent, fn } from 'storybook/test';
 import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
+import { APP_ROUTES } from '@/constants/routes';
 import type { DesktopUpdateControlState } from '@/lib/desktop/desktop-update-control-state';
 import {
   DockInstallCard,
@@ -91,6 +92,11 @@ export const UpdateReadyDismissable: Story = {
 export const Install: Story = {
   render: () => <DockInstallCard onInstall={fn()} onDismiss={fn()} />,
 };
+export const OpenInDesktopApp: Story = {
+  render: () => (
+    <DockInstallCard desktopRoute={APP_ROUTES.CHATS} onDismiss={fn()} />
+  ),
+};
 /** iOS has no install prompt: the line says how, and dismiss is the action. */
 export const PartialInstallIOS: Story = {
   render: () => <DockInstallCard isIOS onInstall={fn()} onDismiss={fn()} />,
@@ -171,5 +177,9 @@ export const UpdateAvailableLight: Story = {
   parameters: light,
 };
 export const UpdateReadyLight: Story = { ...UpdateReady, parameters: light };
+export const OpenInDesktopAppLight: Story = {
+  ...OpenInDesktopApp,
+  parameters: light,
+};
 export const WhatsNewLight: Story = { ...WhatsNew, parameters: light };
 export const StackedLight: Story = { ...Stacked, parameters: light };
