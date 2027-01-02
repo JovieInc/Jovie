@@ -96,6 +96,12 @@
       "kind": "gateway_402"
     },
     {
+      "source": "Capy credit-pause ask (Linear cloud threads)",
+      "code": "Billing.OutOfCredits",
+      "message": "Add credits or pick a plan to resume",
+      "kind": "gateway_402"
+    },
+    {
       "source": "tool failure",
       "code": "Machine.Error",
       "message": "The machine stopped responding during setup",

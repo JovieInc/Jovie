@@ -9,6 +9,7 @@ import {
   type LinearClient,
 } from '../../packages/api-client/linear.ts';
 import { MemoryLedgerStore } from '../../packages/api-client/store.ts';
+import type { CreditGate } from './capy-credit-gate.mts';
 import { actionNotice, dispatch, type Issue } from './dispatch.mts';
 import { alert, missedFailure, stale } from './watch.mts';
 
@@ -384,6 +385,70 @@ test('only live successes inside the hour reset the watchdog', () => {
     stale([{ ...run, display_title: 'Ovie dispatch dry-run' }], hour - 1),
     true
   );
+});
+
+test('live dispatch skips delegation when the Capy credit fence is closed', async () => {
+  const gate: CreditGate = {
+    blockDelegation: true,
+    probe: { state: 'exhausted', reason: 'remainingDollars=0' },
+  };
+  let reported = 0;
+  const nodes = [
+    issue(8, 'plan-approved', {
+      labels: {
+        nodes: [{ name: 'plan-approved' }],
+        pageInfo: { hasNextPage: false },
+      },
+    }),
+  ];
+  let summary = '';
+  await dispatch(
+    fake(() => page(nodes)),
+    true,
+    text => {
+      summary = text;
+    },
+    'internal',
+    {
+      assessCredits: async () => gate,
+      reportCreditStall: async () => {
+        reported++;
+        return { factory: { ok: true, action: 'dry-run' } };
+      },
+    }
+  );
+  assert.equal(reported, 1);
+  assert.match(summary, /skipped-credits/);
+  assert.match(summary, /remainingDollars=0/);
+});
+
+test('dry run logs would-skip-credits when cloud credits are exhausted', async () => {
+  let summary = '';
+  await dispatch(
+    fake(() =>
+      page([
+        issue(8, 'plan-approved', {
+          labels: {
+            nodes: [{ name: 'plan-approved' }],
+            pageInfo: { hasNextPage: false },
+          },
+        }),
+      ])
+    ),
+    false,
+    text => {
+      summary = text;
+    },
+    'internal',
+    {
+      assessCredits: async () => ({
+        blockDelegation: true,
+        probe: { state: 'exhausted', reason: 'machine minutes exhausted' },
+      }),
+      reportCreditStall: async () => ({ factory: { ok: true } }),
+    }
+  );
+  assert.match(summary, /would-skip-credits/);
 });
 
 test('forced failure exits nonzero without credentials and repeated incidents reuse the same issue', async () => {

@@ -219,11 +219,18 @@ test('public thread fields map onto the snapshot without inventing failure text'
     '2026-12-18T09:00:00.000Z',
     { open: 2, next: 'JOV-2 Next', movedAt: '2026-12-18T09:30:00.000Z' }
   );
-  assert.equal(
-    failed.failure,
+  assert.equal(failed.failure, null);
+  const creditPause = toCaptain(
+    { name: 'L', thread: 'T', charter: null },
+    thread({
+      status: 'waiting',
+      needsYou: true,
+      ask: { kind: 'credits', text: 'Add credits or pick a plan to resume' },
+    }),
     null,
-    'the public API has no failure text, so failures alert instead of retrying'
+    none
   );
+  assert.equal(creditPause.failure?.code, 'Billing.OutOfCredits');
   assert.equal(failed.openAsks, 1);
   assert.equal(failed.queued, true);
   assert.equal(failed.lastMovementAt, '2026-12-18T09:30:00.000Z');

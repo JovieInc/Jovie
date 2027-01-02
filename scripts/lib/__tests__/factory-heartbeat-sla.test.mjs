@@ -3,7 +3,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  buildCapyCreditStallFailure,
   buildFactoryFailure,
+  CAPY_CREDIT_STALL_FINGERPRINT,
   emitFactoryFailure,
   healAndEmit,
   validateFactoryFailure,
@@ -94,6 +96,16 @@ describe('factory failure event', () => {
     expect(validateFactoryFailure(event)).toEqual([]);
     expect(event.schema).toBe('jovie.factory-failure/v1');
     expect(event.acked).toBe(false);
+  });
+
+  it('accepts the Capy credit stall fingerprint for factory HUD', () => {
+    const event = buildCapyCreditStallFailure({
+      link: 'https://example.test/run',
+      detail: 'org cloud credits exhausted',
+    });
+    expect(validateFactoryFailure(event)).toEqual([]);
+    expect(event.fingerprint).toBe(CAPY_CREDIT_STALL_FINGERPRINT);
+    expect(event.needsTim).toBe(true);
   });
 
   it('dry-runs emit when Linear intake has no key', async () => {

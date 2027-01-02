@@ -351,8 +351,11 @@
       "source": "429 capy/RateLimited responses; no budget headers documented",
       "live": null,
       "ledger": { "provider": "capy", "resource": "requests" },
-      "consumers": ["scripts/ovie-factory/captain-watchdog-run.mts"],
-      "notes": "Gap: limit unpublished. The captain watchdog job makes about 30 requests an hour (10 thread reads, 10 message-page reads, up to 10 sends)."
+      "consumers": [
+        "scripts/ovie-factory/captain-watchdog-run.mts",
+        "scripts/ovie-factory/capy-credit-gate.mts"
+      ],
+      "notes": "Gap: limit unpublished. The captain watchdog job makes about 30 requests an hour (10 thread reads, 10 message-page reads, up to 10 sends). Ovie dispatch adds one balance probe per tick."
     },
     {
       "id": "model-providers",

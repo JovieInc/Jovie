@@ -83,7 +83,7 @@ const BREAKER_WINDOW_MS = 30 * 60_000;
 const MINUTE = 60_000;
 
 const GATEWAY =
-  /\b402\b|payment required|ai gateway|insufficient (?:credits|balance|funds)|out of credits/i;
+  /\b402\b|payment required|ai gateway|insufficient (?:credits|balance|funds)|out of credits|billing\.outofcredits|add credits|pick a plan to resume/i;
 const TRANSIENT =
   /doesn'?t serve this model|model (?:is )?not supported|not supported when using codex|model[^.]{0,40}\b(?:not available|unavailable)|model_not_found|overloaded|rate[ -]?limit|too many requests|temporarily unavailable|service unavailable|\b(?:429|503)\b/i;
 
@@ -262,6 +262,19 @@ export function decide(
     }
 
     if (c.status === 'waiting' || c.openAsks > 0) {
+      const creditKind = classify(c.failure);
+      if (creditKind === 'gateway_402') {
+        const entry = episode('credit_pause');
+        const error = (
+          c.failure?.message ?? 'Add credits or pick a plan'
+        ).slice(0, 160);
+        escalate(
+          entry,
+          creditKind,
+          `Capy org cloud credits paused — no retry: ${error}`
+        );
+        continue;
+      }
       healthy('waiting_on_tim', `waiting on Tim (${c.openAsks} open ask(s))`);
       continue;
     }

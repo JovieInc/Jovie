@@ -26,6 +26,21 @@ jobs:
             .github/actions/prime-node-toolcache
             packages/api-client
             scripts/ovie-factory
+            scripts/lib/factory-failure-emit.mjs
+            scripts/lib/linear-cooldown-transport.mjs
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-request.mjs
+            scripts/lib/linear-retry.mjs
+            scripts/lib/linear-usage.mjs
+            scripts/lib/queue-critical-repairs.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-recurrence.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/workflow-outcome-proof.mjs
+            scripts/remediation-signal-intake.mjs
       - uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
