@@ -27,12 +27,13 @@ import { MusicServiceDial } from '@/features/release/MusicServiceDial';
 import { ReleaseAlerts } from '@/features/release/ReleaseAlerts';
 import { ReleaseCreditsDrawer } from '@/features/release/ReleaseCreditsDrawer';
 import { rememberListen } from '@/features/release/release-listen-memory';
-import { buildSmartLinkReportHref } from '@/features/release/SmartLinkPagePrimitives';
+import { SmartLinkPoweredByFooter } from '@/features/release/SmartLinkPagePrimitives';
 import {
   SMART_LINK_HERO_TITLE_CLASS,
   SMART_LINK_MENU_ICON_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
+import { buildSmartLinkReportHref } from '@/features/release/smart-link-report';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
 import { Mark } from '@/lib/brand/primitives';
 import type { ProviderKey } from '@/lib/discography/types';
@@ -218,9 +219,7 @@ export function ReleaseLandingPage({
     parentRelease,
     smartLinkSlug: tracking?.smartLinkSlug,
   });
-  const reportHref = buildSmartLinkReportHref(
-    tracking?.smartLinkSlug ? reportAt : null
-  );
+  const reportTarget = tracking?.smartLinkSlug ? reportAt : null;
   const handleProviderClick = useCallback(
     (providerKey: ProviderKey) => {
       rememberListen();
@@ -366,29 +365,20 @@ export function ReleaseLandingPage({
           ) : null}
         </div>
       </div>
-      <footer className='release-footer'>
-        <PlainButton
-          aria-label='Menu'
-          aria-haspopup='dialog'
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(true)}
-          className='inline-flex h-11 items-center gap-2 focus-ring-themed'
-        >
-          <Mark size={16} /> Powered by Jovie
-        </PlainButton>
-        <Link
-          className='ml-auto inline-flex h-11 items-center focus-ring-themed'
-          href={APP_ROUTES.LEGAL_PRIVACY}
-        >
-          Privacy
-        </Link>
-        <Link
-          className='ml-5 inline-flex h-11 items-center focus-ring-themed md:hidden'
-          href={reportHref}
-        >
-          Report
-        </Link>
-      </footer>
+      <SmartLinkPoweredByFooter
+        reportTarget={reportTarget}
+        menuTrigger={
+          <PlainButton
+            aria-label='Menu'
+            aria-haspopup='dialog'
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(true)}
+            className='inline-flex h-11 items-center gap-2 focus-ring-themed'
+          >
+            <Mark size={16} /> Powered by Jovie
+          </PlainButton>
+        }
+      />
 
       {/* Menu drawer */}
       <ProfileDrawerShell
@@ -464,7 +454,10 @@ export function ReleaseLandingPage({
           >
             Get Your Own Page
           </Link>
-          <Link className={PROFILE_DRAWER_MENU_ITEM_CLASS} href={reportHref}>
+          <Link
+            className={PROFILE_DRAWER_MENU_ITEM_CLASS}
+            href={buildSmartLinkReportHref(reportTarget)}
+          >
             Report
           </Link>
         </div>

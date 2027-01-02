@@ -8,6 +8,9 @@ import { Icon } from '@/components/atoms/Icon';
 import { APP_ROUTES } from '@/constants/routes';
 import { viaJovieHref } from '@/lib/growth/loop-links';
 import { cn } from '@/lib/utils';
+import { buildSmartLinkReportHref } from './smart-link-report';
+
+export { buildSmartLinkReportHref } from './smart-link-report';
 
 interface SmartLinkAmbientGlowProps {
   readonly className?: string;
@@ -111,22 +114,35 @@ const FOOTER_BRAND_CLASSES = `${FOOTER_HIT_CLASSES} smart-link-powered-by inline
 // Secondary: utility links (12px caption, regular weight).
 const FOOTER_UTILITY_CLASSES = `${FOOTER_HIT_CLASSES} inline-flex items-center text-xs font-normal text-muted-foreground transition-colors duration-subtle hover:text-(--color-smart-link-footer-text-hover) dark:text-muted-foreground dark:hover:text-foreground/90`;
 
-/**
- * Abuse-report entry point for a smart link. The target must identify the
- * exact page being reported: a bare slug is ambiguous across artists, so
- * callers pass the public path (`/{handle}/{slug}`).
- */
-export function buildSmartLinkReportHref(reportTarget?: string | null): string {
-  const base = `${APP_ROUTES.REPORT}?type=smart_link`;
-  const target = reportTarget?.trim();
-  return target ? `${base}&target=${encodeURIComponent(target)}` : base;
-}
-
 export function SmartLinkPoweredByFooter({
   reportTarget,
   className,
-}: Readonly<{ reportTarget?: string | null; className?: string }>) {
+  menuTrigger,
+}: Readonly<{
+  reportTarget?: string | null;
+  className?: string;
+  menuTrigger?: React.ReactNode;
+}>) {
   const reportHref = buildSmartLinkReportHref(reportTarget);
+  if (menuTrigger) {
+    return (
+      <footer className={cn('public-footer release-footer', className)}>
+        {menuTrigger}
+        <Link
+          className='ml-auto inline-flex h-11 items-center focus-ring-themed'
+          href={APP_ROUTES.LEGAL_PRIVACY}
+        >
+          Privacy
+        </Link>
+        <Link
+          className='ml-5 inline-flex h-11 items-center focus-ring-themed md:hidden'
+          href={reportHref}
+        >
+          Report
+        </Link>
+      </footer>
+    );
+  }
   return (
     // Spacing groups on the 4/8 grid: 40px of air above the footer, brand line
     // first, 8px, then quiet utility links 24px apart. No separators.
