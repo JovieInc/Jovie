@@ -17,7 +17,8 @@ export const OTP_NOT_SENT = 'OTP_NOT_SENT';
 
 /**
  * The email provider did not answer in time, so the code may still arrive.
- * The form opens the code step with this copy, so an arriving code is usable.
+ * The form opens the code step with this copy, so an arriving code is usable,
+ * and starts no resend wait, so a code that never comes costs one tap.
  */
 export const OTP_SEND_UNCONFIRMED = 'OTP_SEND_UNCONFIRMED';
 

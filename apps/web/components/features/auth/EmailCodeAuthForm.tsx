@@ -168,7 +168,6 @@ export function EmailCodeAuthForm({
       } catch (error) {
         setErrorMessage(getSendErrorMessage(error));
         if (isSendUnconfirmed(error)) {
-          // No cooldown: if the code never comes, a new one is one tap away.
           setCode('');
           savePage?.sent(trimmedEmail);
           setStep('code');
