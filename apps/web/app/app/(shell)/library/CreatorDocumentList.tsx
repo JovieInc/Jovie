@@ -132,7 +132,7 @@ export function CreatorDocumentList({
                       getItems(document, 'overflow')
                     )}
                   >
-                    <Button variant='ghost' size='icon-lg'>
+                    <Button variant='ghost' size='icon-xl'>
                       <MoreHorizontal aria-hidden className='size-4' />
                       <span className='sr-only'>More actions</span>
                     </Button>
