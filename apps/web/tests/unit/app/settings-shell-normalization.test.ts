@@ -213,7 +213,7 @@ describe('settings shell normalization', () => {
     expect(layoutSource).not.toContain('data-settings-layout-column');
     expect(
       readFileSync(resolve(SETTINGS_LAYOUT, '../layout.module.css'), 'utf8')
-    ).toContain(".surface [data-settings-layout-column='true']");
+    ).toContain('.surface [data-settings-layout-column="true"]');
     const section = resolve(
       SETTINGS_LAYOUT,
       '../../../../../components/features/dashboard/organisms/SettingsSection.tsx'
