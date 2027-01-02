@@ -1,5 +1,6 @@
 import 'server-only';
-import { and, desc, sql as drizzleSql, eq, gte } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
+import { and, desc, sql as drizzleSql, eq, gte, inArray } from 'drizzle-orm';
 import { BASE_URL } from '@/constants/domains';
 import {
   buildReleaseEmailCanaryRefusal,
@@ -7,6 +8,9 @@ import {
   buildReleaseEmailCanaryRunId,
   evaluateReleaseEmailCanary,
   isReleaseEmailCanaryArtistEmail,
+  isReleaseEmailCanaryProven,
+  RELEASE_EMAIL_CANARY_BUILD_KEY,
+  RELEASE_EMAIL_CANARY_MARKER_KEY,
   RELEASE_EMAIL_CANARY_METADATA_KEY,
   RELEASE_EMAIL_CANARY_PENDING_REDIS_KEY,
   RELEASE_EMAIL_CANARY_REDIS_KEY,
@@ -26,12 +30,14 @@ import { notificationDeliveryLog } from '@/lib/db/schema/suppression';
 import { upsertProviderLink, upsertRelease } from '@/lib/discography/queries';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
+import { hashEmail } from '@/lib/notifications/suppression';
+import { resolveCommitSha } from '@/lib/observability/build-info';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
 
 const RECEIPT_TTL_SECONDS = 26 * 60 * 60;
 function deployedSha(): string | null {
-  return env.VERCEL_GIT_COMMIT_SHA ?? null;
+  return resolveCommitSha() ?? null;
 }
 async function readPendingRun(): Promise<ReleaseEmailCanaryPendingRun | null> {
   const redis = getRedis();
@@ -84,26 +90,72 @@ async function observePendingRun(
     )
     .orderBy(desc(fanReleaseNotifications.createdAt))
     .limit(1);
-  let providerMessageId: string | null = null;
-  if (notification) {
-    const [delivery] = await db
-      .select({ providerMessageId: notificationDeliveryLog.providerMessageId })
-      .from(notificationDeliveryLog)
-      .where(
-        and(
-          eq(notificationDeliveryLog.status, 'sent'),
-          drizzleSql`${notificationDeliveryLog.metadata}->>'notificationId' = ${notification.id}`
+  const log = await db
+    .select({
+      status: notificationDeliveryLog.status,
+      providerMessageId: notificationDeliveryLog.providerMessageId,
+      createdAt: notificationDeliveryLog.createdAt,
+      notificationId: drizzleSql<
+        string | null
+      >`${notificationDeliveryLog.metadata}->>'notificationId'`,
+      // Set on opens and clicks, which are logged as delivered but prove less.
+      eventType: drizzleSql<
+        string | null
+      >`${notificationDeliveryLog.metadata}->>'eventType'`,
+      marker: drizzleSql<
+        string | null
+      >`${notificationDeliveryLog.metadata}->>${RELEASE_EMAIL_CANARY_MARKER_KEY}`,
+      buildSha: drizzleSql<
+        string | null
+      >`${notificationDeliveryLog.metadata}->>${RELEASE_EMAIL_CANARY_BUILD_KEY}`,
+    })
+    .from(notificationDeliveryLog)
+    .where(
+      and(
+        eq(
+          notificationDeliveryLog.recipientHash,
+          hashEmail(scope.recipientEmail)
+        ),
+        inArray(notificationDeliveryLog.status, [
+          'sent',
+          'delivered',
+          'bounced',
+          'complained',
+        ]),
+        gte(
+          notificationDeliveryLog.createdAt,
+          new Date(pending.releaseCreatedAt)
         )
       )
-      .limit(1);
-    providerMessageId = delivery?.providerMessageId ?? null;
-  }
+    );
+  const sends = log
+    .filter(
+      row =>
+        row.status === 'sent' &&
+        (row.marker === pending.marker ||
+          (!!notification && row.notificationId === notification.id))
+    )
+    .map(row => ({
+      providerMessageId: row.providerMessageId,
+      marker: row.marker,
+      buildSha: row.buildSha,
+      acceptedAt: row.createdAt,
+    }));
+  const providerReports = env.RESEND_WEBHOOK_SECRET
+    ? log.flatMap(({ status, eventType, providerMessageId, createdAt }) =>
+        status === 'bounced' ||
+        status === 'complained' ||
+        (status === 'delivered' && !eventType)
+          ? [{ status, providerMessageId, reportedAt: createdAt }]
+          : []
+      )
+    : null;
   const inboxMessages = env.RESEND_INBOUND_WEBHOOK_SECRET
     ? (
         await db
           .select({
             receivedAt: inboundEmails.createdAt,
-            subject: inboundEmails.subject,
+            headers: inboundEmails.rawHeaders,
             bodyHtml: inboundEmails.bodyHtml,
           })
           .from(inboundEmails)
@@ -118,7 +170,8 @@ async function observePendingRun(
     : null;
   return {
     notification: notification ?? null,
-    providerMessageId,
+    sends,
+    providerReports,
     inboxMessages,
   };
 }
@@ -129,6 +182,7 @@ async function triggerCanaryRelease(
 ): Promise<ReleaseEmailCanaryPendingRun> {
   const runId = buildReleaseEmailCanaryRunId(now);
   const title = buildReleaseEmailCanaryReleaseTitle(runId);
+  const marker = randomBytes(16).toString('hex');
   const release = await upsertRelease({
     creatorProfileId: scope.creatorProfileId,
     title,
@@ -137,7 +191,10 @@ async function triggerCanaryRelease(
     releaseDate: now,
     totalTracks: 1,
     sourceType: 'ingested',
-    metadata: { [RELEASE_EMAIL_CANARY_METADATA_KEY]: runId },
+    metadata: {
+      [RELEASE_EMAIL_CANARY_METADATA_KEY]: runId,
+      [RELEASE_EMAIL_CANARY_MARKER_KEY]: marker,
+    },
   });
   await upsertProviderLink({
     releaseId: release.id,
@@ -148,8 +205,9 @@ async function triggerCanaryRelease(
     metadata: { [RELEASE_EMAIL_CANARY_METADATA_KEY]: runId },
   });
   return releaseEmailCanaryPendingRunSchema.parse({
-    schemaVersion: 1,
+    schemaVersion: 2,
     runId,
+    marker,
     releaseId: release.id,
     releaseTitle: title,
     releaseCreatedAt: (release.createdAt ?? now).toISOString(),
@@ -177,8 +235,8 @@ async function persist(
     );
   }
 }
-export async function runReleaseEmailCanary(
-  now: Date = new Date()
+async function evaluateAndTrigger(
+  now: Date
 ): Promise<ReleaseEmailCanaryReceipt> {
   const scope = readReleaseEmailCanaryScope(env);
   if (!scope) {
@@ -208,7 +266,12 @@ export async function runReleaseEmailCanary(
   const pending = await readPendingRun();
   const observed = pending
     ? await observePendingRun(scope, pending)
-    : { notification: null, providerMessageId: null, inboxMessages: null };
+    : {
+        notification: null,
+        sends: [],
+        providerReports: null,
+        inboxMessages: null,
+      };
   const next = await triggerCanaryRelease(scope, profile.username, now);
   const receipt = evaluateReleaseEmailCanary({
     runAt: now,
@@ -228,6 +291,27 @@ export async function runReleaseEmailCanary(
     });
   }
   return receipt;
+}
+export async function runReleaseEmailCanary(
+  now: Date = new Date()
+): Promise<ReleaseEmailCanaryReceipt & { readonly proven: boolean }> {
+  try {
+    const receipt = await evaluateAndTrigger(now);
+    return {
+      ...receipt,
+      proven: isReleaseEmailCanaryProven(receipt, now, deployedSha()),
+    };
+  } catch (error) {
+    // Replace any earlier pass, so a crashed run cannot leave it standing.
+    await persist(
+      buildReleaseEmailCanaryRefusal(now, deployedSha(), 'run_failed'),
+      null
+    ).catch(() => undefined);
+    // Query errors carry their parameters, which include the inbox address.
+    throw new Error(
+      `Release-email canary run failed (${error instanceof Error ? error.name : 'unknown'})`
+    );
+  }
 }
 export async function getReleaseEmailCanaryStatus(): Promise<ReleaseEmailCanaryReceipt | null> {
   const redis = getRedis();

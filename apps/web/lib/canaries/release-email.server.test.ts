@@ -28,6 +28,9 @@ function chain(result: unknown[]) {
 }
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/env-server', () => ({ env: h.env }));
+vi.mock('@/lib/observability/build-info', () => ({
+  resolveCommitSha: () => h.env.VERCEL_GIT_COMMIT_SHA,
+}));
 vi.mock('@/lib/redis', () => ({ getRedis: () => h.redis }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: h.captureError }));
 vi.mock('@/lib/utils/logger', () => ({
@@ -54,10 +57,59 @@ const NOW = new Date('2026-10-29T18:00:00.000Z');
 const CREATED = new Date('2026-10-29T17:00:00.000Z');
 const PREV_RELEASE = '6f1c2c3e-1d2b-4c5d-8e9f-0a1b2c3d4e5f';
 const SMART_LINK = 'https://jov.ie/release-canary/rel-20261029170000';
+const BUILD = 'a'.repeat(40);
+const MARKER = '0123456789abcdef0123456789abcdef';
+const SENT_ROW = {
+  status: 'sent',
+  providerMessageId: 're_1',
+  createdAt: new Date(CREATED.getTime() + 91_000),
+  notificationId: 'n1',
+  eventType: null,
+  marker: MARKER,
+  buildSha: BUILD,
+};
+const DELIVERED_ROW = {
+  status: 'delivered',
+  providerMessageId: 're_1',
+  createdAt: new Date(CREATED.getTime() + 110_000),
+  notificationId: null,
+  eventType: null,
+  marker: null,
+  buildSha: null,
+};
+/** Everything a fully delivered previous run leaves behind. */
+function primeDeliveredRun(log: unknown[]) {
+  h.env.RELEASE_EMAIL_CANARY_PROFILE_ID = PROFILE_ID;
+  h.env.RELEASE_EMAIL_CANARY_INBOX = INBOX;
+  h.env.RESEND_INBOUND_WEBHOOK_SECRET = 'set';
+  h.env.RESEND_WEBHOOK_SECRET = 'set';
+  h.env.VERCEL_GIT_COMMIT_SHA = BUILD;
+  h.store.set(RELEASE_EMAIL_CANARY_PENDING_REDIS_KEY, pendingRecord(BUILD));
+  h.selectResults.push(
+    [{ username: 'release-canary', isClaimed: true, ownerEmail: ARTIST }],
+    [
+      {
+        id: 'n1',
+        status: 'sent',
+        createdAt: new Date(CREATED.getTime() + 60_000),
+        sentAt: new Date(CREATED.getTime() + 90_000),
+      },
+    ],
+    log,
+    [
+      {
+        receivedAt: new Date(CREATED.getTime() + 120_000),
+        headers: { 'X-Jovie-Canary-Marker': MARKER },
+        bodyHtml: `<a href="${SMART_LINK}">x</a> unsubscribe`,
+      },
+    ]
+  );
+}
 function pendingRecord(deployedSha: string | null) {
   return JSON.stringify({
-    schemaVersion: 1,
+    schemaVersion: 2,
     runId: 'rel-20261029170000',
+    marker: MARKER,
     releaseId: PREV_RELEASE,
     releaseTitle: 'Release canary rel-20261029170000',
     releaseCreatedAt: CREATED.toISOString(),
@@ -101,37 +153,14 @@ describe('runReleaseEmailCanary', () => {
     expect(h.captureError).toHaveBeenCalled();
   });
   it('evaluates the previous run as passed and triggers the next canary release', async () => {
-    h.env.RELEASE_EMAIL_CANARY_PROFILE_ID = PROFILE_ID;
-    h.env.RELEASE_EMAIL_CANARY_INBOX = INBOX;
-    h.env.RESEND_INBOUND_WEBHOOK_SECRET = 'set';
-    h.env.VERCEL_GIT_COMMIT_SHA = 'deadbeef';
-    h.store.set(
-      RELEASE_EMAIL_CANARY_PENDING_REDIS_KEY,
-      pendingRecord('deadbeef')
-    );
-    h.selectResults.push(
-      [{ username: 'release-canary', isClaimed: true, ownerEmail: ARTIST }],
-      [
-        {
-          id: 'n1',
-          status: 'sent',
-          createdAt: new Date(CREATED.getTime() + 60_000),
-          sentAt: new Date(CREATED.getTime() + 90_000),
-        },
-      ],
-      [{ providerMessageId: 're_1' }],
-      [
-        {
-          receivedAt: new Date(CREATED.getTime() + 120_000),
-          subject: 'New: Release canary rel-20261029170000',
-          bodyHtml: `<a href="${SMART_LINK}">x</a> unsubscribe`,
-        },
-      ]
-    );
+    primeDeliveredRun([SENT_ROW, DELIVERED_ROW]);
     const receipt = await runReleaseEmailCanary(NOW);
     expect(receipt).toMatchObject({
       status: 'passed',
-      deployedSha: 'deadbeef',
+      proven: true,
+      deployedSha: BUILD,
+      sentBuildSha: BUILD,
+      marker: MARKER,
       notificationId: 'n1',
       providerMessageId: 're_1',
       nextRunId: 'rel-20261029180000',
@@ -144,6 +173,14 @@ describe('runReleaseEmailCanary', () => {
         releaseDate: NOW,
       })
     );
+    const next = JSON.parse(
+      h.store.get(RELEASE_EMAIL_CANARY_PENDING_REDIS_KEY) ?? '{}'
+    );
+    expect(next.marker).toMatch(/^[0-9a-f]{32}$/);
+    expect(next.marker).not.toBe(MARKER);
+    expect(h.upsertRelease.mock.calls[0]?.[0].metadata).toMatchObject({
+      releaseEmailCanaryMarker: next.marker,
+    });
     expect(h.upsertProviderLink).toHaveBeenCalledOnce();
     expect(
       JSON.parse(h.store.get(RELEASE_EMAIL_CANARY_REDIS_KEY) ?? '{}')
@@ -155,14 +192,51 @@ describe('runReleaseEmailCanary', () => {
   it('reports inbox_unavailable until the inbound webhook secret is configured', async () => {
     h.env.RELEASE_EMAIL_CANARY_PROFILE_ID = PROFILE_ID;
     h.env.RELEASE_EMAIL_CANARY_INBOX = INBOX;
+    h.env.VERCEL_GIT_COMMIT_SHA = BUILD;
     h.store.set(RELEASE_EMAIL_CANARY_PENDING_REDIS_KEY, pendingRecord(null));
     h.selectResults.push(
       [{ username: 'release-canary', isClaimed: true, ownerEmail: ARTIST }],
       [{ id: 'n1', status: 'sent', createdAt: CREATED, sentAt: NOW }],
-      [{ providerMessageId: 're_1' }]
+      [SENT_ROW]
     );
     const receipt = await runReleaseEmailCanary(NOW);
     expect(receipt.failureReason).toBe('inbox_unavailable');
     expect(receipt.providerMessageId).toBe('re_1');
+  });
+  it('does not take an open or click as the delivered report', async () => {
+    primeDeliveredRun([
+      SENT_ROW,
+      { ...DELIVERED_ROW, eventType: 'email.opened' },
+    ]);
+    expect(await runReleaseEmailCanary(NOW)).toMatchObject({
+      status: 'failed',
+      proven: false,
+      failureReason: 'delivery_not_reported',
+    });
+  });
+  it('is not proven while the provider webhook is not configured', async () => {
+    primeDeliveredRun([SENT_ROW, DELIVERED_ROW]);
+    delete h.env.RESEND_WEBHOOK_SECRET;
+    expect(await runReleaseEmailCanary(NOW)).toMatchObject({
+      proven: false,
+      failureReason: 'delivery_reports_unavailable',
+    });
+  });
+  it('replaces an earlier pass when a run crashes, without leaking the address', async () => {
+    primeDeliveredRun([SENT_ROW, DELIVERED_ROW]);
+    expect((await runReleaseEmailCanary(NOW)).proven).toBe(true);
+    h.selectResults.push([
+      { username: 'release-canary', isClaimed: true, ownerEmail: ARTIST },
+    ]);
+    h.upsertRelease.mockRejectedValueOnce(new Error(`params: ${INBOX}`));
+    const crash = await runReleaseEmailCanary(
+      new Date(NOW.getTime() + 3_600_000)
+    ).catch((error: Error) => error);
+    expect(crash).toBeInstanceOf(Error);
+    expect(String(crash)).not.toContain('@');
+    expect(await getReleaseEmailCanaryStatus()).toMatchObject({
+      status: 'failed',
+      failureReason: 'run_failed',
+    });
   });
 });
