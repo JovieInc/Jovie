@@ -1,4 +1,4 @@
-import { PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { StateNotice } from '@/components/molecules/StateNotice';
 import { APP_ROUTES } from '@/constants/routes';
@@ -117,9 +117,9 @@ function ClaimAction({
       <form action={claimAction} className='flex shrink-0'>
         <input type='hidden' name='code' value={code} />
         <input type='hidden' name='spotifyId' value={spotifyId} />
-        <PlainButton type='submit' className={CLAIM_CLASS}>
+        <Button type='submit' variant='link'>
           Claim
-        </PlainButton>
+        </Button>
       </form>
     );
   }
