@@ -65,6 +65,14 @@ export function publicFooterClearance() {
       contextOptions: { screen: { width: 820, height: 1180 } },
     });
 
+    for (const route of ['/', '/pricing']) {
+      test(`keeps the final footer row clear on ${route}`, async ({ page }) => {
+        await page.goto(route);
+        await scrollToFooter(page, 0);
+        await expectLegalLinksClear(page, 128);
+      });
+    }
+
     for (const [remainingScroll, visibleGap] of [
       [92, 36],
       [99, 29],
@@ -78,12 +86,8 @@ export function publicFooterClearance() {
     }
   });
 
-  async function checkRestoredFooter(
-    page: Page,
-    remainingScroll: number,
-    expectedGap: number
-  ) {
-    await page.goto('/about');
+  async function scrollToFooter(page: Page, remainingScroll: number) {
+    await expect(page.getByTestId('marketing-footer')).toBeVisible();
     await page.evaluate(async remaining => {
       await document.fonts.ready;
       const root = document.documentElement;
@@ -92,6 +96,15 @@ export function publicFooterClearance() {
         behavior: 'instant',
       });
     }, remainingScroll);
+  }
+
+  async function checkRestoredFooter(
+    page: Page,
+    remainingScroll: number,
+    expectedGap: number
+  ) {
+    await page.goto('/about');
+    await scrollToFooter(page, remainingScroll);
     await expectLegalLinksClear(page, expectedGap);
     await page.reload();
     await expectLegalLinksClear(page, expectedGap);
