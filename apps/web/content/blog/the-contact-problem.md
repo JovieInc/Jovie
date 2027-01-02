@@ -10,8 +10,6 @@ authorTitle: Founder at Jovie
 authorProfile: /tim
 category: Artist Management
 tags: contact info, manager changes, booking agents, music industry
-image: /images/blog/contact-problem.svg
-imageAlt: Abstract artwork for The Contact Problem.
 ---
 
 # The Contact Problem
@@ -34,7 +32,7 @@ Artists change managers constantly, especially in the early and middle stages of
 
 It's even worse with booking agents. In the live music world, agents move between agencies constantly. Your agent at CAA gets poached by WME. Your regional booker at a boutique agency goes independent. Booking inquiries are time-sensitive because a venue may need a confirmation for a date three months out. A missed email can cost a show, its revenue, and the chance to play for fans in that city.
 
-The industry's current solution is to list every contact individually. Go to any artist's website and you'll see it: "North America Bookings: brian@caa.com. European Bookings: sophie@agency.com. Management: james@redlight.com. Press: pr@shorecommunications.com. Brand Partnerships: deals@brand-agency.com."
+The industry's current solution is to list every contact individually. Go to any artist's website and you'll see it: "North America Bookings: brian@… European Bookings: sophie@… Management: james@… Press: pr@… Brand Partnerships: deals@…"
 
 Five emails. Five people. Five points of failure.
 
@@ -54,24 +52,24 @@ What if you had one email that was yours forever?
 
 Not your manager's email. Not your agent's email. Not a Gmail you check sometimes. One permanent, professional email address that belongs to your career through every team change.
 
-When someone emails that address, the message gets routed to whoever handles that type of inquiry right now. Booking requests go to your booking agent. Press goes to your publicist. Brand deals go to your manager. And when any of those people change, you update one setting. Every website, every database, every scraped contact in the world still works.
+For now, I'd rather give someone a link to a contact list I can update than ask them to save an address that might change.
 
 That's what we're building at Jovie.
 
-Your Jovie email is your permanent music contact. It survives every team change. Every agency switch. Every manager you outgrow. You put it everywhere once, and it works forever.
+You can list your team on your Jovie profile. When your booking agent changes, you can update the contact there.
 
 But here's the part that gets me most excited: transparency.
 
-When someone emails your Jovie address and it gets routed to your booking agent, the full conversation thread shows up in your Jovie dashboard. You see every email. Every negotiation. Every deal your team is working on your behalf.
+A venue can pick your booking contact on your profile. If it follows the email link, it opens a draft to the address you listed. That doesn't give you a copy of the conversation.
 
 I can't overstate how important this is. Most artists have no visibility into what their team is doing day to day. You trust your manager to handle things. You trust your agent to chase the right opportunities. But trust without transparency is just hope.
 
-With Jovie in the loop on every thread, you see everything. If your booking agent is lowballing your fee because they want to close quick and collect commission, you see it. If your manager is being unresponsive to a great opportunity, you see it. If someone takes Jovie off the email thread, you see that too.
+A contact list can tell a venue who to email. It can't tell me whether my agent wrote back.
 
 Transparency lets artists run their careers like businesses. Every CEO can see what their team is doing. Artists should too.
 
 The contact problem sounds small until you've lived it. Then you see the constant structural cost that the industry has accepted for far too long.
 
-One email. Routes to the right people. Shows you everything. Survives every change.
+One place to list your contacts. One place to update them when the team changes.
 
 That's the fix.
