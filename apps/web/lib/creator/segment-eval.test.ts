@@ -80,11 +80,12 @@ describe.each(SEGMENTS_UNDER_TEST)('segment %s', segment => {
       [],
       { aiCanUseTools: true, aiWeeklyMessageLimit: 10, segment }
     );
-    const section = parts.stable.slice(
-      parts.stable.indexOf('## Creator Segment'),
-      parts.stable.indexOf('## Tipping & Monetization')
-    );
-    expect(section.length).toBeGreaterThan(0);
+    const start = parts.stable.indexOf('## Creator Segment');
+    const end = parts.stable.indexOf("## What Jovie Can And Can't Do");
+    expect(start).toBeGreaterThanOrEqual(0);
+    // A renamed heading must fail here, not widen the section to the whole prompt.
+    expect(end).toBeGreaterThan(start);
+    const section = parts.stable.slice(start, end);
     expect(crossSegmentTerms(section, segment)).toEqual([]);
   });
 });
