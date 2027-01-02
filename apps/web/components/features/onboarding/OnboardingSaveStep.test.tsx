@@ -123,3 +123,27 @@ it('uses the same user turn across restored decisions, even if the assistant id 
     expect(firstVisit('first', step)).toBe(false);
   }
 });
+
+it('keeps saying a code is late after a reload, without claiming it was sent', () => {
+  sessionStorage.setItem(
+    'save-page:setup:noravale',
+    JSON.stringify({
+      step: 'code',
+      email: 'nora@example.com',
+      sent: Date.now(),
+      unconfirmed: true,
+    })
+  );
+  renderWithQueryClient(
+    <OnboardingSaveStep
+      flowId='setup'
+      accessKind='waitlist'
+      preview={savePreview('noravale', null, 'Nora Vale')}
+      editAddress={vi.fn()}
+    />
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    /taking longer than usual/i
+  );
+  expect(screen.queryByText(/We sent a code/)).toBeNull();
+});
