@@ -17,6 +17,15 @@ import {
   it,
   vi,
 } from 'vitest';
+import {
+  ALMA,
+  BRAM,
+  entry,
+  measured,
+  NOW,
+  proof,
+  RESULT_CASES,
+} from '@/tests/fixtures/jovie-work-record';
 import type {
   JovieWorkRecordFeed,
   JovieWorkRecordInput,
@@ -47,79 +56,10 @@ vi.mock('@/lib/auth/session', () => ({
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 
 import { GET } from '@/app/api/dashboard/jovie-work/recent/route';
-import { decideJovieWorkResult } from './jovie-work-record';
 import { appendJovieWorkRecord } from './jovie-work-record.server';
 
-const NOW = new Date('2026-06-30T12:00:00.000Z');
-const ALMA = {
-  userId: '00000000-0000-4000-8000-0000000000a1',
-  profileId: '00000000-0000-4000-8000-0000000000a2',
-};
-const BRAM = {
-  userId: '00000000-0000-4000-8000-0000000000b1',
-  profileId: '00000000-0000-4000-8000-0000000000b2',
-};
 const MIGRATIONS = path.join(process.cwd(), 'drizzle', 'migrations');
 const client = new PGlite();
-
-const day = (date: string) => `2026-${date}T09:00:00.000Z`;
-const measured = (value: number | string, date: string) => ({
-  value,
-  method: 'Ask the same question three times',
-  source: 'https://example.com/check',
-  measuredAt: day(date),
-  kind: 'observation' as const,
-});
-const wrong = (date: string) => ({
-  checkedAt: day(date),
-  source: 'https://example.com/check',
-  tries: [false, false, false] as [boolean, boolean, boolean],
-});
-const right = (date: string) => ({
-  checkedAt: day(date),
-  source: 'https://example.com/check',
-  tries: [true, true, true] as [boolean, boolean, boolean],
-  quotesFixedPage: true,
-});
-const proof = {
-  methodWrittenAt: day('05-01'),
-  beforeChecks: [wrong('05-02'), wrong('05-03')],
-  split: {
-    pickedAtRandomAt: day('05-04'),
-    firstHalfFixedAt: day('05-05'),
-    secondHalfFixedAt: day('05-19'),
-    half: 'first' as const,
-  },
-  afterChecks: [right('05-07'), right('05-21')],
-  nothingElseExplainsIt: {
-    kind: 'causal' as const,
-    source: 'https://example.com/review',
-    checkedAt: day('05-22'),
-  },
-};
-
-const entry = (
-  over: Partial<JovieWorkRecordInput> = {}
-): JovieWorkRecordInput => ({
-  creatorProfileId: ALMA.profileId,
-  workItemId: 'growth:song-page',
-  title: 'Fixed a song page',
-  stepStatus: 'done',
-  why: 'The page named the wrong writer.',
-  before: measured(0, '05-03'),
-  after: measured(3, '05-21'),
-  betterWhen: 'higher',
-  ...over,
-});
-
-const RESULT_CASES: Record<string, Partial<JovieWorkRecordInput>> = {
-  win: { winProof: proof },
-  changed: {},
-  no_change: { after: measured(0, '05-21') },
-  worse: { before: measured(3, '05-03'), after: measured(1, '05-21') },
-  waiting: { after: null, measureDueAt: day('07-14') },
-  cant_tell: { before: null },
-};
 
 async function read(
   who: typeof ALMA,
@@ -215,118 +155,6 @@ describe('results', () => {
       const feed = await read(ALMA, 'include=record&range=90d');
       expect(feed.items[0]?.record?.result).toBe(result);
       expect(feed.results[result as 'win']).toBe(1);
-    }
-  );
-
-  it.each([
-    ['no before', { before: null }, 'cant_tell'],
-    [
-      'one baseline day',
-      {
-        winProof: { ...proof, beforeChecks: [wrong('05-02'), wrong('05-02')] },
-      },
-      'changed',
-    ],
-    [
-      'a right try before',
-      {
-        winProof: {
-          ...proof,
-          beforeChecks: [
-            wrong('05-02'),
-            { ...wrong('05-03'), tries: [false, true, false] },
-          ],
-        },
-      },
-      'changed',
-    ],
-    [
-      'a method written late',
-      { winProof: { ...proof, methodWrittenAt: day('05-04') } },
-      'changed',
-    ],
-    [
-      'halves under two weeks apart',
-      {
-        winProof: {
-          ...proof,
-          split: { ...proof.split, secondHalfFixedAt: day('05-18') },
-        },
-      },
-      'changed',
-    ],
-    [
-      'no second check two weeks later',
-      { winProof: { ...proof, afterChecks: [right('05-07'), right('05-20')] } },
-      'changed',
-    ],
-    [
-      'a wrong try after',
-      {
-        winProof: {
-          ...proof,
-          afterChecks: [
-            right('05-07'),
-            { ...right('05-21'), tries: [true, true, false] },
-          ],
-        },
-      },
-      'changed',
-    ],
-    [
-      'an answer that quotes another page',
-      {
-        winProof: {
-          ...proof,
-          afterChecks: [
-            right('05-07'),
-            { ...right('05-21'), quotesFixedPage: false },
-          ],
-        },
-      },
-      'changed',
-    ],
-    [
-      'a cause review before the last check',
-      {
-        winProof: {
-          ...proof,
-          nothingElseExplainsIt: {
-            ...proof.nothingElseExplainsIt,
-            checkedAt: day('05-20'),
-          },
-        },
-      },
-      'changed',
-    ],
-    [
-      'no checks at all',
-      { winProof: { ...proof, beforeChecks: [], afterChecks: [] } },
-      'changed',
-    ],
-    ['a failed step', { stepStatus: 'failed', winProof: proof }, 'cant_tell'],
-    [
-      'proof that work ran, not what it did',
-      {
-        after: { ...measured(3, '05-21'), kind: 'execution' },
-        winProof: proof,
-      },
-      'cant_tell',
-    ],
-    [
-      'two different methods',
-      {
-        after: { ...measured(3, '05-21'), method: 'Another way' },
-        winProof: proof,
-      },
-      'cant_tell',
-    ],
-  ] as [string, Partial<JovieWorkRecordInput>, string][])(
-    'never calls %s a win',
-    (_name, over, expected) => {
-      expect(
-        decideJovieWorkResult({ ...entry({ winProof: proof }), ...over }, NOW)
-      ).toBe(expected);
     }
   );
 
