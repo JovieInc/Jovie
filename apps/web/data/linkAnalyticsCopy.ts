@@ -11,7 +11,7 @@ export const LINK_ANALYTICS_COPY = {
     description:
       'A smart link records each click, the provider that received it, and the time. The panel lists the all-time total, the last seven days, and the provider with the most clicks.',
   },
-  headline: 'See the app your listeners pick.',
+  headline: 'See the app your audience picks.',
   support: 'This week, and since the day it went up.',
   share: {
     title: 'A link for every post.',
@@ -20,7 +20,7 @@ export const LINK_ANALYTICS_COPY = {
   qr: {
     title: 'Even on paper.',
     support:
-      'Put a code on the merch table so listeners can open your smart link.',
+      'Put a code on the merch table so people can open your smart link.',
     path: APP_ROUTES.PRODUCT_LINK_ANALYTICS,
   },
   audience: {
