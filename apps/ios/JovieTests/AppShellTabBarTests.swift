@@ -74,6 +74,25 @@ struct AppShellTabBarTests {
     )
   }
 
+  @Test func libraryPanOnlyBeginsForInwardHorizontalEdgeTouches() {
+    func begins(_ startX: CGFloat, _ dx: CGFloat, _ dy: CGFloat = 0) -> Bool {
+      AppShellGesturePolicy.isInwardLibraryPan(
+        startX: startX, width: 402, delta: CGPoint(x: dx, y: dy)
+      )
+    }
+
+    #expect(begins(8, 18))
+    #expect(begins(394, -18))
+    #expect(!begins(8, -18))
+    #expect(!begins(394, 18))
+    #expect(!begins(8, 10, 20))
+    #expect(!begins(394, 0, 30))
+    #expect(!begins(44, 120))
+    #expect(!begins(358, -120))
+    #expect(!begins(120, 240))
+    #expect(!begins(280, -240))
+  }
+
   @Test func leftEdgeOpenRecognizesLeadingEdgeDrag() {
     #expect(
       AppShellGesturePolicy.isLeftEdgeOpen(startX: 12, translationX: 90, predictedX: 100)
