@@ -1,11 +1,23 @@
 #!/usr/bin/env python3
 """Clear stale lane labels that block merge-queue enrollment after a head greens.
 
-api-budget: github-app-core 120/hr - at most two REST label deletes per green relay wake that clears stale poison or lane-fix-red
+api-budget: github-app-core 120/hr - at most two REST label deletes per green relay wake that clears stale poison or lane-fix-red;
+dirty-rebase bounded update-branch attempts also use github-app-core (repair priority).
 """
+
+from __future__ import annotations
 
 import json
 import re
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+from factory_failure_emit import build_event, emit as emit_factory_failure
+from fix_red_source_edits import GENERATED_RESOLVERS
+import remediation
 
 ROLLUP_PAGES = 5
 ROLLUP_PAGE_SIZE = 100
@@ -166,3 +178,292 @@ def clear_queue_poison(number: int, pr: dict, now: float, sh) -> bool:
         if not _delete_label(number, label):
             cleared = False
     return _report(number, pr, pe.POISON_LABEL, "cleared" if cleared else "delete-failed")
+
+
+DIRTY_REBASE_ATTEMPT_MARKER = re.compile(
+    r"^🤖 dirty-rebase-attempt/v1 sha=([0-9a-f]{40}) outcome=(\S+)"
+)
+DIRTY_REBASE_MAX_ATTEMPTS_24H = 3
+DIRTY_REBASE_WINDOW_S = 24 * 3600
+DIRTY_REBASE_BOT_LOGINS = frozenset({"jovie-bot[bot]", "github-actions[bot]", "symphony-app[bot]"})
+DIRTY_REBASE_SKIP_LABELS = frozenset(
+    {
+        "hold",
+        "gated",
+        "incident",
+        "queue-deferred",
+        "queue-poison",
+        "lane-fix-red",
+        "lane-fix-exhausted",
+        "prod-blocking",
+    }
+)
+DIRTY_REBASE_GENERATED_PATHS = frozenset(GENERATED_RESOLVERS.keys())
+
+
+def lane_fix_red_dwell_s(number: int, pr: dict, sh, *, now: float) -> float | None:
+    import pr_events as pe
+
+    labels = {name.lower() for name in pe.label_names(pr)}
+    if pe.LANE_FIX_RED not in labels:
+        return None
+    head = pr.get("headRefOid")
+    if not head:
+        return None
+    _, labeled_at = pe.label_episode(number, pe.LANE_FIX_RED, sh, expected_head=head)
+    if not labeled_at:
+        return None
+    labeled = pe.iso_ts(labeled_at)
+    if labeled is None:
+        return None
+    return max(0.0, now - labeled)
+
+
+def _lane_fix_red_stall_detail(number: int, pr: dict, dwell_s: float, *, ttl_min: int) -> str:
+    head = pr.get("headRefOid", "")
+    return (
+        f"PR #{number} mergeStateStatus={pr.get('mergeStateStatus')} has carried lane-fix-red for "
+        f"{round(dwell_s / 60)} min (TTL {ttl_min} min); head {head[:12]}… still blocks green enroll."
+    )
+
+
+def emit_lane_fix_red_stall(number: int, pr: dict, *, dwell_s: float, ttl_min: int, emitter=None) -> dict:
+    head = pr.get("headRefOid") or "unknown"
+    fingerprint = f"factory-lane-fix-red-stall-{number}-{head[:12]}"
+    event = build_event(
+        source="pr-events:lane-fix-red-ttl",
+        fingerprint=fingerprint,
+        detail=_lane_fix_red_stall_detail(number, pr, dwell_s, ttl_min=ttl_min),
+        severity="P1",
+    )
+    return (emitter or emit_factory_failure)(event)
+
+
+def scan_lane_fix_red_stalls(prs: list[dict], now: float, sh, *, emitter=None, emitted: set[str] | None = None):
+    """Emit factory-failure once per (PR, head) when CLEAN + lane-fix-red exceeds GREEN_TTL_S."""
+    import pr_events as pe
+
+    ttl_s = pe.GREEN_TTL_S
+    seen = emitted if emitted is not None else set()
+    outcomes: list[tuple[int, str]] = []
+    for pr in prs:
+        number = pr.get("number")
+        if not isinstance(number, int):
+            continue
+        labels = {name.lower() for name in pe.label_names(pr)}
+        if pe.LANE_FIX_RED not in labels:
+            continue
+        if pr.get("isDraft") or pr.get("isCrossRepository") or str(pr.get("state", "OPEN")).upper() != "OPEN":
+            continue
+        if pr.get("mergeStateStatus") != "CLEAN":
+            continue
+        dwell = lane_fix_red_dwell_s(number, pr, sh, now=now)
+        if dwell is None or dwell <= ttl_s:
+            continue
+        head = pr.get("headRefOid") or ""
+        key = f"{number}:{head}"
+        if key in seen:
+            continue
+        if pe.clear_stale_lane_fix_red(number, pr, sh):
+            outcomes.append((number, "cleared-red-ttl"))
+            if not pr.get("isDraft") and pe.wake_green_enroll(number, sh):
+                outcomes.append((number, "enroll-wake"))
+            else:
+                outcomes.append((number, "enroll-wake-failed"))
+            seen.add(key)
+            continue
+        result = emit_lane_fix_red_stall(
+            number, pr, dwell_s=dwell, ttl_min=int(ttl_s // 60), emitter=emitter
+        )
+        seen.add(key)
+        action = "factory-stall" if result.get("ok") is not False else "factory-stall-failed"
+        outcomes.append((number, action))
+        print(
+            f"#{number} lane-fix-red-stall dwell={int(dwell)}s fingerprint="
+            f"factory-lane-fix-red-stall-{number}-{head[:12]} emit={result.get('action')}"
+        )
+    return outcomes
+
+
+def _dirty_rebase_run_gh(args: list[str]) -> SimpleNamespace:
+    scripts = str(Path(__file__).resolve().parents[1])
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from apiclient.gh import run_gh
+
+    done = run_gh(list(args), priority="repair")
+    return SimpleNamespace(
+        returncode=done["code"],
+        stdout=done.get("stdout") or "",
+        stderr=done.get("stderr") or "",
+    )
+
+
+def _dirty_rebase_since_iso(now: float) -> str:
+    return datetime.fromtimestamp(now - DIRTY_REBASE_WINDOW_S, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def dirty_rebase_list_attempts(number: int, *, now: float) -> list[dict]:
+    import pr_events as pe
+
+    read = _dirty_rebase_run_gh(
+        ["api", f"repos/{pe.REPO}/issues/{number}/comments?per_page=100&since={_dirty_rebase_since_iso(now)}"]
+    )
+    if read.returncode != 0:
+        return []
+    try:
+        rows = json.loads(read.stdout or "[]")
+    except (ValueError, TypeError):
+        return []
+    attempts = []
+    for row in rows if isinstance(rows, list) else []:
+        login = ((row.get("user") or {}).get("login") or "").lower()
+        if login not in {name.lower() for name in DIRTY_REBASE_BOT_LOGINS}:
+            continue
+        body = row.get("body") or ""
+        for line in body.splitlines():
+            matched = DIRTY_REBASE_ATTEMPT_MARKER.match(line.strip())
+            if matched:
+                attempts.append({"sha": matched.group(1), "outcome": matched.group(2)})
+    return attempts
+
+
+def dirty_rebase_record_attempt(number: int, sha: str, outcome: str) -> bool:
+    import pr_events as pe
+
+    stamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    body = f"🤖 dirty-rebase-attempt/v1 sha={sha} outcome={outcome} at={stamp}"
+    return _dirty_rebase_run_gh(
+        ["api", "-X", "POST", f"repos/{pe.REPO}/issues/{number}/comments", "-f", f"body={body}"]
+    ).returncode == 0
+
+
+def dirty_rebase_conflict_class(paths: list[str]) -> str:
+    names = {path for path in paths if isinstance(path, str) and path}
+    if not names:
+        return "semantic"
+    if names <= remediation.LOCKFILES:
+        return "lockfile-only"
+    if names <= DIRTY_REBASE_GENERATED_PATHS:
+        return "generated-only"
+    return "semantic"
+
+
+def dirty_rebase_pull_conflict_paths(number: int) -> list[str] | None:
+    import pr_events as pe
+
+    read = _dirty_rebase_run_gh(["api", f"repos/{pe.REPO}/pulls/{number}/files?per_page=100"])
+    if read.returncode != 0:
+        return None
+    try:
+        rows = json.loads(read.stdout or "[]")
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(rows, list):
+        return None
+    return [row.get("filename") for row in rows if isinstance(row, dict) and row.get("filename")]
+
+
+def dirty_rebase_try_update_branch(number: int, head: str) -> tuple[bool, str]:
+    import pr_events as pe
+
+    result = _dirty_rebase_run_gh(
+        [
+            "api",
+            "-X",
+            "PUT",
+            f"repos/{pe.REPO}/pulls/{number}/update-branch",
+            "-f",
+            f"expected_head_sha={head}",
+        ]
+    )
+    if result.returncode == 0:
+        return True, "synced"
+    return False, pe.sync_failure_reason(result)
+
+
+def emit_dirty_rebase_exhausted(number: int, pr: dict, *, attempts: int, emitter=None) -> dict:
+    head = pr.get("headRefOid") or "unknown"
+    detail = (
+        f"PR #{number} mergeStateStatus={pr.get('mergeStateStatus')} exhausted dirty-rebase guard: "
+        f"{attempts} attempts in 24h on head {head[:12]}…; labeled lane-fix-exhausted."
+    )
+    event = build_event(
+        source="pr-events:dirty-rebase-bot",
+        fingerprint=f"factory-dirty-rebase-exhausted-{number}-{head[:12]}",
+        detail=detail,
+        severity="P1",
+    )
+    return (emitter or emit_factory_failure)(event)
+
+
+def sweep_dirty_rebase(prs: list[dict], now: float, sh, *, emitter=None):
+    import pr_events as pe
+
+    outcomes: list[tuple[int, str]] = []
+    for pr in prs:
+        number = pr.get("number")
+        if not isinstance(number, int):
+            continue
+        if pr.get("isDraft") or pr.get("isCrossRepository") or pr.get("isInMergeQueue"):
+            continue
+        if str(pr.get("state", "OPEN")).upper() != "OPEN":
+            continue
+        labels = {name.lower() for name in pe.label_names(pr)}
+        if labels & DIRTY_REBASE_SKIP_LABELS:
+            continue
+        merge = pr.get("mergeStateStatus")
+        if merge not in {"DIRTY", "BEHIND"}:
+            continue
+        head = pr.get("headRefOid")
+        if not head or not re.fullmatch(r"[0-9a-f]{40}", head):
+            continue
+        attempts = dirty_rebase_list_attempts(number, now=now)
+        if len(attempts) >= DIRTY_REBASE_MAX_ATTEMPTS_24H:
+            if pe.PREFIX + pe.EXHAUSTED not in labels:
+                if pe.add_label(number, pe.EXHAUSTED, sh):
+                    outcomes.append((number, "lane-fix-exhausted"))
+                result = emit_dirty_rebase_exhausted(number, pr, attempts=len(attempts), emitter=emitter)
+                outcomes.append(
+                    (
+                        number,
+                        "factory-rebase-exhausted"
+                        if result.get("ok") is not False
+                        else "factory-rebase-exhausted-failed",
+                    )
+                )
+            continue
+        if merge == "DIRTY":
+            paths = dirty_rebase_pull_conflict_paths(number)
+            if paths is None:
+                outcomes.append((number, "dirty-rebase-skip-unreadable"))
+                continue
+            subtype = dirty_rebase_conflict_class(paths)
+            if subtype in {"lockfile-only", "generated-only"}:
+                if pe.PREFIX + "conflict" not in labels and pe.add_label(number, "conflict", sh):
+                    outcomes.append((number, f"lane-fix-conflict-{subtype}"))
+                continue
+        ok, outcome = dirty_rebase_try_update_branch(number, head)
+        dirty_rebase_record_attempt(number, head, outcome if ok else f"failed:{outcome}")
+        outcomes.append((number, "dirty-rebase-synced" if ok else f"dirty-rebase-{outcome}"))
+        if not ok:
+            fresh = dirty_rebase_list_attempts(number, now=now)
+            if len(fresh) >= DIRTY_REBASE_MAX_ATTEMPTS_24H and pe.PREFIX + pe.EXHAUSTED not in labels:
+                if pe.add_label(number, pe.EXHAUSTED, sh):
+                    outcomes.append((number, "lane-fix-exhausted"))
+                result = emit_dirty_rebase_exhausted(number, pr, attempts=len(fresh), emitter=emitter)
+                outcomes.append(
+                    (
+                        number,
+                        "factory-rebase-exhausted"
+                        if result.get("ok") is not False
+                        else "factory-rebase-exhausted-failed",
+                    )
+                )
+        elif not pr.get("isDraft"):
+            if pe.wake_green_enroll(number, sh):
+                outcomes.append((number, "enroll-wake"))
+            else:
+                outcomes.append((number, "enroll-wake-failed"))
+        time.sleep(0.05)
+    return outcomes

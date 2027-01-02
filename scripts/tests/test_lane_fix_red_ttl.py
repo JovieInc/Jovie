@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import importlib.util
 import subprocess
 import sys
 import unittest
@@ -12,12 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "tests"))
 sys.path.insert(0, str(LANES))
 
 from test_pr_events import events, pr  # noqa: E402
-
-sys.modules["pr_events"] = events
-
-spec = importlib.util.spec_from_file_location("lane_fix_red_ttl", LANES / "lane_fix_red_ttl.py")
-ttl = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(ttl)  # type: ignore[union-attr]
+import stale_enroll_labels as sel  # noqa: E402
 
 
 class LaneFixRedTtlTest(unittest.TestCase):
@@ -37,7 +31,7 @@ class LaneFixRedTtlTest(unittest.TestCase):
     def test_dwell_uses_label_episode_on_head(self):
         row = self.pr_row()
         with patch.object(events, "label_episode", return_value=("jovie-bot[bot]", self.old_label)):
-            dwell = ttl.lane_fix_red_dwell_s(42, row, subprocess.run, now=self.now)
+            dwell = sel.lane_fix_red_dwell_s(42, row, subprocess.run, now=self.now)
         self.assertIsNotNone(dwell)
         self.assertGreater(dwell, events.GREEN_TTL_S)
 
@@ -51,7 +45,7 @@ class LaneFixRedTtlTest(unittest.TestCase):
 
         with patch.object(events, "label_episode", return_value=("jovie-bot[bot]", self.old_label)), \
              patch.object(events, "clear_stale_lane_fix_red", return_value=False):
-            out = ttl.scan_lane_fix_red_stalls([row], self.now, subprocess.run, emitter=emitter)
+            out = sel.scan_lane_fix_red_stalls([row], self.now, subprocess.run, emitter=emitter)
         self.assertEqual(out, [(42, "factory-stall")])
         self.assertEqual(len(captured), 1)
         self.assertIn("lane-fix-red-stall-42", captured[0]["fingerprint"])
@@ -59,7 +53,7 @@ class LaneFixRedTtlTest(unittest.TestCase):
         with patch.object(events, "label_episode", return_value=("jovie-bot[bot]", self.old_label)), \
              patch.object(events, "clear_stale_lane_fix_red", return_value=True), \
              patch.object(events, "wake_green_enroll", return_value=True):
-            out2 = ttl.scan_lane_fix_red_stalls([row], self.now, subprocess.run, emitter=emitter, emitted=set())
+            out2 = sel.scan_lane_fix_red_stalls([row], self.now, subprocess.run, emitter=emitter, emitted=set())
         self.assertIn((42, "cleared-red-ttl"), out2)
         self.assertIn((42, "enroll-wake"), out2)
         self.assertEqual(len(captured), 1)
@@ -68,7 +62,7 @@ class LaneFixRedTtlTest(unittest.TestCase):
         row = self.pr_row()
         fresh = "2023-11-14T21:50:00Z"  # 23m before `now`
         with patch.object(events, "label_episode", return_value=("jovie-bot[bot]", fresh)):
-            out = ttl.scan_lane_fix_red_stalls(
+            out = sel.scan_lane_fix_red_stalls(
                 [row], self.now, subprocess.run, emitter=lambda e: {"ok": True}
             )
         self.assertEqual(out, [])

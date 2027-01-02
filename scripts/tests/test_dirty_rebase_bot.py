@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import importlib.util
 import json
 import sys
 import unittest
@@ -14,12 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "tests"))
 sys.path.insert(0, str(LANES))
 
 from test_pr_events import events, pr  # noqa: E402
-
-sys.modules["pr_events"] = events
-
-spec = importlib.util.spec_from_file_location("dirty_rebase_bot", LANES / "dirty_rebase_bot.py")
-drb = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(drb)  # type: ignore[union-attr]
+import stale_enroll_labels as sel  # noqa: E402
 
 
 class DirtyRebaseBotTest(unittest.TestCase):
@@ -44,9 +38,9 @@ class DirtyRebaseBotTest(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stdout="[]", stderr="")
             return SimpleNamespace(returncode=1, stdout="", stderr="")
 
-        with patch.object(drb, "_run_gh", side_effect=fake_gh), \
+        with patch.object(sel, "_dirty_rebase_run_gh", side_effect=fake_gh), \
              patch.object(events, "wake_green_enroll", return_value=True) as wake:
-            out = drb.sweep_dirty_rebase([self.row()], 1_700_000_000.0, None, emitter=lambda e: {"ok": True})
+            out = sel.sweep_dirty_rebase([self.row()], 1_700_000_000.0, None, emitter=lambda e: {"ok": True})
         self.assertIn((9, "dirty-rebase-synced"), out)
         self.assertIn((9, "enroll-wake"), out)
         wake.assert_called_once()
@@ -63,9 +57,9 @@ class DirtyRebaseBotTest(unittest.TestCase):
             return SimpleNamespace(returncode=0, stdout="{}", stderr="")
 
         captured = []
-        with patch.object(drb, "_run_gh", side_effect=fake_gh), \
+        with patch.object(sel, "_dirty_rebase_run_gh", side_effect=fake_gh), \
              patch.object(events, "add_label", return_value=True) as add:
-            out = drb.sweep_dirty_rebase(
+            out = sel.sweep_dirty_rebase(
                 [self.row()], 1_700_000_000.0, None, emitter=lambda e: captured.append(e) or {"ok": True}
             )
         add.assert_called()
@@ -79,9 +73,9 @@ class DirtyRebaseBotTest(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stdout=json.dumps([{"filename": "pnpm-lock.yaml"}]), stderr="")
             return SimpleNamespace(returncode=0, stdout="[]", stderr="")
 
-        with patch.object(drb, "_run_gh", side_effect=fake_gh), \
+        with patch.object(sel, "_dirty_rebase_run_gh", side_effect=fake_gh), \
              patch.object(events, "add_label", return_value=True) as add:
-            out = drb.sweep_dirty_rebase(
+            out = sel.sweep_dirty_rebase(
                 [self.row(merge="DIRTY")], 1_700_000_000.0, None, emitter=lambda e: {"ok": True}
             )
         add.assert_called_with(9, "conflict", mock.ANY)
