@@ -117,13 +117,15 @@ private struct ContinueInBrowserButton: View {
         }
 
         Text(buttonTitle)
-          .lineLimit(1)
-          .minimumScaleFactor(0.82)
+          .lineLimit(nil)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
       }
       .font(JovieFont.body(size: 16, weight: .semibold))
       .foregroundStyle(isDisabled ? JovieColor.textSecondary : JovieColor.backgroundBase)
-      .frame(maxWidth: .infinity)
-      .frame(height: JovieActionButtonMetrics.height)
+      .padding(.horizontal, JovieSpacing.xLarge)
+      .padding(.vertical, JovieSpacing.xSmall)
+      .frame(maxWidth: .infinity, minHeight: JovieActionButtonMetrics.height)
       .background(
         Capsule(style: .continuous)
           .fill(isDisabled ? JovieColor.surface2 : Color.white)

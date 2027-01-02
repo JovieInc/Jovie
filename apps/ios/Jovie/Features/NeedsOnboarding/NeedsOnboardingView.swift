@@ -1,12 +1,33 @@
 import SwiftUI
 
-struct NeedsOnboardingView: View {
-  let onComplete: @MainActor (String, String) async -> String?
+@MainActor @Observable
+final class ProfileDraft {
+  var displayName: String { didSet { errorMessage = nil } }
+  var username: String { didSet { errorMessage = nil } }
+  var isSubmitting = false
+  var errorMessage: String?
 
-  @State private var displayName: String
-  @State private var username: String
-  @State private var isSubmitting = false
-  @State private var errorMessage: String?
+  init(displayName: String, username: String) {
+    self.displayName = displayName
+    self.username = username
+  }
+}
+
+struct OnboardingSession<Content: View>: View {
+  @State private var draft: ProfileDraft
+  private let content: (ProfileDraft) -> Content
+
+  init(displayName: String, username: String, @ViewBuilder content: @escaping (ProfileDraft) -> Content) {
+    _draft = State(initialValue: ProfileDraft(displayName: displayName, username: username))
+    self.content = content
+  }
+
+  var body: some View { content(draft) }
+}
+
+struct NeedsOnboardingView: View {
+  @Bindable var draft: ProfileDraft
+  let onComplete: @MainActor (String, String) async -> String?
   @FocusState private var focusedField: Field?
 
   private enum Field {
@@ -14,20 +35,10 @@ struct NeedsOnboardingView: View {
     case username
   }
 
-  init(
-    initialDisplayName: String = "",
-    initialUsername: String = "",
-    onComplete: @escaping @MainActor (String, String) async -> String? = { _, _ in nil }
-  ) {
-    self.onComplete = onComplete
-    _displayName = State(initialValue: initialDisplayName)
-    _username = State(initialValue: initialUsername)
-  }
-
   private var canSubmit: Bool {
-    !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-      !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-      !isSubmitting
+    !draft.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+      !draft.username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+      !draft.isSubmitting
   }
 
   var body: some View {
@@ -49,13 +60,13 @@ struct NeedsOnboardingView: View {
           VStack(alignment: .leading, spacing: JovieSpacing.medium) {
             profileField(
               title: "Display name",
-              text: $displayName,
+              text: $draft.displayName,
               field: .displayName,
               contentType: .name
             )
             profileField(
               title: "Public handle",
-              text: $username,
+              text: $draft.username,
               field: .username,
               contentType: .username
             )
@@ -69,11 +80,11 @@ struct NeedsOnboardingView: View {
             submit()
           } label: {
             HStack(spacing: JovieSpacing.small) {
-              if isSubmitting {
+              if draft.isSubmitting {
                 ProgressView()
                   .tint(JovieColor.backgroundBase)
               }
-              Text(isSubmitting ? "Saving…" : "Finish Profile")
+              Text(draft.isSubmitting ? "Saving…" : "Finish Profile")
             }
             .frame(maxWidth: .infinity)
           }
@@ -87,19 +98,18 @@ struct NeedsOnboardingView: View {
     }
   }
 
-  /// Idle and error share one reserved footprint so a server error cannot
-  /// insert height and shift Finish Profile.
   private var errorSlot: some View {
-    Text(errorMessage ?? " ")
+    Text(draft.errorMessage ?? " ")
       .font(JovieFont.body(size: 14))
       .foregroundStyle(JovieColor.errorText)
-      .lineLimit(2)
+      .lineLimit(nil)
+      .fixedSize(horizontal: false, vertical: true)
       .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .topLeading)
-      .frame(height: Self.errorSlotHeight)
-      .opacity(errorMessage == nil ? 0 : 1)
-      .accessibilityHidden(errorMessage == nil)
-      .accessibilityIdentifier(errorMessage == nil ? "" : "profile-completion-error")
+      .frame(minHeight: Self.errorSlotHeight)
+      .opacity(draft.errorMessage == nil ? 0 : 1)
+      .accessibilityHidden(draft.errorMessage == nil)
+      .accessibilityIdentifier(draft.errorMessage == nil ? "" : "profile-completion-error")
   }
 
   private static let errorSlotHeight: CGFloat = 40
@@ -145,12 +155,17 @@ struct NeedsOnboardingView: View {
   private func submit() {
     guard canSubmit else { return }
     focusedField = nil
-    errorMessage = nil
-    isSubmitting = true
+    draft.errorMessage = nil
+    draft.isSubmitting = true
 
+    let name = draft.displayName
+    let handle = draft.username
     Task { @MainActor in
-      errorMessage = await onComplete(displayName, username)
-      isSubmitting = false
+      let error = await onComplete(name, handle)
+      if draft.displayName == name, draft.username == handle {
+        draft.errorMessage = error
+      }
+      draft.isSubmitting = false
     }
   }
 }
