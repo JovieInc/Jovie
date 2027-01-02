@@ -5,13 +5,15 @@
  *  - host load (1m) > cores x 1.5 -> run it on Gem via preflight:remote
  *  - local run killed/timed out -> infra failure (not a code verdict): rerun the
  *    identical gate on Gem and report the timeout as infrastructure
+ *  - JOVIE_PREPUSH_BACKEND=local -> local only; an infra failure defers the push
+ *  - no free preflight slot -> the push is deferred, never moved elsewhere
  * A Gem pass counts only with evidence bound to this exact HEAD sha + tree
  * (preflight-remote --bundle). Nothing is skipped; --no-verify is never used.
  * Every run appends to ~/.local/state/jovie-lanes/prepush.jsonl (wall time, mode, outcome).
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
-import { cpus, homedir, loadavg } from 'node:os';
+import { availableParallelism, homedir, loadavg } from 'node:os';
 import path from 'node:path';
 import { defaultLockDir, slotsBusy } from '../lib/preflight-lock.mjs';
 import {
@@ -81,18 +83,21 @@ const ARGV = {
 export async function main() {
   const t0 = Date.now();
   const load = loadavg()[0];
-  const cores = cpus().length;
+  const cores = availableParallelism(); // honours a cgroup CPU quota
+  const localOnly = env.JOVIE_PREPUSH_BACKEND === 'local';
   // Another heavy preflight already holds this host's slot: a second local run
   // would only queue (or pile load on), so prefer a healthy Gem right away.
   const busy =
     env.JOVIE_PREPUSH_REMOTE !== '0' &&
-    env.JOVIE_PREPUSH_BACKEND !== 'local' &&
+    !localOnly &&
     slotsBusy({
       dir: defaultLockDir(env),
       slots: Number(env.JOVIE_PREFLIGHT_LOCAL_SLOTS || 1),
     });
   const gem =
-    chooseMode({ load, cores, env }) === 'local' && !busy ? null : gemLoad();
+    localOnly || (chooseMode({ load, cores, env }) === 'local' && !busy)
+      ? null
+      : gemLoad();
   let first = chooseBackend({ load, cores, gem, env });
   if (busy && first === 'local' && gem?.cores && gem.load <= gem.cores * 1.5) {
     console.error(
@@ -101,10 +106,9 @@ export async function main() {
     first = 'gem';
   }
   // Fallbacks only when a backend is unavailable (infra); the gate is never skipped.
-  const order = [
-    first,
-    ...['gem', 'actions', 'local'].filter(b => b !== first),
-  ];
+  const order = localOnly
+    ? ['local']
+    : [first, ...['gem', 'actions', 'local'].filter(b => b !== first)];
   let backend = first;
   const infra = [];
   let code = 1;
@@ -130,7 +134,7 @@ export async function main() {
     code = result.code;
     if (disposition === 'pass' || disposition === 'red') break;
     infra.push(`${b}-${disposition}`);
-    if (disposition.startsWith('github-')) break;
+    if (disposition === 'deferred' || disposition.startsWith('github-')) break;
     console.error(`[pre-push] INFRA: ${b} ${disposition} (not a code verdict)`);
   }
   const outcome =
