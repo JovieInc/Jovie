@@ -68,7 +68,7 @@ describe('invoice copy', () => {
       expect(body).toContain('Sold through');
       expect(body).toContain('Link, by Stripe');
       expect(body).toContain('Link sends your receipt');
-      expect(body).toContain('LINK.COM*');
+      expect(body).toContain('link.com');
       expect(body).toContain('Cancel any time in ');
       expect(body).not.toContain('DEMO-01');
     }

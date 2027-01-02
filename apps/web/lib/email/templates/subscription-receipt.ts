@@ -133,7 +133,7 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
   );
   const refund = receiptRefundTerms(renewing);
   const questions = f.soldByLink
-    ? 'Link sends your receipt, and your card shows LINK.COM*. Questions? Reply to this email.'
+    ? 'Link sends your receipt, and your card statement says link.com. Questions? Reply to this email.'
     : 'Questions? Reply to this email.';
   const html = renderEmailLayout({
     title: subject,

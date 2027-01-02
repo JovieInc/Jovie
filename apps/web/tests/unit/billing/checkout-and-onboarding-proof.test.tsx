@@ -92,7 +92,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
       expect(terms).toHaveTextContent(words);
       expect(
         terms.textContent?.includes(
-          'Sold through Link, by Stripe. Your card shows LINK.COM*.'
+          'Sold through Link, by Stripe. Your card statement says link.com.'
         )
       ).toBe(soldByLink);
     }
