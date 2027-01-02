@@ -11,6 +11,7 @@ import {
   HUD_SECTION_TEST_IDS,
   type HudPresentation,
   needSignalIds,
+  sectionsForWall,
 } from '@/lib/hud/compose-hud-bands';
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
@@ -147,6 +148,25 @@ describe('composeHudForPresentation', () => {
     const source = readFileSync(HUD_DASHBOARD_CLIENT, 'utf8');
     expect(source).toContain("case 'env-exceptions':");
     expect(source).toContain('HudEnvExceptionsPanel');
+  });
+
+  it('leaves finances, customers and decisions off the wall, order unchanged', () => {
+    for (const presentation of PRESENTATIONS) {
+      expect(
+        sectionsForWall(composeHudForPresentation(presentation)).map(
+          section => section.id
+        )
+      ).toEqual([
+        'shipper',
+        'factory-health',
+        'exceptions',
+        'velocity',
+        'agent-runs',
+        'dispatch-details',
+        'detection-coverage',
+        'env-exceptions',
+      ]);
+    }
   });
 
   it('registers detection coverage in the shared Ovie noise band', () => {

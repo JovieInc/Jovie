@@ -168,6 +168,7 @@ export function deriveOpsExceptions(
   // while the company overview reports financial data is unavailable — the
   // sources are false-green and cannot both be right.
   if (
+    metrics.accessMode !== 'kiosk' &&
     metrics.overview?.financialDataAvailable === false &&
     moneySources.every(
       source =>

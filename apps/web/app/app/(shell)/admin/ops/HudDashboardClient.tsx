@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
 import { HudCashMrrBand } from '@/components/features/admin/hud/HudCashMrrBand';
 import { HudExceptionsStrip } from '@/components/features/admin/hud/HudExceptionsStrip';
+import { HudFactoryBand } from '@/components/features/admin/hud/HudFactoryBand';
 import { HudNoiseDisclosure } from '@/components/features/admin/hud/HudNoiseDisclosure';
 import { HudSystemHealthStrip } from '@/components/features/admin/hud/HudSystemHealthStrip';
 import { OperationalTasksPanel } from '@/components/features/admin/hud/OperationalTasksPanel';
@@ -42,8 +43,9 @@ import {
   composeHudForPresentation,
   type HudComposedSection,
   type HudPresentation,
+  sectionsForWall,
 } from '@/lib/hud/compose-hud-bands';
-import type { HudTone } from '@/lib/hud/tone-determination';
+import { getAiOpsLabel, getAiOpsTone } from '@/lib/hud/tone-determination';
 import type { HermesCliRuntime, HermesDispatchRequest } from '@/types/ai-ops';
 import type {
   HudDeploymentRun,
@@ -234,24 +236,6 @@ const DEPLOYMENT_STATE_DOT_CLASSNAMES: Record<HudDeploymentState, string> = {
 };
 
 const DISPATCH_SOURCE_PLACEHOLDER = 'Linear, GitHub, or Sentry URL';
-
-function getAiOpsTone(aiOps: HudMetrics['aiOps']): HudTone {
-  if (aiOps.counts.failed > 0 || aiOps.counts.blocked > 0) return 'bad';
-  if (aiOps.counts.stale > 0 || aiOps.availability === 'partial') {
-    return 'warning';
-  }
-  if (aiOps.availability === 'available') return 'good';
-  return 'neutral';
-}
-
-function getAiOpsLabel(aiOps: HudMetrics['aiOps']): string {
-  if (aiOps.counts.failed > 0) return 'Failed';
-  if (aiOps.counts.blocked > 0) return 'Blocked';
-  if (aiOps.counts.stale > 0) return 'Stale';
-  if (aiOps.counts.running > 0) return 'Running';
-  if (aiOps.dispatch.available) return 'Ready';
-  return 'Not configured';
-}
 
 function getDefaultSkills(kind: HermesDispatchKind): readonly string[] {
   if (kind === 'qa') return ['qa'];
@@ -653,6 +637,8 @@ export interface HudDashboardClientProps {
    * Hermes dispatch UI regardless of density.
    */
   readonly presentationMode?: HudPresentationMode;
+  /** Wall display (`/hud?fs=1`): leaves out finances, customers and decisions. */
+  readonly wall?: boolean;
   /** Required only in token presentation: the QR-target URL for the TV view. */
   readonly hudUrl?: string;
   /** Required only in token presentation: forwarded to the metrics refresh hook. */
@@ -708,6 +694,7 @@ export function HudDashboardClient({
   initialMetrics,
   density = 'kiosk',
   presentationMode = 'token',
+  wall = presentationMode === 'token',
   hudUrl,
   kioskToken = null,
   initialShippingData,
@@ -753,7 +740,8 @@ export function HudDashboardClient({
   const showDispatch = presentationMode !== 'token';
   const showQrPanel = presentationMode === 'token' && Boolean(hudUrl);
   const presentation = resolveHudPresentation(density, presentationMode);
-  const sections = composeHudForPresentation(presentation);
+  const composed = composeHudForPresentation(presentation);
+  const sections = wall ? sectionsForWall(composed) : composed;
 
   const outerClass = isShell
     ? 'flex w-full flex-col gap-3'
@@ -1093,6 +1081,7 @@ export function HudDashboardClient({
           </div>
         </ContentSurfaceCard>
       )}
+      <HudFactoryBand metrics={metrics} kioskToken={kioskToken} />
       {presentation === 'token' ? null : <OvieLauncherRail />}
       {/* Fleet owns the task panel; only the kiosk wall display keeps it here. */}
       {presentation === 'token' ? (

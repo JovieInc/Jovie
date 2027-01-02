@@ -23,7 +23,7 @@ export function HudFullscreenControl({
     const mainPlane = document.querySelector<HTMLElement>(
       '[data-app-shell-main-plane="true"]'
     );
-    await mainPlane?.requestFullscreen();
+    await (mainPlane ?? document.documentElement).requestFullscreen();
   }, []);
 
   useEffect(() => {

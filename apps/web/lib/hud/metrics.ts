@@ -13,6 +13,7 @@ import { env } from '@/lib/env-server';
 import { getHermesDispatchAvailability } from '@/lib/hermes/dispatch';
 import { ServerFetchTimeoutError } from '@/lib/http/server-fetch';
 import { getHudAiOpsSummary } from '@/lib/hud/ai-ops';
+import { getFactoryReadings } from '@/lib/hud/factory-band/readings.server';
 import { getGbrainHealth } from '@/lib/hud/gbrain-health';
 import { mapHermesEventsToAgentRunArtifacts } from '@/lib/hud/hermes-events';
 import { getHermesEventsPayload } from '@/lib/hud/hermes-events-store';
@@ -317,6 +318,7 @@ async function fetchHudMetrics(mode: HudAccessMode): Promise<HudMetrics> {
     deployments,
     aiOps,
     gbrain,
+    factory,
   ] = await Promise.all([
     getAdminStripeOverviewMetrics(),
     getAdminMercuryMetrics(),
@@ -326,6 +328,7 @@ async function fetchHudMetrics(mode: HudAccessMode): Promise<HudMetrics> {
     getHudDeployments(),
     getHudAiOpsSummary(requestedAt),
     getGbrainHealth(env.GBRAIN_HEALTH_URL),
+    getFactoryReadings(mode),
   ]);
 
   // Stamp the payload after every producer resolves. Provider observations are
@@ -423,23 +426,43 @@ async function fetchHudMetrics(mode: HudAccessMode): Promise<HudMetrics> {
     sources,
     agentRuns: buildHudAgentRuns(),
     ...(gbrain ? { gbrain } : {}),
+    factory,
     generatedAtIso: fetchedAtIso,
   };
 }
 
+/** Finances never leave the server on the kiosk link. */
+const KIOSK_OVERVIEW: HudMetrics['overview'] = {
+  mrrUsd: 0,
+  activeSubscribers: 0,
+  balanceUsd: 0,
+  burnRateUsd: 0,
+  runwayMonths: null,
+  defaultStatus: 'unknown',
+  defaultStatusDetail: 'Finances stay on the signed-in screen.',
+  financialDataAvailable: false,
+  mrrAvailable: false,
+};
+
 export async function getHudMetrics(mode: HudAccessMode): Promise<HudMetrics> {
   try {
-    return await fetchHudMetrics(mode);
+    const metrics = await fetchHudMetrics(mode);
+    return mode === 'kiosk'
+      ? { ...metrics, overview: KIOSK_OVERVIEW }
+      : metrics;
   } catch (error) {
     if (error instanceof ServerFetchTimeoutError) {
       logger.warn('HUD metrics fetch timed out; returning degraded payload', {
         context: error.context,
         timeoutMs: error.timeoutMs,
       });
-      return buildDegradedHudMetrics(mode, {
-        context: error.context,
-        timeoutMs: error.timeoutMs,
-      });
+      return {
+        ...buildDegradedHudMetrics(mode, {
+          context: error.context,
+          timeoutMs: error.timeoutMs,
+        }),
+        factory: await getFactoryReadings(mode),
+      };
     }
 
     throw error;
