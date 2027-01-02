@@ -25,6 +25,7 @@
 		A0J0V3632A00000000000006 /* EntityContextSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632A00000000000005 /* EntityContextSheet.swift */; };
 		A0J0V3632A00000000000008 /* LibraryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632A00000000000007 /* LibraryModels.swift */; };
 		A0J0V3632A0000000000000A /* LibrarySurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632A00000000000009 /* LibrarySurfaceView.swift */; };
+		A0J0V3632A00000000000012 /* LibrarySwipeActivationSuppression.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632A00000000000011 /* LibrarySwipeActivationSuppression.swift */; };
 		8D41888B84774A5F8C4B7602 /* LibraryCollectionControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D41888B84774A5F8C4B7601 /* LibraryCollectionControls.swift */; };
 		A0J0V3632A0000000000000C /* CalendarSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632A0000000000000B /* CalendarSurfaceView.swift */; };
 		A0J0V3632A0000000000000E /* InboxSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632A0000000000000D /* InboxSurfaceView.swift */; };
@@ -226,6 +227,7 @@
 		A0J0V3632A00000000000005 /* EntityContextSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EntityContextSheet.swift; sourceTree = "<group>"; };
 		A0J0V3632A00000000000007 /* LibraryModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryModels.swift; sourceTree = "<group>"; };
 		A0J0V3632A00000000000009 /* LibrarySurfaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibrarySurfaceView.swift; sourceTree = "<group>"; };
+		A0J0V3632A00000000000011 /* LibrarySwipeActivationSuppression.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibrarySwipeActivationSuppression.swift; sourceTree = "<group>"; };
 		8D41888B84774A5F8C4B7601 /* LibraryCollectionControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryCollectionControls.swift; sourceTree = "<group>"; };
 		A0J0V3632A0000000000000B /* CalendarSurfaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarSurfaceView.swift; sourceTree = "<group>"; };
 		A0J0V3632A0000000000000D /* InboxSurfaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InboxSurfaceView.swift; sourceTree = "<group>"; };
@@ -499,6 +501,7 @@
 			children = (
 				A0J0V3632A00000000000007 /* LibraryModels.swift */,
 				A0J0V3632A00000000000009 /* LibrarySurfaceView.swift */,
+				A0J0V3632A00000000000011 /* LibrarySwipeActivationSuppression.swift */,
 				8D41888B84774A5F8C4B7601 /* LibraryCollectionControls.swift */,
 			);
 			name = Library;
@@ -1127,6 +1130,7 @@
 				A0J0V3632A00000000000006 /* EntityContextSheet.swift in Sources */,
 				A0J0V3632A00000000000008 /* LibraryModels.swift in Sources */,
 				A0J0V3632A0000000000000A /* LibrarySurfaceView.swift in Sources */,
+				A0J0V3632A00000000000012 /* LibrarySwipeActivationSuppression.swift in Sources */,
 				8D41888B84774A5F8C4B7602 /* LibraryCollectionControls.swift in Sources */,
 				A0J0V3632P00000000000002 /* PhotoSwipeLedger.swift in Sources */,
 				A0J0V3632P00000000000004 /* PhotoDeckRenderer.swift in Sources */,
