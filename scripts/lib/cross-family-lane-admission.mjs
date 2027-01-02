@@ -1,14 +1,3 @@
-/**
- * Capy cross-family review rule on top of #30276's parser (JOV-18433 / JOV-18479).
- * The required check `Capy Cross-Family Review` and merge-queue enroll
- * controllers both call this module.
- *
- * The check accepts an exact-head Capy review without findings that names a non-Grok
- * model, or is explicitly clean and unnamed on a verified everyday diff.
- * GitHub APPROVE is not required. Codex is not an accepted reviewer.
- *
- * There is no warn-only mode and no override flag. A hold fails the check.
- */
 import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
 import {
   classifyCrossFamilyChanges,
@@ -60,10 +49,7 @@ export const LANE_CROSS_FAMILY_REVIEWER_LOGINS = Object.freeze([
   CAPY_REVIEWER_LOGIN,
 ]);
 
-/**
- * @param {string} body
- * @returns {{ commitSha: string, status: string } | null}
- */
+/** @param {string} body @returns {{ commitSha: string, status: string } | null} */
 export function parseCodexReviewState(body = '') {
   const match = String(body ?? '').match(CODEX_STATE_RE);
   if (!match) return null;
@@ -100,11 +86,7 @@ function capyProviderModel(provider) {
     : UNVERIFIABLE_CAPY_MODEL;
 }
 
-/**
- * Model names Capy actually posts: advisory prose, skill-pack receipt, or a
- * #30276 attestation reviewerModel. "Capy found no issues" names no model.
- * @param {string} body
- */
+/** @param {string} body */
 function capyReviewModelDeclarations(body = '') {
   const text = stripCapyReviewBadge(body);
   const models = [];
@@ -168,11 +150,7 @@ export function capyReviewHasFindings(body = '') {
   return CAPY_SUMMARY_FINDINGS_RE.test(stripCapyReviewBadge(body));
 }
 
-/**
- * Live Capy no-findings reviews say "Capy found no issues." A COMMENTED
- * review without that sentence is treated as findings.
- * @param {string} body
- */
+/** @param {string} body */
 export function capyReviewHasNoFindings(body = '') {
   const text = stripCapyReviewBadge(body);
   if (!text || capyReviewHasFindings(text)) return false;
@@ -199,10 +177,7 @@ export function capyUnresolvedThreadsOnHead(threads, _headSha) {
   return capyUnresolvedFindingThreads(threads);
 }
 
-/**
- * @param {string} model
- * @param {string} writerFamily
- */
+/** @param {string} model @param {string} writerFamily */
 export function capyModelAdmission(model, writerFamily) {
   const name = String(model ?? '').trim();
   if (!name) return { ok: false, reason: 'capy-review-model-missing' };
@@ -232,15 +207,7 @@ function latestCapyReviewAtOnHead(reviews, headSha) {
 }
 
 /**
- * @param {Array<{
- *   isResolved?: boolean,
- *   isOutdated?: boolean,
- *   comments?: { nodes?: Array<{
- *     author?: { login?: string },
- *     body?: string,
- *     originalCommit?: { oid?: string },
- *   }> },
- * }> | null | undefined} nodes
+ * @param {Array<{ isResolved?: boolean, isOutdated?: boolean, comments?: { nodes?: Array<{ author?: { login?: string }, body?: string, originalCommit?: { oid?: string } }> } }> | null | undefined} nodes
  */
 export function mapGraphqlReviewThreads(nodes) {
   return (nodes ?? []).map(thread => {
@@ -256,13 +223,7 @@ export function mapGraphqlReviewThreads(nodes) {
 }
 
 /**
- * @param {{
- *   headSha: string,
- *   comments?: Array<{ body?: string, authorLogin?: string, createdAt?: string, updatedAt?: string }>,
- *   reviews?: Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
- *   prBody?: string,
- *   pr?: { body?: string },
- * }} input
+ * @param {Pick<Parameters<typeof evaluateCrossFamilyLaneAdmission>[0], 'headSha' | 'comments' | 'reviews' | 'pr'> & { prBody?: string }} input
  */
 export function crossFamilyReviewInFlight(input) {
   const headSha = String(input.headSha ?? '').toLowerCase();
@@ -273,37 +234,50 @@ export function crossFamilyReviewInFlight(input) {
   for (const comment of input.comments ?? []) {
     const text = String(comment?.body ?? '');
     const triggerAtCandidate = Date.parse(String(comment.createdAt ?? '')) || 0;
-    if (CAPY_TRIGGER_RE.test(text) && triggerAtCandidate >= capyTriggerAt) {
-      capyTriggerAt = triggerAtCandidate;
-    }
+    if (CAPY_TRIGGER_RE.test(text))
+      capyTriggerAt = Math.max(capyTriggerAt, triggerAtCandidate);
   }
-  if (
+  return Boolean(
     capyTriggerAt &&
-    latestCapyReviewAtOnHead(input.reviews, headSha) < capyTriggerAt
-  ) {
-    return true;
-  }
-  return false;
+      latestCapyReviewAtOnHead(input.reviews, headSha) < capyTriggerAt
+  );
 }
 
-function capyBodies(input) {
+function isCurrentCapyCommit(commit, headSha) {
+  const sha = String(commit ?? '').toLowerCase();
+  return !SHA40.test(sha) || sha === headSha;
+}
+
+function capyBodies(input, headSha = '') {
   const bodies = [];
+  let firstReviewAt = Infinity;
   for (const review of input.reviews ?? []) {
     if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
+    if (headSha && !isCurrentCapyCommit(review.commit_id, headSha)) continue;
+    if (headSha && String(review.commit_id).toLowerCase() === headSha)
+      firstReviewAt = Math.min(
+        firstReviewAt,
+        Date.parse(review.submitted_at) || -Infinity
+      );
     bodies.push(String(review.body ?? ''));
   }
   for (const comment of input.comments ?? []) {
     if (!isCapyReviewerLogin(comment?.authorLogin ?? '')) continue;
+    const created = Date.parse(comment.createdAt);
+    const updated = Date.parse(comment.updatedAt);
+    const latest = Math.max(created || -Infinity, updated || -Infinity);
+    if (headSha && latest !== -Infinity && latest < firstReviewAt) continue;
     bodies.push(String(comment.body ?? ''));
   }
   return bodies;
 }
 
-function capyApprovalHolds(input, writerFamily) {
-  const models = capyBodies(input).flatMap(capyReviewModelDeclarations);
-  if (models.length === 0) {
+function capyApprovalHolds(input, writerFamily, scopedHead) {
+  const models = capyBodies(input, scopedHead).flatMap(
+    capyReviewModelDeclarations
+  );
+  if (models.length === 0)
     return { allowed: false, reason: 'capy-review-model-missing' };
-  }
   for (const model of models) {
     const verdict = capyModelAdmission(model, writerFamily);
     if (!verdict.ok) return { allowed: false, reason: verdict.reason };
@@ -311,11 +285,10 @@ function capyApprovalHolds(input, writerFamily) {
   return null;
 }
 
-function evaluateCapyExactHeadReview(input, writerFamily) {
-  const headSha = String(input.headSha ?? '').toLowerCase();
+function latestCapyExactHeadReview(reviews, headSha) {
   /** @type {null | { state?: string, submitted_at?: string, body?: string }} */
   let latest = null;
-  for (const review of input.reviews ?? []) {
+  for (const review of reviews ?? []) {
     if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
     const state = String(review.state ?? '').toUpperCase();
     if (state !== 'APPROVED' && state !== 'COMMENTED') continue;
@@ -328,6 +301,12 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
       latest = review;
     }
   }
+  return latest;
+}
+
+function evaluateCapyExactHeadReview(input, writerFamily) {
+  const headSha = String(input.headSha ?? '').toLowerCase();
+  const latest = latestCapyExactHeadReview(input.reviews, headSha);
   if (!latest) return null;
   const state = String(latest.state ?? '').toUpperCase();
   if (
@@ -337,16 +316,20 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
     return { allowed: false, reason: 'capy-review-has-findings' };
   }
   const currentModels = capyReviewModelDeclarations(latest.body ?? '');
-  const topLevelModels = currentModels.length
-    ? currentModels
-    : capyBodies(input).flatMap(capyReviewModelDeclarations);
-  const declaredModels = currentModels.length
-    ? currentModels
-    : topLevelModels.concat(
-        (input.inlineComments ?? [])
-          .filter(comment => isCapyReviewerLogin(comment?.user?.login ?? ''))
-          .flatMap(comment => capyReviewModelDeclarations(comment.body))
-      );
+  const scopedHead = currentModels.length ? headSha : '';
+  const topLevelModels = capyBodies(input, scopedHead).flatMap(
+    capyReviewModelDeclarations
+  );
+  const declaredModels = topLevelModels.concat(
+    (input.inlineComments ?? [])
+      .filter(
+        comment =>
+          isCapyReviewerLogin(comment?.user?.login ?? '') &&
+          (!scopedHead ||
+            isCurrentCapyCommit(comment.original_commit_id, scopedHead))
+      )
+      .flatMap(comment => capyReviewModelDeclarations(comment.body))
+  );
   for (const declared of declaredModels) {
     const verdict = capyModelAdmission(declared, writerFamily);
     if (!verdict.ok) return { allowed: false, reason: verdict.reason };
@@ -368,19 +351,14 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
         typeof comment?.user?.login === 'string'
     ) &&
     !classifyCrossFamilyChanges(input.changedFiles, headSha).sensitive;
-  if (!verdict.ok && !everyday) {
+  if (!verdict.ok && !everyday)
     return { allowed: false, reason: verdict.reason };
-  }
   const changeRequest = latestChangesRequestedOnHead(input.reviews, headSha);
   if (changeRequest) {
     const crAt = Date.parse(changeRequest.submitted_at ?? '');
     const appAt = Date.parse(String(latest.submitted_at ?? ''));
-    if (!Number.isFinite(appAt) || crAt >= appAt) {
-      return {
-        allowed: false,
-        reason: 'request-changes-newer-than-approval',
-      };
-    }
+    if (!Number.isFinite(appAt) || crAt >= appAt)
+      return { allowed: false, reason: 'request-changes-newer-than-approval' };
   }
   if (everyday) return { allowed: true, reason: 'capy-clean-review-everyday' };
   return {
@@ -400,15 +378,13 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
  *   reviews?: Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
  *   reviewThreads?: Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string, body?: string }>,
  *   changedFiles?: { baseSha: string, headSha: string, count: number, files: object[] } | null,
- *   inlineComments?: Array<{ body?: string, user?: { login?: string } }> | null,
+ *   inlineComments?: Array<{ body?: string, user?: { login?: string }, original_commit_id?: string }> | null,
  * }} input
  */
 export function evaluateCrossFamilyLaneAdmission(input) {
   const pr = input.pr ?? {};
   const headSha = String(input.headSha ?? '').toLowerCase();
-  if (!isAgentPullRequest(pr)) {
-    return { allowed: true, reason: 'non-agent-pr' };
-  }
+  if (!isAgentPullRequest(pr)) return { allowed: true, reason: 'non-agent-pr' };
   if (!SHA40.test(headSha)) {
     return { allowed: false, reason: 'missing-or-invalid-head-sha' };
   }
@@ -453,7 +429,8 @@ export function evaluateCrossFamilyLaneAdmission(input) {
         gate,
       };
     }
-    const hold = capyApprovalHolds(input, writerFamily);
+    const scopedHead = hasNamedCapyReview(input, headSha) ? headSha : '';
+    const hold = capyApprovalHolds(input, writerFamily, scopedHead);
     if (hold) return { ...hold, gate };
     return { allowed: true, reason: gate.reason, gate };
   }
@@ -466,32 +443,55 @@ export function evaluateCrossFamilyLaneAdmission(input) {
   return { allowed: false, reason: gate.reason, gate };
 }
 
+function hasNamedCapyReview(input, head) {
+  return Boolean(
+    parseCapyReviewModel(latestCapyExactHeadReview(input.reviews, head)?.body)
+  );
+}
+
 export async function evaluateCrossFamilyLaneAdmissionWithEvidence(
   input,
   pullPath,
   readJson
 ) {
   const initial = evaluateCrossFamilyLaneAdmission(input);
-  if (initial.reason !== 'capy-review-model-missing') return initial;
+  const head = String(input.headSha ?? '').toLowerCase();
+  const unnamed = initial.reason === 'capy-review-model-missing';
+  const named =
+    initial.allowed &&
+    initial.reason !== 'non-agent-pr' &&
+    hasNamedCapyReview(input, head);
+  if (!unnamed && !named) return initial;
+  const unreadable = {
+    allowed: false,
+    reason: 'capy-inline-evidence-unreadable',
+  };
   try {
-    const head = String(input.headSha ?? '').toLowerCase();
-    const changedFiles = await readCrossFamilyChangedFiles(
-      pullPath,
-      head,
-      readJson
-    );
-    if (classifyCrossFamilyChanges(changedFiles, head).sensitive)
+    const changedFiles = unnamed
+      ? await readCrossFamilyChangedFiles(pullPath, head, readJson)
+      : input.changedFiles;
+    if (unnamed && classifyCrossFamilyChanges(changedFiles, head).sensitive)
       return initial;
     const inlineComments = await readCrossFamilyInlineComments(
       pullPath,
       readJson
     );
+    if (
+      named &&
+      !inlineComments?.every(
+        comment =>
+          typeof comment?.body === 'string' &&
+          typeof comment?.user?.login === 'string' &&
+          comment.user.login.trim()
+      )
+    )
+      return unreadable;
     return evaluateCrossFamilyLaneAdmission({
       ...input,
       changedFiles,
       inlineComments,
     });
   } catch {
-    return initial;
+    return named ? unreadable : initial;
   }
 }

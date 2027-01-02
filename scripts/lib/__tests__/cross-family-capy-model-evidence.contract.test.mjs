@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluateCrossFamilyLaneAdmission } from '../cross-family-lane-admission.mjs';
+import {
+  evaluateCrossFamilyLaneAdmission,
+  evaluateCrossFamilyLaneAdmissionWithEvidence,
+} from '../cross-family-lane-admission.mjs';
 
 const HEAD = 'ac15d1860d52c019c9452fe38bc8e09eb4f5f5b9';
 const OLD_HEAD = 'b'.repeat(40);
@@ -178,4 +181,144 @@ test('ordinary Capy badge and note prose are not model declarations', () => {
   });
   assert.equal(verdict.allowed, true, verdict.reason);
   assert.equal(verdict.reason, 'capy-clean-review-everyday');
+});
+
+const sameFamilyBody = 'Reviewer-model: openai/gpt-6.3-astra';
+const firstReview = {
+  ...cleanReview,
+  submitted_at: '2026-12-31T20:00:00Z',
+};
+const namedChange = {
+  ...everydayChange,
+  pr: openAiWriter,
+  reviews: [
+    firstReview,
+    {
+      ...cleanReview,
+      body: `${cleanReview.body}\nReviewer-model: anthropic/claude-opus-5-5`,
+    },
+  ],
+};
+const inline = (original_commit_id, commit_id = HEAD) => ({
+  body: sameFamilyBody,
+  user: cleanReview.user,
+  original_commit_id,
+  commit_id,
+});
+const issueComment = (createdAt, updatedAt) => ({
+  body: sameFamilyBody,
+  authorLogin: cleanReview.user.login,
+  createdAt,
+  updatedAt,
+});
+const old = '2026-12-31T19:59:59Z';
+const current = '2026-12-31T20:00:01Z';
+for (const [name, evidence, allowed] of [
+  [
+    'an earlier same-head review',
+    {
+      reviews: [
+        { ...firstReview, body: sameFamilyBody },
+        namedChange.reviews[1],
+      ],
+    },
+    false,
+  ],
+  ['a current-head inline comment', { inlineComments: [inline(HEAD)] }, false],
+  [
+    'a later same-head issue comment',
+    { comments: [issueComment(current)] },
+    false,
+  ],
+  [
+    'an older issue comment updated on this head',
+    { comments: [issueComment(old, current)] },
+    false,
+  ],
+  ['an undated issue comment', { comments: [issueComment()] }, false],
+  [
+    'an inline comment with unreadable original commit',
+    { inlineComments: [inline('unknown')] },
+    false,
+  ],
+  ['a pre-head issue comment', { comments: [issueComment(old, old)] }, true],
+  [
+    'an old-head inline comment re-pinned to the current head',
+    { inlineComments: [inline(OLD_HEAD)] },
+    true,
+  ],
+]) {
+  test(`named exact-head review ${allowed ? 'ignores' : 'holds on'} ${name}`, () => {
+    const verdict = evaluateCrossFamilyLaneAdmission({
+      ...namedChange,
+      ...evidence,
+    });
+    assert.equal(verdict.allowed, allowed, verdict.reason);
+    assert.equal(
+      verdict.reason,
+      allowed ? 'cross-family-capy-native-review' : 'same-family'
+    );
+  });
+}
+
+const PULL = 'repos/jovieinc/jovie/pulls/42';
+const otherComment = { user: { login: 'human' }, body: 'Informational note' };
+for (const [name, read] of [
+  [
+    'failed',
+    () => {
+      throw new Error('unavailable');
+    },
+  ],
+  ['malformed', () => [{}]],
+  ['cut-off', () => Array.from({ length: 100 }, () => otherComment)],
+]) {
+  test(`named exact-head review holds on a ${name} inline read`, async () => {
+    const verdict = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+      namedChange,
+      PULL,
+      read
+    );
+    assert.equal(verdict.allowed, false, verdict.reason);
+    assert.equal(verdict.reason, 'capy-inline-evidence-unreadable');
+  });
+}
+
+test('named exact-head review sees current-head inline evidence beyond the first page', async () => {
+  const pages = [];
+  const verdict = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+    namedChange,
+    PULL,
+    path => {
+      pages.push(path);
+      return pages.length === 1
+        ? Array.from({ length: 100 }, () => otherComment)
+        : [inline(HEAD)];
+    }
+  );
+  assert.equal(verdict.allowed, false, verdict.reason);
+  assert.equal(verdict.reason, 'same-family');
+  assert.deepEqual(
+    pages,
+    [1, 2].map(page => `${PULL}/comments?per_page=100&page=${page}`)
+  );
+});
+
+test('named exact-head review does not read inline evidence after an existing hold', async () => {
+  let reads = 0;
+  const verdict = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+    {
+      ...namedChange,
+      reviews: [
+        { ...cleanReview, body: `${cleanReview.body}\n${sameFamilyBody}` },
+      ],
+    },
+    PULL,
+    () => {
+      reads++;
+    }
+  );
+  assert.equal(verdict.allowed, false);
+  assert.equal(verdict.reason, 'same-family');
+  assert.equal(reads, 0);
 });
