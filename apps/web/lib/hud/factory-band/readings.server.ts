@@ -5,7 +5,7 @@ import { getAdminCapacity } from '@/lib/admin/capacity';
 import { createWebLinearClient } from '@/lib/api-client/server';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
-import { NEEDS_TIM_DECISION_REQUEST_LABELS } from '@/lib/ovie/needs-tim-labels.mjs';
+import { NEEDS_TIM_DECISION_REQUEST_LABELS } from '@/lib/linear/needs-tim-labels.mjs';
 import { getRedis } from '@/lib/redis';
 import type { HudAccessMode } from '@/types/hud';
 import {
