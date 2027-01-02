@@ -285,6 +285,22 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      # Fetching the packages cold took 3 to 9 of this job's 35 minutes. iOS CI
+      # saves them under this key; this job runs PR code, so it only restores.
+      - name: Show Xcode version
+        id: xcode-version
+        run: |
+          set -euo pipefail
+          printf 'cache_key=%s\n' "$(xcodebuild -version | shasum -a 256 | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Restore Swift package cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .build/ios-ci/SourcePackages
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-swiftpm-${{ steps.xcode-version.outputs.cache_key }}-${{ hashFiles('apps/ios/Jovie.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}-${{ hashFiles('apps/ios/Jovie.xcodeproj/project.pbxproj') }}
+          restore-keys: |
+            ${{ runner.os }}-swiftpm-${{ steps.xcode-version.outputs.cache_key }}-${{ hashFiles('apps/ios/Jovie.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}-
       - name: Capture asserted XCTest screens
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}

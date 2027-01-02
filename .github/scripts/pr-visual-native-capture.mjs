@@ -93,6 +93,9 @@ async function capturePlatform(platform, requested) {
     destination,
     '-derivedDataPath',
     join(work, 'build'),
+    // iOS CI's cached packages land here; without them xcodebuild fetches.
+    '-clonedSourcePackagesDirPath',
+    '.build/ios-ci/SourcePackages',
     ...args,
     ...settings,
   ];
