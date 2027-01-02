@@ -34,6 +34,8 @@ from gh_read_policy import gh_read_only  # noqa: E402  (read-token routing polic
 import cloud_lane  # noqa: E402  (JOV-10357 draft-only origin check; leaf module, no runner import)
 import checkout_claim, disk_guard  # noqa: E402
 import lifecycle, pr_wip, repair_order, repair_win  # noqa: E402  (pr_wip: per-producer WIP census; repair_order: fair claims)
+import dirty_rebase_bot  # noqa: E402
+import lane_fix_red_ttl  # noqa: E402
 import stale_enroll_labels  # noqa: E402
 from label_episodes import RELAY_RED_LABELLER, head_first_seen, label_episode, label_episode_applier  # noqa: E402
 
@@ -1347,7 +1349,8 @@ def backlog_targets(prs: list[dict], disabled: set[str], kinds=("conflict", "gre
 
 def list_open(sh=run) -> list[dict]:
     listed = sh(["gh", "pr", "list", "--repo", REPO, "--state", "open", "--limit", "300", "--json",
-                 "number,headRefName,headRefOid,isDraft,mergeable,mergeStateStatus,isCrossRepository,labels"], timeout=180)
+                 "number,headRefName,headRefOid,isDraft,mergeable,mergeStateStatus,isCrossRepository,"
+                 "isInMergeQueue,labels"], timeout=180)
     return json.loads(listed.stdout or "[]") if listed.returncode == 0 else []
 
 
@@ -1388,6 +1391,9 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
         if enroll_wake:
             wakes += 1
             added.append((number, "enroll-wake" if wake_green_enroll(number, sh) else "enroll-wake-failed"))
+    now = time.time()
+    added.extend(lane_fix_red_ttl.scan_lane_fix_red_stalls(prs, now, sh))
+    added.extend(dirty_rebase_bot.sweep_dirty_rebase(prs, now, sh))
     return added
 
 

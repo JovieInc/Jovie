@@ -253,9 +253,20 @@ jobs:
           sparse-checkout: |
             scripts/lanes
             scripts/apiclient
-            packages/api-client/providers.json
-            scripts/lib/github-rate-limit.mjs
+            scripts/emit-factory-failure.mjs
+            packages/api-client
+            scripts/lib
+            .github/actions/prime-node-toolcache
+            .nvmrc
           sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (factory-failure emit)
+        if: hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
+        uses: ./.github/actions/prime-node-toolcache
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
 
       # 2026-10-13: the relay was the shared GITHUB_TOKEN bucket's top caller
       # (75 executed runs in 55 minutes) in three quota storms. Reads move to
@@ -286,6 +297,8 @@ jobs:
           # to a personal key (Tim 2026-10-20).
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           LANES_RELAY_LINEAR: "1"
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET: ${{ secrets.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET }}
         run: python3 scripts/lanes/pr_events.py "$MODE"
 
       # 2026-10-29: this relay is the one topology-approved remediation dispatcher, but nothing
