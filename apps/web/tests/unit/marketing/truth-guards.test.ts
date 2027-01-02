@@ -46,6 +46,23 @@ describe('published terms match the offer (phase 1 truth guard)', () => {
   });
 });
 
+describe('legal pages carry the YouTube API Services disclosures (COMPLIANCE API-1)', () => {
+  const privacy = read('content/legal/privacy.md');
+  const terms = read('content/legal/terms.md');
+
+  it('privacy policy names YouTube API Services and links the Google Privacy Policy', () => {
+    expect(privacy).toContain('Jovie uses YouTube API Services');
+    expect(privacy).toContain('](https://policies.google.com/privacy)');
+    expect(privacy).toMatch(/refresh or delete[^.]*within 30 days/u);
+  });
+
+  it('terms bind users to the YouTube Terms of Service', () => {
+    expect(terms).toMatch(
+      /agree to be bound by the \[YouTube Terms of Service\]\(https:\/\/www\.youtube\.com\/t\/terms\)/u
+    );
+  });
+});
+
 describe('marketing illustrations are labelled and carry no placeholder identities', () => {
   const marketingSources = [
     ...listFiles('components/marketing'),
