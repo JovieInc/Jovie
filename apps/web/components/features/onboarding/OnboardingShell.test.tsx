@@ -7,6 +7,7 @@ import {
   useOnboardingClaimRetry,
 } from '@/hooks/useOnboardingClaimHandoff';
 import { OnboardingShell } from './OnboardingShell';
+import { isOnboardingStepGuardState } from './useOnboardingBrowserBack';
 
 vi.mock('@/components/organisms/sidebar', () => ({
   SidebarProvider: ({ children }: { readonly children: ReactNode }) => (
@@ -517,6 +518,41 @@ describe('OnboardingShell status', () => {
     expect(turnstileProps.current?.instruction).toBe(
       'One quick check before we send'
     );
+  });
+});
+
+describe('OnboardingShell browser back (JOV-18766)', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/start');
+  });
+
+  it('the browser Back goes one step back while a step has a way back', () => {
+    render(<OnboardingShell sessionLabel='pending' />);
+    expect(chatProps.current?.onBackChange).toBeTypeOf('function');
+
+    const stepBack = vi.fn();
+    act(() => chatProps.current?.onBackChange?.(stepBack));
+    expect(screen.getByTestId('onboarding-step-back')).toBeInTheDocument();
+    expect(isOnboardingStepGuardState(window.history.state)).toBe(true);
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    });
+    expect(stepBack).toHaveBeenCalledTimes(1);
+    expect(isOnboardingStepGuardState(window.history.state)).toBe(true);
+  });
+
+  it('the browser Back still leaves from the first step', () => {
+    render(<OnboardingShell sessionLabel='pending' />);
+    expect(screen.queryByTestId('onboarding-step-back')).toBeNull();
+    expect(isOnboardingStepGuardState(window.history.state)).toBe(false);
+
+    expect(() =>
+      act(() => {
+        window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+      })
+    ).not.toThrow();
+    expect(isOnboardingStepGuardState(window.history.state)).toBe(false);
   });
 });
 

@@ -1,4 +1,3 @@
-import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -20,6 +19,7 @@ import {
   runSignupAdmission,
   walkRunId,
 } from '../../golden-path-walk/run-signup-admission.mjs';
+import { fakeSignupWalkPage } from './fake-signup-walk-page.mjs';
 
 const ORIGIN = 'https://jovie.example';
 const HANDLE = 'canaryartist';
@@ -34,56 +34,24 @@ const admitted = {
 const undecided = { claimed: 0, admissionPending: true };
 
 function fixture({ responses, isPublic = false, waitlistVisit = false }) {
-  let url = ORIGIN;
-  const page = Object.assign(new EventEmitter(), {
-    goto: async target => {
-      url = target;
+  const page = fakeSignupWalkPage({
+    origin: ORIGIN,
+    onFill: id => {
+      if (id !== 'otp-autofill-input') return;
+      if (waitlistVisit)
+        page.emit('request', {
+          isNavigationRequest: () => true,
+          url: () => ORIGIN + '/waitlist',
+        });
+      for (const { status = 200, body } of responses)
+        page.emit('response', {
+          url: () => ORIGIN + '/api/onboarding/claim',
+          request: () => ({ method: () => 'POST' }),
+          ok: () => status < 400,
+          json: async () => body,
+        });
     },
-    url: () => url,
-    waitForURL: async () => {},
-    getByRole: (_role, { name }) => {
-      const locator = {
-        ...element(),
-        and: () => locator,
-        click: async () => {
-          if (name === 'Claim your profile') url = ORIGIN + '/start';
-        },
-      };
-      return locator;
-    },
-    getByTestId: id => element(id),
-    getByLabel: label => element(label),
-    getByText: () => element(),
-    locator: () => element(),
   });
-  function element(id = '') {
-    const locator = {
-      first: () => locator,
-      last: () => locator,
-      filter: () => locator,
-      getByTestId: child => element(child),
-      getByLabel: label => element(label),
-      waitFor: async () => {},
-      isVisible: async () => false,
-      click: async () => {},
-      fill: async () => {
-        if (id !== 'otp-autofill-input') return;
-        if (waitlistVisit)
-          page.emit('request', {
-            isNavigationRequest: () => true,
-            url: () => ORIGIN + '/waitlist',
-          });
-        for (const { status = 200, body } of responses)
-          page.emit('response', {
-            url: () => ORIGIN + '/api/onboarding/claim',
-            request: () => ({ method: () => 'POST' }),
-            ok: () => status < 400,
-            json: async () => body,
-          });
-      },
-    };
-    return locator;
-  }
   const snap = vi.fn();
   return {
     snap,
