@@ -5,7 +5,10 @@ import type { FormEvent } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthInput, FormError, OtpInput } from '@/features/auth/atoms';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
-import { trackFunnelStep } from '@/lib/analytics/signup-funnel-client';
+import {
+  trackFunnelStep,
+  trackSetupOnce,
+} from '@/lib/analytics/signup-funnel-client';
 import {
   AUTH_EMAIL_CHANGE_LABEL,
   AUTH_EMAIL_EMPTY_ERROR,
@@ -31,11 +34,7 @@ import {
   startPostAuthHardNavigation,
 } from '@/lib/auth/same-document-redirect';
 import { logger } from '@/lib/utils/logger';
-import {
-  forgetCodeStep,
-  keepCodeStep,
-  useKeptCodeStep,
-} from './kept-code-step';
+import * as keptCode from './kept-code-step';
 import { type SavePageAuth, useSessionRetry } from './save-page-auth';
 import { useSendCodeBotCheck } from './useSendCodeBotCheck';
 
@@ -97,8 +96,7 @@ export function EmailCodeAuthForm({
   }, [step, onOtpStepChange]);
 
   // Back from the mail app on a fresh page: open the code step they left.
-  useKeptCodeStep(!inSetup, setEmailAddress, setStep);
-
+  keptCode.useKeptCodeStep(!inSetup, setEmailAddress, setStep);
   const cooling = resendCooldown > 0;
   useEffect(() => {
     if (!cooling) return;
@@ -167,7 +165,7 @@ export function EmailCodeAuthForm({
 
         setCode('');
         if (savePage) savePage.sent(trimmedEmail);
-        else keepCodeStep(trimmedEmail);
+        else keptCode.keepCodeStep(trimmedEmail);
         setStep('code');
         setResendCooldown(RESEND_COOLDOWN_SECONDS);
       } catch (error) {
@@ -234,7 +232,7 @@ export function EmailCodeAuthForm({
         });
         if (verifyError) throw verifyError;
         savePage?.complete();
-        forgetCodeStep();
+        keptCode.forgetCodeStep();
 
         // The guard yields to this mark, so the sign-in makes one navigation.
         // Keep the anonymous conversation mounted for in-tab linking and claim.
@@ -244,10 +242,12 @@ export function EmailCodeAuthForm({
         } else startPostAuthHardNavigation(redirectUrl);
       } catch (error) {
         if (isMaxAttemptsError(error)) {
-          forgetCodeStep();
+          keptCode.forgetCodeStep();
           setStep('locked');
           setErrorMessage(null);
         } else {
+          if (mode === 'sign-up' && isInvalidOtp(error))
+            trackSetupOnce({ step: 'auth_start', reason: 'wrong_code' });
           if (savePage && isInvalidOtp(error)) {
             setCode('');
             retry(n => n + 1);
@@ -262,7 +262,7 @@ export function EmailCodeAuthForm({
         setIsPending(false);
       }
     },
-    [emailAddress, isPending, redirectUrl, savePage]
+    [emailAddress, isPending, mode, redirectUrl, savePage]
   );
 
   const handleEmailSubmit = useCallback(
@@ -282,7 +282,7 @@ export function EmailCodeAuthForm({
   );
 
   const handleBackToEmail = useCallback(() => {
-    forgetCodeStep();
+    keptCode.forgetCodeStep();
     setStep('email');
     setCode('');
     setErrorMessage(null);

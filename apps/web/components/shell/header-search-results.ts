@@ -1,6 +1,7 @@
 import { APP_ROUTES } from '@/constants/routes';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 import { formatReleaseArtistLine } from '@/lib/discography/formatting';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import type { ChatConversation } from '@/lib/queries/useChatConversationsQuery';
 
 export type HeaderSearchGroupKind = 'threads' | 'entities' | 'library-assets';
@@ -22,6 +23,8 @@ export interface HeaderSearchResultGroup {
 }
 
 interface SearchableProfile {
+  readonly isPublic: boolean;
+  readonly settings?: unknown;
   readonly id: string;
   readonly displayName: string | null;
   readonly username: string;
@@ -86,14 +89,18 @@ export function buildHeaderSearchGroups(
       )
     )
     .slice(0, RESULT_LIMIT_PER_GROUP)
-    .map(profile => ({
-      id: `profile:${profile.id}`,
-      kind: 'entities' as const,
-      label: profile.displayName?.trim() || profile.username,
-      description: `@${profile.usernameNormalized}`,
-      href: `/${encodeURIComponent(profile.usernameNormalized)}`,
-      provider: profile.provider,
-    }));
+    .map(profile => {
+      const blocker = profileVisitorBlocker(profile);
+      return {
+        id: `profile:${profile.id}`,
+        kind: 'entities' as const,
+        label: profile.displayName?.trim() || profile.username,
+        description: blocker?.message ?? `@${profile.usernameNormalized}`,
+        href:
+          blocker?.href ?? `/${encodeURIComponent(profile.usernameNormalized)}`,
+        provider: profile.provider,
+      };
+    });
   if (entities.length > 0) {
     groups.push({ kind: 'entities', label: 'Entities', items: entities });
   }

@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3112';
 const ELECTRON_CDP_URL =
@@ -247,13 +248,12 @@ async function setupClerkTestingToken(context, fapiHost, testingToken) {
   const proxyPattern = new RegExp(
     `^${escapeRegExp(baseOrigin)}/__clerk/v1/.*?(\\?.*)?$`
   );
-
   await context.route(fapiPattern, appendTestingToken);
   await context.route(proxyPattern, appendTestingToken);
 }
 
 async function newAuthContext(browser, fapiHost, testingToken) {
-  const context = await browser.newContext();
+  const context = await browser.newContext(syntheticBrowser());
   if (testingToken) {
     await setupClerkTestingToken(context, fapiHost, testingToken);
   }

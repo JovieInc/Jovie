@@ -45,7 +45,10 @@ export function registerDesktopHomeGridTests(
     expect(identity).toHaveAttribute('data-hero', 'portrait');
     expect(screen.queryByTestId('profile-desktop-hero-banner')).toBeNull();
     const cover = screen.getByTestId('profile-desktop-cover');
-    expect(cover).toHaveClass('rounded-full', 'size-40');
+    expect(cover).toHaveClass(
+      'rounded-full',
+      'size-(--profile-desktop-lead-size)'
+    );
     expect(within(cover).queryByTestId('profile-desktop-caption')).toBeNull();
     expect(identity).toContainElement(
       screen.getByTestId('profile-desktop-caption')

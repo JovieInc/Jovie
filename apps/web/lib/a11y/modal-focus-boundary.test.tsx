@@ -237,4 +237,64 @@ describe('useModalFocusBoundary', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Parent' })).toBeNull();
   });
+
+  it('returns focus to returnFocusRef after a presentation swap while open', () => {
+    function PresentationSwapHarness() {
+      const [open, setOpen] = useState(false);
+      const [presentation, setPresentation] = useState<'sheet' | 'embedded'>(
+        'sheet'
+      );
+      const openerRef = useRef<HTMLButtonElement | null>(null);
+      const modalRef = useRef<HTMLDivElement | null>(null);
+      useModalFocusBoundary(modalRef, open, {
+        onDismiss: () => setOpen(false),
+        instanceKey: presentation,
+        returnFocusRef: openerRef,
+      });
+
+      return (
+        <div>
+          <button ref={openerRef} type='button' onClick={() => setOpen(true)}>
+            Menu
+          </button>
+          {open ? (
+            <div
+              ref={modalRef}
+              role='dialog'
+              aria-modal='true'
+              aria-label='Profile menu'
+              tabIndex={-1}
+              data-presentation={presentation}
+            >
+              <button type='button'>In-menu action</button>
+              <button
+                type='button'
+                onClick={() =>
+                  setPresentation(current =>
+                    current === 'sheet' ? 'embedded' : 'sheet'
+                  )
+                }
+              >
+                Swap presentation
+              </button>
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+
+    render(<PresentationSwapHarness />);
+    const trigger = screen.getByRole('button', { name: 'Menu' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const inMenu = screen.getByRole('button', { name: 'In-menu action' });
+    inMenu.focus();
+    fireEvent.click(screen.getByRole('button', { name: 'Swap presentation' }));
+    expect(
+      screen.getByRole('dialog', { name: 'Profile menu' })
+    ).toHaveAttribute('data-presentation', 'embedded');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Profile menu' })).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
 });

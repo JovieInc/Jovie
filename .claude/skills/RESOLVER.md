@@ -13,6 +13,7 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **canary**: .agents/skills/gstack/canary/SKILL.md
 - **careful**: .agents/skills/gstack/careful/SKILL.md
 - **codex**: .agents/skills/gstack/codex/SKILL.md
+- **command-pack**: .claude/skills/command-pack/SKILL.md
 - **connect-chrome**: .agents/skills/gstack/connect-chrome/SKILL.md
 - **copywriting**: .claude/skills/copywriting/SKILL.md
 - **cso**: .agents/skills/gstack/cso/SKILL.md
@@ -20,10 +21,12 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **design-canonical**: .claude/skills/design-canonical/SKILL.md | .agents/skills/gstack/design-canonical/SKILL.md
 - **design-consultation**: .agents/skills/gstack/design-consultation/SKILL.md
 - **design-html**: .agents/skills/gstack/design-html/SKILL.md
+- **design-principles**: .claude/skills/design-principles/SKILL.md
 - **design-review**: .agents/skills/gstack/design-review/SKILL.md
 - **design-shotgun**: .agents/skills/gstack/design-shotgun/SKILL.md
 - **design-system**: .claude/skills/design-system/SKILL.md
 - **document-release**: .agents/skills/gstack/document-release/SKILL.md
+- **empirical-research**: .claude/skills/empirical-research/SKILL.md
 - **eve**: .claude/skills/eve/SKILL.md | .agents/skills/eve/SKILL.md
 - **find-skills**: .claude/skills/find-skills/SKILL.md | .agents/skills/find-skills/SKILL.md
 - **freeze**: .agents/skills/gstack/freeze/SKILL.md
@@ -39,13 +42,16 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **learn**: .agents/skills/gstack/learn/SKILL.md
 - **load-investors**: .claude/skills/load-investors/SKILL.md
 - **make-it-feel-better**: .claude/skills/make-it-feel-better/SKILL.md
+- **next-linear**: .claude/skills/next-linear/SKILL.md
 - **nightly-test-agent**: .agents/skills/nightly-test-agent/SKILL.md
 - **office-hours**: .agents/skills/gstack/office-hours/SKILL.md
 - **perf-loop**: .agents/skills/gstack/perf-loop/SKILL.md
 - **plan-ceo-review**: .agents/skills/gstack/plan-ceo-review/SKILL.md
 - **plan-design-review**: .agents/skills/gstack/plan-design-review/SKILL.md
 - **plan-eng-review**: .agents/skills/gstack/plan-eng-review/SKILL.md
+- **pr-ship**: .claude/skills/pr-ship/SKILL.md
 - **product-design-loop**: .claude/skills/product-design-loop/SKILL.md
+- **project-goals**: .claude/skills/project-goals/SKILL.md
 - **qa**: .claude/skills/qa/SKILL.md | .agents/skills/gstack/qa/SKILL.md
 - **qa-only**: .agents/skills/gstack/qa-only/SKILL.md
 - **qa-swarm**: .claude/skills/qa-swarm/SKILL.md

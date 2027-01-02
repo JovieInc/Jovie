@@ -801,18 +801,6 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
         if not sha:
             raise ValueError("main SHA missing")
         combined = gh_json(repo, f"commits/{sha}/status")
-        check_runs: list[dict[str, Any]] = []
-        for page in range(1, 11):
-            checks = gh_json(repo, f"commits/{sha}/check-runs?per_page=100&page={page}")
-            page_runs = checks.get("check_runs", [])
-            if not isinstance(page_runs, list):
-                page_runs = []
-            check_runs.extend(page_runs)
-            if len(page_runs) < 100:
-                break
-        # Name-filtered pagination. The unfiltered scan above is optional-check
-        # evidence and stops on a short page; Main Release Ready on a later
-        # page (d15d0c50 page 3) still has to be found.
         release_attempts = list_named_check_runs(repo, sha, "Main Release Ready")
         if not _real_release_attempts(release_attempts):
             if is_jovie_repository(repo):
@@ -836,6 +824,18 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
                         "conclusion": combined_state,
                     },
                 }
+        check_runs: list[dict[str, Any]] = []
+        for page in range(1, 11):
+            try:
+                checks = gh_json(repo, f"commits/{sha}/check-runs?per_page=100&page={page}")
+            except (OSError, subprocess.SubprocessError, ValueError, json.JSONDecodeError):
+                break
+            page_runs = checks.get("check_runs", [])
+            if not isinstance(page_runs, list):
+                break
+            check_runs.extend(page_runs)
+            if len(page_runs) < 100:
+                break
         # JOV-4970: main health binds to the versioned required-check contract
         # and the exact generation marker, not to every check run on the SHA.
         # Optional lanes (Generate Screenshots, agent suites) stay observable

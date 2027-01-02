@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "empirical-research",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Users report slowness — reproduce and measure before we change code",
+        "source": "golden"
+      },
+      {
+        "prompt": "Measure checkout latency before and after the fix — reproduce on staging first",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Write the marketing headline for the launch email",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

@@ -15,7 +15,7 @@ type CurrentUserEntitlements = Awaited<
 
 const RETOUCH_UNPROVISIONED: RetouchCapability = {
   availability: 'unavailable',
-  reason: "Photo retouching isn't available yet.",
+  reason: "Jovie can't edit photos.",
   reasonCode: 'TOOL_UNPROVISIONED',
 };
 

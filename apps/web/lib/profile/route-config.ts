@@ -85,7 +85,7 @@ export type ProfileRouteKey =
 
 /**
  * Equal-weight public destinations. Order is fixed (JOV-6198).
- * Get updates is an action, not a destination — see PUBLIC_PROFILE_ACTIONS.
+ * Get Alerts is an action, not a destination — see PUBLIC_PROFILE_ACTIONS.
  */
 export const BOTTOM_TAB_KEYS = [
   'profile',
@@ -126,7 +126,7 @@ export interface PublicProfileNavigationDestination {
 export interface PublicProfileNavigationAction {
   readonly id: PublicProfileActionId;
   readonly routeKey: 'mode-subscribe';
-  readonly label: 'Get updates';
+  readonly label: 'Get Alerts';
   readonly availability: 'fan-capture';
   readonly audience: 'public';
   readonly kind: 'action';
@@ -203,7 +203,7 @@ export const PUBLIC_PROFILE_ACTIONS = [
   {
     id: 'subscribe',
     routeKey: 'mode-subscribe',
-    label: 'Get updates',
+    label: 'Get Alerts',
     availability: 'fan-capture',
     audience: 'public',
     kind: 'action',
@@ -329,7 +329,7 @@ export function validatePublicProfileActions(
   }
 
   for (const action of actions) {
-    if (action.kind !== 'action' || action.label !== 'Get updates') {
+    if (action.kind !== 'action' || action.label !== 'Get Alerts') {
       issues.push('action-contract-drift');
     }
     if (action.availability !== 'fan-capture') {
@@ -376,7 +376,7 @@ if (PUBLIC_PROFILE_ACTION_ISSUES.length > 0) {
 export function getPermittedPublicProfileNavigation(_options?: {
   readonly fanCaptureEnabled?: boolean;
 }): readonly PublicProfileNavigationDestination[] {
-  // Destinations are always-on. Fan-capture only gates the Get updates action.
+  // Destinations are always-on. Fan-capture only gates the Get Alerts action.
   return PUBLIC_PROFILE_NAVIGATION;
 }
 
@@ -561,7 +561,7 @@ export const PROFILE_ROUTE_CONFIG: Record<ProfileRouteKey, ProfileRouteConfig> =
     'mode-subscribe': {
       key: 'mode-subscribe',
       category: 'top-level',
-      label: 'Get updates',
+      label: 'Get Alerts',
       buildPath: username => `/${username}?mode=subscribe`,
       showBottomTabBar: true,
       activeTab: 'profile',
@@ -994,7 +994,7 @@ export const REDIRECT_SINK_ROUTE_KEYS: readonly ProfileRouteKey[] = [
 
 /**
  * Resolve the active destination for a given mode.
- * Events stays active without dates. Get updates falls back to Home.
+ * Events stays active without dates. Get Alerts falls back to Home.
  */
 export function resolveActiveTab(
   mode: string | null | undefined,

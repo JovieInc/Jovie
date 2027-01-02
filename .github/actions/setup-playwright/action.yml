@@ -59,6 +59,9 @@ runs:
     # actions/cache step saved only in its post-job hook, so a job that failed
     # after the install left the next run cold, and cache: restore skipped the
     # restore too. The save runs right after the install instead.
+    # Composite actions cannot set timeout-minutes on steps; cache restore is
+    # bounded by timeout-minutes on the workflow step that calls this action
+    # (see ci-fast-remaining-shards) or the job timeout elsewhere.
     - name: Restore Playwright browsers
       id: browser-cache
       if: steps.runner-prereqs.outputs.playwright_warm != 'true' && inputs.cache != 'false'
@@ -72,7 +75,18 @@ runs:
     - name: Install Playwright (Chromium)
       if: steps.runner-prereqs.outputs.playwright_warm != 'true'
       shell: bash
-      run: pnpm --filter=@jovie/web exec playwright install chromium
+      run: |
+        set -euo pipefail
+        PLAYWRIGHT_SETUP_STEP_TIMEOUT="${PLAYWRIGHT_SETUP_STEP_TIMEOUT:-15m}"
+        for attempt in 1 2 3; do
+          if timeout --preserve-status "$PLAYWRIGHT_SETUP_STEP_TIMEOUT" pnpm --filter=@jovie/web exec playwright install chromium; then
+            exit 0
+          fi
+          [[ "$attempt" -lt 3 ]] || break
+          sleep $((attempt * 15))
+        done
+        echo "::error title=Playwright Chromium install failed::playwright install chromium did not succeed after 3 attempts"
+        exit 1
 
     - name: Save Playwright browsers
       if: steps.runner-prereqs.outputs.playwright_warm != 'true' && steps.browser-cache.outputs.cache-hit != 'true' && inputs.cache == 'true' && runner.environment == 'github-hosted'
@@ -222,4 +236,15 @@ runs:
     - name: Install WebKit for mobile signup
       if: inputs.webkit == 'true'
       shell: bash
-      run: pnpm --filter=@jovie/web exec playwright install --with-deps webkit
+      run: |
+        set -euo pipefail
+        PLAYWRIGHT_SETUP_STEP_TIMEOUT="${PLAYWRIGHT_SETUP_STEP_TIMEOUT:-15m}"
+        for attempt in 1 2 3; do
+          if timeout --preserve-status "$PLAYWRIGHT_SETUP_STEP_TIMEOUT" pnpm --filter=@jovie/web exec playwright install --with-deps webkit; then
+            exit 0
+          fi
+          [[ "$attempt" -lt 3 ]] || break
+          sleep $((attempt * 15))
+        done
+        echo "::error title=Playwright WebKit install failed::playwright install webkit did not succeed after 3 attempts"
+        exit 1

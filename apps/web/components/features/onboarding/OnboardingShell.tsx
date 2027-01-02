@@ -24,9 +24,7 @@ import {
 import { SidebarProvider } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
 import { OnboardingClaimHandoffProvider } from '@/hooks/useOnboardingClaimHandoff';
-import { track } from '@/lib/analytics';
 import { publicEnv } from '@/lib/env-public';
-import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
 import {
   getBrowserTurnstileHostname,
   resolveOnboardingTurnstileSiteKey,
@@ -107,12 +105,6 @@ function SetupShell({
   const [turnstileFocusSignal, setTurnstileFocusSignal] = useState(0);
   const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [claimTrigger, setClaimTrigger] = useState(0);
-
-  useEffect(() => {
-    track(ONBOARDING_FUNNEL_EVENTS.ONBOARDING_STARTED, {
-      surface: 'start_chat',
-    });
-  }, []);
 
   const [conversationStarted, setConversationStarted] = useState(false);
   // "Start Over" means nothing before there is a conversation to discard.

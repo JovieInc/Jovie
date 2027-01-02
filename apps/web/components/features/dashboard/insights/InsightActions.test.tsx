@@ -17,6 +17,7 @@ afterEach(() => {
 });
 
 describe('InsightActions certificate', () => {
+  // Class literal changes must stay compile-ratchet-clean; behavior stays covered below.
   it.each([
     ['Dismiss', 'dismissed'],
     ['Done', 'acted_on'],

@@ -10,6 +10,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { assertProductionLagWithinBound } from './production-lag-guard.mjs';
+import { resolveSupersededCatchUp } from './production-superseded-catchup.mjs';
 
 const STAGING_PATH = '.github/workflows/staging-controller.yml';
 const CI_PATH = '.github/workflows/ci.yml';
@@ -261,8 +263,23 @@ export function resolveStagingReleaseSource({
   };
 }
 
+export function formatLagGuardFailure(lagError) {
+  const detail =
+    lagError instanceof Error ? lagError.message : String(lagError);
+  return `production lag guard: ${detail}`;
+}
+
+export function mergeSupersededCatchUp(result, caught) {
+  if (result?.eligible || result?.outcome !== 'superseded' || !caught)
+    return result;
+  return caught;
+}
+
 export function describeReleaseSource(result, trigger) {
   const source = `staging run ${trigger.id} attempt ${trigger.run_attempt}, CI run ${result.ci.id} attempt ${result.ci.run_attempt}`;
+  if (result.catchUp) {
+    return `Staging generation ${result.catchUp.fromSha} finished as superseded (${source}); production rebound to deployed ${result.sha} on staging run ${result.catchUp.stagingRunId} because ${result.catchUp.reason}.`;
+  }
   return result.eligible
     ? `Staging generation ${result.sha} finished as ${result.outcome} (${source}); production release is eligible.`
     : `Staging generation ${result.sha} finished as ${result.outcome} (${source}); production release skipped: a newer staging generation replaces it.`;
@@ -321,33 +338,81 @@ export function command(
   requireEvidence(false, `evidence transport failed: ${args[0]}`);
 }
 
+function fetchBuildInfo(url) {
+  return JSON.parse(
+    command([
+      'curl',
+      '--fail',
+      '--silent',
+      '--connect-timeout',
+      '5',
+      '--max-time',
+      '15',
+      '-H',
+      'Cache-Control: no-cache',
+      url,
+    ])
+  );
+}
+
 export function runStagingReleaseSource(env = process.env) {
   const directory = mkdtempSync(
     join(env.RUNNER_TEMP || tmpdir(), 'staging-completion-')
   );
   try {
     const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
-    const result = resolveStagingReleaseSource({
+    const api = route => JSON.parse(command(['gh', 'api', route]));
+    const readArtifact = (id, name) => {
+      const zip = join(directory, `${id}.zip`);
+      writeFileSync(
+        zip,
+        command(
+          [
+            'gh',
+            'api',
+            `repos/${env.GITHUB_REPOSITORY}/actions/artifacts/${id}/zip`,
+          ],
+          { encoding: 'buffer' }
+        )
+      );
+      // Read the one data entry; never extract executable artifact contents.
+      return JSON.parse(command(['unzip', '-p', zip, name]));
+    };
+    let result = resolveStagingReleaseSource({
       repository: env.GITHUB_REPOSITORY,
       trigger: event.workflow_run,
-      api: route => JSON.parse(command(['gh', 'api', route])),
-      readArtifact: (id, name) => {
-        const zip = join(directory, `${id}.zip`);
-        writeFileSync(
-          zip,
-          command(
-            [
-              'gh',
-              'api',
-              `repos/${env.GITHUB_REPOSITORY}/actions/artifacts/${id}/zip`,
-            ],
-            { encoding: 'buffer' }
-          )
-        );
-        // Read the one data entry; never extract executable artifact contents.
-        return JSON.parse(command(['unzip', '-p', zip, name]));
-      },
+      api,
+      readArtifact,
     });
+    if (!result.eligible && result.outcome === 'superseded') {
+      const caught = resolveSupersededCatchUp({
+        repository: env.GITHUB_REPOSITORY,
+        completion: {
+          outcome: result.outcome,
+          sha: result.sha,
+        },
+        api,
+        readArtifact,
+        fetchJson: fetchBuildInfo,
+        bindReleaseSource: resolveStagingReleaseSource,
+      });
+      result = mergeSupersededCatchUp(result, caught);
+    }
+    if (!result.eligible) {
+      const maxLagMinutes = Number(
+        env.MAX_LAG_MINUTES ?? env.PRODUCTION_MAX_LAG_MINUTES ?? '120'
+      );
+      try {
+        assertProductionLagWithinBound({
+          repository: env.GITHUB_REPOSITORY,
+          api,
+          fetchJson: fetchBuildInfo,
+          maxLagMinutes,
+        });
+      } catch (lagError) {
+        throw new Error(formatLagGuardFailure(lagError));
+      }
+    }
     appendFileSync(
       env.GITHUB_OUTPUT,
       `ci=${JSON.stringify(result.ci)}\neligible=${result.eligible}\nstaging_artifact_id=${result.stagingArtifactId}\n`

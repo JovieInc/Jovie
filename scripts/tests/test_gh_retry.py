@@ -3988,6 +3988,8 @@ JSON
         ).decode()
         receipt = _controller_repair_receipt()
         encoded_receipt = base64.b64encode(json.dumps(receipt).encode()).decode()
+        agent_pr_body_b64 = base64.b64encode(b"Builder-family: openai\nBuilder-session: bc-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\n").decode()
+        capy_body_b64 = base64.b64encode(b"Capy found no issues.\nReviewer-model: claude-sonnet-4-20250514\n").decode()
         state_file = tmp_path / "queued"
         state_file.write_text("0", encoding="utf-8")
         status_log = tmp_path / "statuses"
@@ -4005,6 +4007,7 @@ JSON
                 main_calls='{main_calls}'
                 head='{head}'
                 main='{main}'
+                agent_pr_body=$(printf '%s' '{agent_pr_body_b64}' | base64 --decode)
                 pr_node='PR_kwDO_native_904'
                 queued=$(<"$state_file")
                 state_json() {{
@@ -4015,21 +4018,15 @@ JSON
                     entry=null; auto=null
                   fi
                   jq -nc --arg id "$pr_node" --arg head "$head" --argjson q "$queued" \
-                    --argjson entry "$entry" --argjson auto "$auto" \
-                    '{{id:$id,number:904,state:"OPEN",isDraft:false,headRefOid:$head,headRefName:"codex/controller-repair",baseRefName:"main",mergeable:"MERGEABLE",mergeStateStatus:"CLEAN",labels:{{nodes:[]}},isInMergeQueue:($q == 1),mergeQueueEntry:$entry,autoMergeRequest:$auto}}'
+                    --argjson entry "$entry" --argjson auto "$auto" --arg pr_body "$agent_pr_body" \
+                    '{{id:$id,number:904,state:"OPEN",isDraft:false,headRefOid:$head,headRefName:"codex/controller-repair",baseRefName:"main",body:$pr_body,mergeable:"MERGEABLE",mergeStateStatus:"CLEAN",labels:{{nodes:[]}},isInMergeQueue:($q == 1),mergeQueueEntry:$entry,autoMergeRequest:$auto}}'
                 }}
-                if [[ "$1 $2" == "pr list" ]]; then
-                  echo '[{{"n":904,"t":"Controller repair","draft":false,"m":"MERGEABLE","ms":"CLEAN","head":"codex/controller-repair","headOid":"{head}","base":"main","body":"","L":[],"fail":[],"q":false}}]'; exit 0
-                fi
-                if [[ "$1 $2" == "pr checks" ]]; then
-                  echo '[{{"name":"PR Ready","bucket":"pass","state":"SUCCESS"}},{{"name":"Migration Guard","bucket":"pass","state":"SUCCESS"}},{{"name":"Fork PR Gate","bucket":"pass","state":"SUCCESS"}},{{"name":"PR Size Guard","bucket":"pass","state":"SUCCESS"}},{{"name":"check-vercel-function-size","bucket":"pass","state":"SUCCESS"}},{{"name":"Company guards","bucket":"pass","state":"SUCCESS"}}]'; exit 0
+                if [[ "$1 $2" == "pr list" ]]; then jq -nc --arg head "$head" --arg body "$agent_pr_body" '[{{n:904,t:"Controller repair",draft:false,m:"MERGEABLE",ms:"CLEAN",head:"codex/controller-repair",headOid:$head,base:"main",body:$body,L:[],fail:[],q:false}}]'; exit 0
+                elif [[ "$1 $2" == "pr checks" ]]; then echo '[{{"name":"PR Ready","bucket":"pass","state":"SUCCESS"}},{{"name":"Migration Guard","bucket":"pass","state":"SUCCESS"}},{{"name":"Fork PR Gate","bucket":"pass","state":"SUCCESS"}},{{"name":"PR Size Guard","bucket":"pass","state":"SUCCESS"}},{{"name":"check-vercel-function-size","bucket":"pass","state":"SUCCESS"}},{{"name":"Company guards","bucket":"pass","state":"SUCCESS"}}]'; exit 0
                 fi
                 if [[ "$1 $2" == "pr view" && " $* " == *" --json files "* ]]; then echo '["scripts/drain-pr-queue.sh"]'; exit 0; fi
-                if [[ "$1 $2" == "pr view" ]]; then echo '{{"state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","labels":[],"headRefOid":"{head}","baseRefName":"main","body":""}}'; exit 0; fi
-                if [[ "$1" == api && "$2" == *"/pulls/904/reviews"* ]]; then
-                  review_body=$(printf '%s' '{body}' | base64 --decode)
-                  jq -nc --arg body "$review_body" --arg head "$head" '[[{{id:17219,state:"APPROVED",commit_id:$head,author_association:"MEMBER",user:{{login:"trusted-reviewer"}},body:$body}}]]'; exit 0
-                fi
+                if [[ "$1 $2" == "pr view" ]]; then jq -nc --arg head "$head" --arg body "$agent_pr_body" '{{state:"OPEN",isDraft:false,mergeable:"MERGEABLE",labels:[],headRefOid:$head,baseRefName:"main",body:$body}}'; exit 0; fi
+                if [[ "$1" == api && "$2" == *"/issues/904/comments"* ]]; then echo '[]'; exit 0; elif [[ "$1" == api && "$2" == *"/pulls/904/reviews"* ]]; then review_body=$(printf '%s' '{body}' | base64 --decode); capy_body=$(printf '%s' '{capy_body_b64}' | base64 --decode); jq -nc --arg body "$review_body" --arg capy "$capy_body" --arg head "$head" '[[{{id:17219,state:"APPROVED",commit_id:$head,author_association:"MEMBER",user:{{login:"trusted-reviewer"}},body:$body}},{{id:17220,state:"COMMENTED",commit_id:$head,submitted_at:"2026-09-05T00:00:00Z",user:{{login:"capy-ai[bot]"}},body:$capy}}]]'; exit 0; fi
                 if [[ "$1" == api && "$2" == *"/pulls/904" ]]; then echo '{{"user":{{"login":"itstimwhite"}}}}'; exit 0; fi
                 if [[ "$1" == api && "$2" == *"/git/ref/heads/main"* ]]; then
                   calls=$(<"$main_calls"); calls=$((calls + 1)); echo "$calls" >"$main_calls"
@@ -4057,12 +4054,12 @@ JSON
                   if [[ "$args" == *"MergeQueueEjectionHistory"* ]]; then printf '%s\n' '{{"data":{{"repository":{{"pullRequest":{{"timelineItems":{{"nodes":[]}}}}}}}}}}'; exit 0; fi
                   if [[ "$args" == *"MergeQueuePullRequestState"* ]]; then state=$(state_json); jq -nc --argjson state "$state" '{{data:{{repository:{{pullRequest:$state}}}}}}'; exit 0; fi
                   if [[ "$args" == *"MergeQueueCanonicalMembership"* ]]; then
-                    if [[ "$queued" != 1 ]]; then echo '{{"data":{{"repository":{{"pullRequest":{{"id":"PR_kwDO_native_904","number":904,"state":"OPEN","isDraft":false,"headRefOid":"'"$head"'","headRefName":"codex/controller-repair","baseRefName":"main","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","labels":{{"nodes":[]}},"isInMergeQueue":false,"mergeQueueEntry":null,"autoMergeRequest":null,"timelineItems":{{"nodes":[],"pageInfo":{{"hasNextPage":false}}}}}}}}}}}}'; exit 0; fi
-                    jq -nc --arg id "$pr_node" --arg head "$head" '{{data:{{repository:{{pullRequest:{{id:$id,number:904,state:"OPEN",isDraft:false,headRefOid:$head,headRefName:"codex/controller-repair",baseRefName:"main",mergeable:"MERGEABLE",mergeStateStatus:"CLEAN",labels:{{nodes:[]}},isInMergeQueue:true,mergeQueueEntry:{{id:"MQE_904",state:"QUEUED",position:1,enqueuedAt:"2026-09-05T00:00:00Z",enqueuer:{{__typename:"Bot",login:"jovie-bot"}}}},autoMergeRequest:{{enabledAt:"2026-09-05T00:00:00Z"}},timelineItems:{{nodes:[{{__typename:"AddedToMergeQueueEvent",id:"MQE_EVT_904",createdAt:"2026-09-05T00:00:00Z",actor:{{__typename:"Bot",login:"jovie-bot"}},enqueuer:{{login:"jovie-bot[bot]"}}}}],pageInfo:{{hasNextPage:false}}}}}}}}}}}}'; exit 0
+                    if [[ "$queued" != 1 ]]; then jq -nc --arg head "$head" --arg pr_body "$agent_pr_body" '{{data:{{repository:{{pullRequest:{{id:"PR_kwDO_native_904",number:904,state:"OPEN",isDraft:false,headRefOid:$head,headRefName:"codex/controller-repair",baseRefName:"main",body:$pr_body,mergeable:"MERGEABLE",mergeStateStatus:"CLEAN",labels:{{nodes:[]}},isInMergeQueue:false,mergeQueueEntry:null,autoMergeRequest:null,timelineItems:{{nodes:[],pageInfo:{{hasNextPage:false}}}}}}}}}}'; exit 0; fi
+                    jq -nc --arg id "$pr_node" --arg head "$head" --arg pr_body "$agent_pr_body" '{{data:{{repository:{{pullRequest:{{id:$id,number:904,state:"OPEN",isDraft:false,headRefOid:$head,headRefName:"codex/controller-repair",baseRefName:"main",body:$pr_body,mergeable:"MERGEABLE",mergeStateStatus:"CLEAN",labels:{{nodes:[]}},isInMergeQueue:true,mergeQueueEntry:{{id:"MQE_904",state:"QUEUED",position:1,enqueuedAt:"2026-09-05T00:00:00Z",enqueuer:{{__typename:"Bot",login:"jovie-bot"}}}},autoMergeRequest:{{enabledAt:"2026-09-05T00:00:00Z"}},timelineItems:{{nodes:[{{__typename:"AddedToMergeQueueEvent",id:"MQE_EVT_904",createdAt:"2026-09-05T00:00:00Z",actor:{{__typename:"Bot",login:"jovie-bot"}},enqueuer:{{login:"jovie-bot[bot]"}}}}],pageInfo:{{hasNextPage:false}}}}}}}}}}}}'; exit 0
                   fi
                   if [[ "$args" == *"MergeQueueOpenPullRequestStates"* ]]; then state=$(state_json); jq -nc --argjson state "$state" '{{data:{{repository:{{pullRequests:{{nodes:[$state],pageInfo:{{hasNextPage:false}}}}}}}}}}'; exit 0; fi
                   if [[ "$args" == *"MergeQueueBranchProtection"* ]]; then echo '{{"data":{{"repository":{{"ref":{{"name":"main","branchProtectionRule":null}}}}}}}}'; exit 0; fi
-                  if [[ "$args" == *"MergeQueueLiveConfiguration"* ]]; then echo '{{"data":{{"repository":{{"mergeQueue":{{"configuration":{{"checkResponseTimeout":1200,"maximumEntriesToBuild":1,"maximumEntriesToMerge":10,"mergeMethod":"SQUASH","minimumEntriesToMerge":1,"minimumEntriesToMergeWaitTime":0}}}}}}}}}}'; exit 0; fi
+                  [[ "$args" == *"reviewThreads"* ]] && {{ echo '{{"data":{{"repository":{{"pullRequest":{{"reviewThreads":{{"nodes":[]}}}}}}}}}}'; exit 0; }}; if [[ "$args" == *"MergeQueueLiveConfiguration"* ]]; then echo '{{"data":{{"repository":{{"mergeQueue":{{"configuration":{{"checkResponseTimeout":1200,"maximumEntriesToBuild":1,"maximumEntriesToMerge":10,"mergeMethod":"SQUASH","minimumEntriesToMerge":1,"minimumEntriesToMergeWaitTime":0}}}}}}}}}}'; exit 0; fi
                 fi
                 echo "unexpected gh args: $*" >&2; exit 2
                 """

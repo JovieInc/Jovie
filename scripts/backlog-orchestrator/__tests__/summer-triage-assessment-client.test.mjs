@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { createHash, generateKeyPairSync, verify } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   canonical,
@@ -8,7 +11,6 @@ import {
   LEGACY_GOVERNOR_FENCE_SET_CONTRACT,
   requestSummerAssessment,
   summerAssessmentConfig,
-  TRIAGE_ASSESSMENT_DOMAIN,
   validJevTriageAssessment,
   validLegacyGovernorFenceSet,
   validWorkflowDrainObservation,
@@ -17,9 +19,6 @@ import {
 const pair = generateKeyPairSync('ed25519');
 const privateKey = pair.privateKey
   .export({ format: 'pem', type: 'pkcs8' })
-  .toString();
-const publicKey = pair.publicKey
-  .export({ format: 'pem', type: 'spki' })
   .toString();
 const environment = {
   SUMMER_BOTTLENECK_ORIGIN: 'https://summer.example',
@@ -30,16 +29,6 @@ const delivery = {
   issueId: '68b3e8de-588e-46ba-8209-84329d154627',
   identifier: 'JOV-6500',
   deliveryId: 'delivery-1234567890',
-};
-const receipt = {
-  schema: 'summer.linear-triage-assessment/v1',
-  issueIdentifier: delivery.identifier,
-  issueId: delivery.issueId,
-  deliveryId: delivery.deliveryId,
-  decision: 'urgent-investigation-required',
-  linearUpdatedAt: '2026-09-24T03:59:00.000Z',
-  acceptedInvestigation: false,
-  authorizesDispatch: false,
 };
 
 function governorFenceSet(
@@ -73,12 +62,6 @@ function governorFenceSet(
     fenceSetContract: LEGACY_GOVERNOR_FENCE_SET_CONTRACT,
     families,
   };
-}
-
-/** @param {RequestInit} init */
-function requestBody(init) {
-  assert.ok(typeof init.body === 'string');
-  return JSON.parse(init.body);
 }
 
 test('only the exact ordered issue-bound three-family negative fence set is accepted', () => {
@@ -174,32 +157,46 @@ test('only the exact ordered issue-bound three-family negative fence set is acce
   );
 });
 
-test('the private guard abort signal bounds signed observation transport without retry', async () => {
-  const controller = new AbortController();
-  let calls = 0;
-  const pending = requestSummerAssessment(delivery, {
-    environment,
-    signal: controller.signal,
-    fetchImpl: async (_url, init) => {
-      calls++;
-      assert.ok(init.signal);
-      /** @type {Promise<Response>} */
-      const response = new Promise((_resolve, reject) => {
-        init.signal.addEventListener(
-          'abort',
-          () => reject(init.signal.reason),
-          { once: true }
-        );
-      });
-      return response;
-    },
-  });
-  controller.abort(Error('owned-guard-expired'));
-  await assert.rejects(pending, /owned-guard-expired/);
-  assert.equal(calls, 1);
+test('retired Symphony triage assessment never fetches and names 410', async () => {
+  let fetches = 0;
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => {
+    fetches += 1;
+    throw new Error('network-must-not-run');
+  };
+  try {
+    await assert.rejects(requestSummerAssessment(delivery), /http-410/);
+    await assert.rejects(
+      requestSummerAssessment(delivery, {
+        fetchImpl: async () => {
+          fetches += 1;
+          return Response.json({});
+        },
+      }),
+      /http-410/
+    );
+    assert.equal(fetches, 0);
+  } finally {
+    globalThis.fetch = previous;
+  }
 });
 
-test('validates bounded Jev recommendations and rejects completion, invalid priorities and non-finite confidence', async () => {
+test('tracked sources do not name the retired Symphony triage-assessments route', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+  const needle = ['/summer/v1/symphony/', 'triage-assessments'].join('');
+  for (const relative of [
+    'scripts/backlog-orchestrator/summer-triage-assessment-client.mjs',
+    'scripts/backlog-orchestrator/triage-event-assess.mjs',
+    'scripts/backlog-orchestrator/triage-sweep-resilience.mjs',
+    '.github/workflows/fleet-gate-refresh.yml',
+  ]) {
+    const text = readFileSync(join(root, relative), 'utf8');
+    assert.equal(text.includes(needle), false, relative);
+  }
+  assert.equal(canonical({ b: 1, a: 2 }), '{"a":2,"b":1}');
+});
+
+test('validates bounded Jev recommendations and rejects completion, invalid priorities and non-finite confidence', () => {
   const assessment = {
     schema: 'summer.jev-triage/v1',
     model: 'typesafe-ai/jev',
@@ -245,22 +242,6 @@ test('validates bounded Jev recommendations and rejects completion, invalid prio
       false
     );
   }
-  const result = await requestSummerAssessment(delivery, {
-    environment,
-    fetchImpl: async () => Response.json({ ...receipt, assessment }),
-  });
-  assert.deepEqual(result.assessment, assessment);
-  await assert.rejects(
-    requestSummerAssessment(delivery, {
-      environment,
-      fetchImpl: async () =>
-        Response.json({
-          ...receipt,
-          assessment: { ...assessment, destination: 'Done' },
-        }),
-    }),
-    /assessment-invalid/
-  );
 });
 
 function worldObservation() {
@@ -389,96 +370,6 @@ test('validates fresh canonical World storage observations while retaining separ
   );
 });
 
-test('binds fresh World census opt-in to signed Backlog version and rejects unsolicited observations', async () => {
-  const version = '2026-10-16T20:59:00.000Z';
-  const bound = {
-    ...delivery,
-    expectedState: 'Backlog',
-    expectedLinearUpdatedAt: version,
-    observeLegacyWorkflowDrain: true,
-  };
-  const world = worldObservation();
-  const request = (input, response) =>
-    requestSummerAssessment(input, {
-      environment,
-      now: () => Date.parse(world.observedAt),
-      fetchImpl: async (_url, options) => {
-        const { signature, ...unsigned } = requestBody(options);
-        const verifyBody = body =>
-          verify(
-            null,
-            Buffer.from(`${TRIAGE_ASSESSMENT_DOMAIN}\0${canonical(body)}`),
-            publicKey,
-            Buffer.from(signature.slice('ed25519='.length), 'base64url')
-          );
-        assert.equal(verifyBody(unsigned), true);
-        if (unsigned.observeLegacyWorkflowDrain === true)
-          assert.equal(
-            verifyBody({ ...unsigned, observeLegacyWorkflowDrain: false }),
-            false
-          );
-        return Response.json(response);
-      },
-    });
-  const observed = {
-    ...backlogReceipt(version),
-    workflowDrainObservation: world,
-  };
-  assert.equal(
-    (await request(bound, observed)).workflowDrainObservation.status,
-    'observed'
-  );
-  await assert.rejects(
-    request(bound, backlogReceipt(version)),
-    /assessment-invalid/
-  );
-  await assert.rejects(
-    request({ ...bound, observeLegacyWorkflowDrain: false }, observed),
-    /assessment-invalid/
-  );
-  for (const value of [1, 'true', null])
-    await assert.rejects(
-      request({ ...bound, observeLegacyWorkflowDrain: value }, observed),
-      /backlog-binding-invalid/
-    );
-  await assert.rejects(
-    request({ ...delivery, observeLegacyWorkflowDrain: true }, observed),
-    /backlog-binding-invalid/
-  );
-});
-
-test('signs a bounded host request and validates Summer identity and authority', async () => {
-  const result = await requestSummerAssessment(delivery, {
-    environment,
-    now: () => Date.parse('2026-09-24T04:00:00Z'),
-    fetchImpl: async (url, options) => {
-      assert.equal(
-        url,
-        'https://summer.example/summer/v1/symphony/triage-assessments'
-      );
-      assert.equal(options.method, 'POST');
-      assert.equal(options.redirect, 'error');
-      if (typeof options.body !== 'string')
-        throw new Error('expected-json-body');
-      const body = requestBody(options);
-      const { signature, ...unsigned } = body;
-      assert.equal(body.schema, TRIAGE_ASSESSMENT_DOMAIN);
-      assert.equal(body.issueIdentifier, delivery.identifier);
-      assert.equal(body.requestedAt, '2026-09-24T04:00:00.000Z');
-      assert.ok(
-        verify(
-          null,
-          Buffer.from(`${TRIAGE_ASSESSMENT_DOMAIN}\0${canonical(unsigned)}`),
-          publicKey,
-          Buffer.from(signature.slice('ed25519='.length), 'base64url')
-        )
-      );
-      return Response.json(receipt);
-    },
-  });
-  assert.deepEqual(result, receipt);
-});
-
 test('rejects non-HTTPS destinations and wrong key types', () => {
   assert.throws(
     () =>
@@ -503,297 +394,5 @@ test('rejects non-HTTPS destinations and wrong key types', () => {
         SUMMER_BOTTLENECK_SYMPHONY_OUTCOME_SIGNING_KEY_ID: 'x',
       }),
     /key-id-invalid/
-  );
-});
-
-test('fails closed on provider error or a response claiming dispatch authority', async () => {
-  await assert.rejects(
-    requestSummerAssessment(delivery, {
-      environment,
-      fetchImpl: async () =>
-        Response.json({ code: 'unavailable' }, { status: 503 }),
-    }),
-    /http-503/
-  );
-  await assert.rejects(
-    requestSummerAssessment(delivery, {
-      environment,
-      fetchImpl: async () =>
-        Response.json({ ...receipt, authorizesDispatch: true }),
-    }),
-    /assessment-invalid/
-  );
-  await assert.rejects(
-    requestSummerAssessment(delivery, {
-      environment,
-      fetchImpl: async () => Response.json({ ...receipt, issueId: 'wrong' }),
-    }),
-    /assessment-invalid/
-  );
-});
-
-const backlogReceipt = (version, decision = 'existing-intake-reconcile') => ({
-  ...receipt,
-  state: 'Backlog',
-  priority: 1,
-  linearUpdatedAt: version,
-  decision,
-  backlogIntake: {
-    schema: 'summer.guarded-backlog-intake/v1',
-    status: 'observed',
-    policy: 'existing-guarded-admission',
-    authorizesTransition: false,
-  },
-});
-
-test('binds every Backlog observation and replay to the signed current issue version', async () => {
-  const versions = [
-    '2026-10-16T19:00:00.000Z',
-    '2026-10-16T19:01:00.000Z',
-    '2026-10-16T19:01:00.000Z',
-  ];
-  const signatures = [];
-  for (const version of versions) {
-    const result = await requestSummerAssessment(
-      {
-        ...delivery,
-        expectedState: 'Backlog',
-        expectedLinearUpdatedAt: version,
-      },
-      {
-        environment,
-        now: () => Date.parse('2026-10-16T19:02:00.000Z'),
-        fetchImpl: async (_url, options) => {
-          const { signature, ...unsigned } = requestBody(options);
-          assert.equal(unsigned.expectedState, 'Backlog');
-          assert.equal(unsigned.expectedLinearUpdatedAt, version);
-          const valid = value =>
-            verify(
-              null,
-              Buffer.from(`${TRIAGE_ASSESSMENT_DOMAIN}\0${canonical(value)}`),
-              publicKey,
-              Buffer.from(signature.slice('ed25519='.length), 'base64url')
-            );
-          assert.equal(valid(unsigned), true);
-          assert.equal(valid({ ...unsigned, expectedState: 'Triage' }), false);
-          assert.equal(
-            valid({
-              ...unsigned,
-              expectedLinearUpdatedAt: '2026-10-16T18:00:00.000Z',
-            }),
-            false
-          );
-          signatures.push(signature);
-          return Response.json(
-            backlogReceipt(version, 'urgent-investigation-required')
-          );
-        },
-      }
-    );
-    assert.equal(result.backlogIntake.authorizesTransition, false);
-    assert.equal(result.authorizesDispatch, false);
-  }
-  assert.notEqual(signatures[0], signatures[1]);
-  assert.equal(signatures[1], signatures[2]);
-});
-
-test('refuses incomplete Backlog bindings before a network call and rejects stale or elevated observations', async () => {
-  const version = '2026-10-16T19:00:00.000Z';
-  for (const binding of [
-    { expectedState: 'Backlog' },
-    { expectedLinearUpdatedAt: version },
-    { expectedState: 'Todo', expectedLinearUpdatedAt: version },
-    { expectedState: 'Backlog', expectedLinearUpdatedAt: '2026-10-16' },
-    { expectedState: 'Backlog', expectedLinearUpdatedAt: 'invalid' },
-  ]) {
-    await assert.rejects(
-      requestSummerAssessment(
-        { ...delivery, ...binding },
-        {
-          environment,
-          fetchImpl: async () => {
-            assert.fail('invalid binding must not reach Summer');
-          },
-        }
-      ),
-      /backlog-binding-invalid/
-    );
-  }
-  for (const invalid of [
-    { state: 'Triage' },
-    { priority: undefined },
-    { priority: true },
-    { priority: '1' },
-    { priority: -1 },
-    { priority: 5 },
-    { linearUpdatedAt: '2026-10-16T19:01:00.000Z' },
-    { decision: 'stale-event' },
-    { backlogIntake: undefined },
-    {
-      backlogIntake: {
-        ...backlogReceipt(version).backlogIntake,
-        authorizesTransition: true,
-      },
-    },
-    {
-      backlogIntake: {
-        ...backlogReceipt(version).backlogIntake,
-        schema: 'other',
-      },
-    },
-    {
-      backlogIntake: {
-        ...backlogReceipt(version).backlogIntake,
-        policy: 'other',
-      },
-    },
-    {
-      backlogIntake: {
-        ...backlogReceipt(version).backlogIntake,
-        status: 'allowed',
-      },
-    },
-    { assessment: {} },
-    { assessmentCost: {} },
-  ]) {
-    await assert.rejects(
-      requestSummerAssessment(
-        {
-          ...delivery,
-          expectedState: 'Backlog',
-          expectedLinearUpdatedAt: version,
-        },
-        {
-          environment,
-          fetchImpl: async () =>
-            Response.json({ ...backlogReceipt(version), ...invalid }),
-        }
-      ),
-      /assessment-invalid/
-    );
-  }
-});
-
-test('signs a literal negative legacy fence opt-in and verifies its permanent issue binding', async () => {
-  const version = '2026-10-16T19:00:00.000Z';
-  const key = createHash('sha256')
-    .update(`summer-backlog-governor:agent-ready:${delivery.identifier}`)
-    .digest('hex');
-  const bound = {
-    ...delivery,
-    expectedState: 'Backlog',
-    expectedLinearUpdatedAt: version,
-    fenceLegacyGovernor: true,
-  };
-  const observed = {
-    ...backlogReceipt(version),
-    admissionDelegation: {
-      contract: GEM_LINEAR_ADMISSION_CONTRACT,
-      writer: 'gem-fleet-gate',
-      status: 'delegated',
-      authorizesTransition: false,
-    },
-    legacyGovernorFence: governorFenceSet(),
-  };
-  const request = async (value, response) =>
-    requestSummerAssessment(value, {
-      environment,
-      fetchImpl: async (_url, options) => {
-        const { signature, ...unsigned } = requestBody(options);
-        assert.equal(
-          verify(
-            null,
-            Buffer.from(`${TRIAGE_ASSESSMENT_DOMAIN}\0${canonical(unsigned)}`),
-            publicKey,
-            Buffer.from(signature.slice('ed25519='.length), 'base64url')
-          ),
-          true
-        );
-        assert.equal(unsigned.fenceLegacyGovernor, value.fenceLegacyGovernor);
-        assert.equal(
-          verify(
-            null,
-            Buffer.from(
-              `${TRIAGE_ASSESSMENT_DOMAIN}\0${canonical({ ...unsigned, fenceLegacyGovernor: !unsigned.fenceLegacyGovernor })}`
-            ),
-            publicKey,
-            Buffer.from(signature.slice('ed25519='.length), 'base64url')
-          ),
-          false
-        );
-        return Response.json(response);
-      },
-    });
-  assert.equal(
-    (await request(bound, observed)).legacyGovernorFence.authorizesTransition,
-    false
-  );
-  for (const invalid of [
-    { admissionDelegation: undefined },
-    {
-      admissionDelegation: { ...observed.admissionDelegation, writer: 'other' },
-    },
-    {
-      admissionDelegation: { ...observed.admissionDelegation, contract: 'old' },
-    },
-    {
-      admissionDelegation: {
-        ...observed.admissionDelegation,
-        status: 'allowed',
-      },
-    },
-    {
-      admissionDelegation: {
-        ...observed.admissionDelegation,
-        authorizesTransition: true,
-      },
-    },
-    { legacyGovernorFence: undefined },
-    { legacyGovernorFence: { ...governorFenceSet(), families: undefined } },
-    ...[
-      { contract: 'old' },
-      { status: 'held' },
-      { issueId: 'other' },
-      { issueIdentifier: 'JOV-6641' },
-      { idempotencyKey: 'a'.repeat(64) },
-      { dispatchPath: `summer-company/linear-transitions/${key}/intent.json` },
-      { authorizesTransition: true },
-    ].map(value => ({
-      legacyGovernorFence: { ...observed.legacyGovernorFence, ...value },
-    })),
-    { escalation: {} },
-  ])
-    await assert.rejects(
-      request(bound, { ...observed, ...invalid }),
-      /assessment-invalid/
-    );
-  for (const value of [undefined, false]) {
-    const noFence = { ...bound };
-    delete noFence.fenceLegacyGovernor;
-    if (value !== undefined) noFence.fenceLegacyGovernor = value;
-    await assert.rejects(request(noFence, observed), /assessment-invalid/);
-    await request(noFence, backlogReceipt(version));
-  }
-  for (const value of ['true', 1, null])
-    await assert.rejects(
-      requestSummerAssessment(
-        { ...bound, fenceLegacyGovernor: value },
-        {
-          environment,
-          fetchImpl: async () =>
-            assert.fail('invalid opt-in cannot reach Summer'),
-        }
-      ),
-      /backlog-binding-invalid/
-    );
-  await assert.rejects(
-    requestSummerAssessment(
-      { ...delivery, fenceLegacyGovernor: true },
-      {
-        environment,
-        fetchImpl: async () => assert.fail('unbound fence cannot reach Summer'),
-      }
-    ),
-    /backlog-binding-invalid/
   );
 });

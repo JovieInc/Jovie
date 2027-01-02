@@ -1,4 +1,8 @@
 import { sql as drizzleSql } from 'drizzle-orm';
+import {
+  audienceIntent,
+  audienceTags,
+} from '@/lib/db/queries/counted-audience';
 import { audienceMembers } from '@/lib/db/schema/analytics';
 import type { AudienceMemberColumnAvailability } from './audience-data';
 
@@ -15,7 +19,7 @@ export function buildMemberSelectFields(
     displayName: audienceMembers.displayName,
     visits: audienceMembers.visits,
     engagementScore: audienceMembers.engagementScore,
-    intentLevel: audienceMembers.intentLevel,
+    intentLevel: audienceIntent().as('intent_level'),
     geoCity: audienceMembers.geoCity,
     geoCountry: audienceMembers.geoCountry,
     deviceType: audienceMembers.deviceType,
@@ -30,7 +34,7 @@ export function buildMemberSelectFields(
     purchaseCount: audienceMembers.purchaseCount,
     ltvMerchSalesCents: drizzleSql<number>`0`.as('ltv_merch_sales_cents'),
     ltvTicketSalesCents: drizzleSql<number>`0`.as('ltv_ticket_sales_cents'),
-    tags: audienceMembers.tags,
+    tags: audienceTags().as('tags'),
     lastSeenAt: audienceMembers.lastSeenAt,
     hasActiveAlerts: columns.hasActiveAlerts
       ? audienceMembers.hasActiveAlerts

@@ -1,5 +1,16 @@
 import type { Blocker } from './types';
 
+export const YOUTUBE_API_METRIC_PERMISSIONS: Readonly<
+  Record<
+    'combinedSongScore' | 'youtubeOnlySongScore' | 'crossChannelTotals',
+    'permitted' | 'not_permitted'
+  >
+> = {
+  combinedSongScore: 'not_permitted',
+  youtubeOnlySongScore: 'not_permitted',
+  crossChannelTotals: 'not_permitted',
+};
+
 /** Public Musicfetch docs service slugs. One coverage row, not a local pass per service. */
 export const MUSICFETCH_DOCUMENTED_SERVICES = [
   'amazon',

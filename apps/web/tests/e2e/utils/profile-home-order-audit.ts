@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * Phone Home order (JOV-17949): photo and name, one action row, the tab
- * strip, then the featured shelf. The cover is 148px and sits 20px from the
+ * strip, then the featured shelf. The cover matches the portrait and sits 20px from the
  * left; title and Listen sit beside it. Exactly one Jovie credit renders.
  */
 export interface ProfileHomeOrderViolation {
@@ -11,6 +11,7 @@ export interface ProfileHomeOrderViolation {
 }
 
 export interface ProfileHomeGeometry {
+  readonly viewportWidth: number;
   readonly viewportHeight: number;
   readonly header: Box | null;
   readonly tabs: Box | null;
@@ -74,6 +75,7 @@ export async function readProfileHomeGeometry(
       '[data-testid="profile-proof-claim-bar"]',
     ];
     return {
+      viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
       header: box('[data-testid="profile-identity-header"]'),
       tabs: box('[data-testid="profile-tab-bar"]'),
@@ -123,8 +125,12 @@ export function auditProfileHomeOrder(
   if (card && art && title && action) {
     const artWidth = art.right - art.left;
     const artHeight = art.bottom - art.top;
-    if (Math.abs(artWidth - 148) > 1 || Math.abs(artHeight - 148) > 1) {
-      add('shelf_cover_size', 'the shelf cover must be 148 by 148');
+    const size =
+      geometry.viewportWidth < 360
+        ? 96
+        : Math.min(120, geometry.viewportWidth - 260);
+    if (Math.abs(artWidth - size) > 1 || Math.abs(artHeight - size) > 1) {
+      add('shelf_cover_size', `the shelf cover must be ${size} by ${size}`);
     }
     if (Math.abs(art.left - 20) > 2) {
       add('shelf_cover_inset', 'the shelf cover must sit 20px from the left');
@@ -132,22 +138,34 @@ export function auditProfileHomeOrder(
     if (title.left < art.right - EDGE_TOLERANCE_PX) {
       add('shelf_title_beside_cover', 'the title sits beside the cover');
     }
-    if (Math.abs(action.bottom - art.bottom) > 2) {
+    if (Math.abs(action.bottom + title.top - art.top - art.bottom) > 2) {
       add(
         'shelf_listen_align',
-        'Listen must line up with the bottom of the cover'
+        'The title and Listen must be centered beside the cover'
       );
     }
     const listenHeight = action.bottom - action.top;
-    if (Math.abs(listenHeight - 40) > 2) {
-      add('shelf_listen_height', 'Listen must be 40px tall');
+    if (Math.abs(listenHeight - 36) > 1) {
+      add('shelf_listen_height', 'Listen must be 36px tall');
     }
   }
   if (card && !art && title && action) {
-    if (action.right - action.left < (card.right - card.left) * 0.9) {
+    if (
+      Math.abs(title.left - 20) > 1 ||
+      Math.abs(title.right - (geometry.viewportWidth - 20)) > 1
+    ) {
       add(
-        'shelf_listen_full_width',
-        'with no picture, Listen takes the full width'
+        'shelf_title_full_width',
+        'without artwork the copy takes the full width'
+      );
+    }
+    if (
+      Math.abs(action.left - title.left) > 1 ||
+      Math.abs(action.right - action.left - 124) > 1
+    ) {
+      add(
+        'shelf_listen_align',
+        'without artwork Listen stays aligned with the title'
       );
     }
   }

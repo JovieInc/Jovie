@@ -65,7 +65,7 @@ export function SidebarHeaderActions({
         >
           <SidebarInboxLink
             availability={inboxNavigation}
-            qualified={penRail}
+            qualified={penRail || isMobile}
           />
           {penRail ? null : <HeaderSearchSurfaceFromContext compact />}
         </RailStagedContent>

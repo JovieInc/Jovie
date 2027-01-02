@@ -1,6 +1,7 @@
 import { BASE_URL } from '@/constants/app';
 import { linkInBioAlternative } from '@/content/alternatives/link-in-bio';
 import { linktreeAlternative } from '@/content/alternatives/linktree';
+import { featureFmComparison } from '@/content/comparisons/feature-fm';
 import { linkfireComparison } from '@/content/comparisons/linkfire';
 import { linktreeComparison } from '@/content/comparisons/linktree';
 import { ABOUT_COPY } from '@/data/aboutCopy';
@@ -47,6 +48,11 @@ export const MARKETING_OG_CARDS = [
     id: 'compare-linkfire',
     file: 'compare-linkfire.png',
     title: linkfireComparison.title,
+  },
+  {
+    id: 'compare-feature-fm',
+    file: 'compare-feature-fm.png',
+    title: featureFmComparison.title,
   },
   {
     id: 'alternatives',
@@ -101,6 +107,7 @@ export function marketingOgCard(id: MarketingOgCardId): MarketingOgCard {
 const COMPARISON_OG_IDS = {
   linktree: 'compare-linktree',
   linkfire: 'compare-linkfire',
+  'feature-fm': 'compare-feature-fm',
 } as const satisfies Record<string, MarketingOgCardId>;
 
 const ALTERNATIVE_OG_IDS = {

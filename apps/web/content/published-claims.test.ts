@@ -106,7 +106,9 @@ describe('scoped published claim evidence', () => {
         ? 'linktr.ee'
         : id.startsWith('linkfire.')
           ? 'linkfire.com'
-          : null;
+          : id.startsWith('feature-fm.')
+            ? 'feature.fm'
+            : null;
       if (!allowedHost) continue;
       for (const evidence of receipt.evidence) {
         expect(new URL(evidence).hostname).toMatch(
@@ -131,10 +133,11 @@ describe('scoped published claim evidence', () => {
     ).toContain('expired');
   });
 
-  it('pins the exact reviewed content for all six scoped routes', async () => {
+  it('pins the exact reviewed content for all scoped claim routes', async () => {
     const actual = {
       '/compare/linktree': digest(comparisonMaterial('linktree')),
       '/compare/linkfire': digest(comparisonMaterial('linkfire')),
+      '/compare/feature-fm': digest(comparisonMaterial('feature-fm')),
       '/alternatives/linktree': digest(alternativeMaterial('linktree')),
       '/alternatives/link-in-bio': digest(alternativeMaterial('link-in-bio')),
       '/llms.txt': digest(await getLlms().text()),

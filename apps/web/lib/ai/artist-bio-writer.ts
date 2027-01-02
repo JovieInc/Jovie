@@ -6,7 +6,7 @@ interface ArtistBioWriterInput {
   readonly genres: string[];
   readonly spotifyUrl: string | null;
   readonly appleMusicUrl: string | null;
-  readonly profileViews: number;
+  readonly profileViews: number | null;
   readonly releaseCount: number;
   readonly notableReleases: string[];
 }
@@ -26,14 +26,17 @@ export function buildArtistBioDraft(
 ): ArtistBioWriterOutput {
   const bio = withoutSpotifyMetrics(input.existingBio)?.trim();
   const catalog = `${input.releaseCount} release${input.releaseCount === 1 ? '' : 's'}`;
-  const views = `${formatNumber(input.profileViews)} view${input.profileViews === 1 ? '' : 's'}`;
+  const views =
+    input.profileViews !== null && input.profileViews > 0
+      ? `${formatNumber(input.profileViews)} view${input.profileViews === 1 ? '' : 's'}`
+      : null;
   const sentences: string[] = [];
   if (bio) {
     sentences.push(
       `${input.artistName} describes their work: "${bio.length > 180 ? `${bio.slice(0, 180)}…` : bio}"`
     );
   }
-  if (input.profileViews > 0) {
+  if (views) {
     sentences.push(
       `${bio ? 'Their' : `${input.artistName}'s`} Jovie profile has received ${views}.`
     );
@@ -55,7 +58,7 @@ export function buildArtistBioDraft(
     ...(input.notableReleases.length && input.releaseCount > 0
       ? [`Releases: ${input.notableReleases.slice(0, 2).join(', ')}`]
       : []),
-    ...(input.profileViews > 0 ? [`Jovie profile: ${views}`] : []),
+    ...(views ? [`Jovie profile: ${views}`] : []),
     `Spotify profile linked: ${input.spotifyUrl ? 'yes' : 'no'}`,
     `Apple Music profile linked: ${input.appleMusicUrl ? 'yes' : 'no'}`,
   ];

@@ -10,6 +10,7 @@ import {
   type ClaimHandoffStatus,
   useOnboardingClaimRetry,
 } from '@/hooks/useOnboardingClaimHandoff';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
 import { OnboardingPagePreview } from './OnboardingLiveStep';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
@@ -178,6 +179,10 @@ export function OnboardingSaveStep({
   }, [back, onBackChange, handoff]);
 
   const activePage = handoff ? { step: 'save' as const } : page;
+  useEffect(() => {
+    if (!handoff && page.step === 'save')
+      trackSetupOnce({ step: 'save_shown' });
+  }, [handoff, page.step]);
   const title = {
     save: 'Save your page',
     email: 'What’s your email?',

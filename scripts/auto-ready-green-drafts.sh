@@ -50,7 +50,7 @@ read_state() {  # read_state <num>
   local name="${REPO#*/}"
   [[ -n "$owner" && -n "$name" && "$owner" != "$name" ]]
   state_json="$(gh_retry api graphql \
-    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt} ... on HeadRefForcePushedEvent{createdAt}}}}}}' \
+    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt actor{__typename login}} ... on HeadRefForcePushedEvent{createdAt}}} capEvents:timelineItems(last:30,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt actor{__typename login} label{name}}}}}}}' \
     -f owner="$owner" \
     -f name="$name" \
     -F number="$n" \
@@ -74,6 +74,8 @@ read_state() {  # read_state <num>
       mergeStateStatus: .mergeStateStatus,
       reviewDecision: (.reviewDecision // ""),
       parkedAt: ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .createdAt] | max),
+      parkedBy: ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .actor] | last),
+      capEvent: ([.capEvents.nodes[]? | select(.label.name == "open-pr-cap")] | last),
       # Commit dates do not describe when source reached this branch.
       parkedDraft: (
         ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .createdAt] | max) as $parked
@@ -104,18 +106,25 @@ read_state() {  # read_state <num>
   printf '%s\n' "$state_json"
 }
 
-read_checks() {  # read_checks <num>
-  local n="$1"
+read_checks() {
+  local n="$1" head="$2"
   local raw_file err_file
   raw_file="$(mktemp)"
   err_file="$(mktemp)"
   # `gh pr checks` exits 8 when checks are pending, even with valid JSON.
   if gh_retry pr checks "$n" -R "$REPO" \
-    --json name,bucket,state,workflow,description,startedAt,completedAt \
+    --json name,bucket,state,workflow,description,startedAt,completedAt,link \
     >"$raw_file" 2>"$err_file" \
     || jq -e 'type == "array"' "$raw_file" >/dev/null 2>&1; then
     if jq -e 'type == "array"' "$raw_file" >/dev/null 2>&1; then
-      cat "$raw_file"
+      if jq -e 'any(.[]; .name == "Migration Guard" and .workflow == "Source Validation" and .state == "SKIPPED")' "$raw_file" >/dev/null; then
+        node "$SCRIPT_DIR/lib/auto-ready-source-checks.mjs" "$REPO" "$n" "$head" <"$raw_file" || {
+          rm -f "$raw_file" "$err_file"
+          return 1
+        }
+      else
+        cat "$raw_file"
+      fi
       rm -f "$raw_file" "$err_file"
       return 0
     fi
@@ -213,7 +222,7 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
     echo "    #$n skip: green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
     return 0
   fi
-  if ! checks="$(read_checks "$n")"; then
+  if ! checks="$(read_checks "$n" "$expected_head")"; then
     echo "    #$n skip: required check status unavailable; leaving PR unchanged"
     return 0
   fi
@@ -227,7 +236,7 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
     echo "    #$n skip: could not re-read live PR state before mutation; leaving PR unchanged"
     return 0
   fi
-  if ! checks="$(read_checks "$n")"; then
+  if ! checks="$(read_checks "$n" "$expected_head")"; then
     echo "    #$n skip: required check status raced before mutation; leaving PR unchanged"
     return 0
   fi

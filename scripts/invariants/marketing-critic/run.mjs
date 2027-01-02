@@ -19,6 +19,7 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { syntheticBrowser } from '../../lib/synthetic-browser.cjs';
 import { runDetectors } from './detectors.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -130,11 +131,13 @@ export async function runGate({
   const browser = await chromium.launch({ headless: true });
   try {
     for (const width of widths) {
-      const context = await browser.newContext({
-        viewport: { width, height: width >= 1024 ? 900 : 844 },
-        reducedMotion: 'reduce',
-        deviceScaleFactor: 1,
-      });
+      const context = await browser.newContext(
+        syntheticBrowser({
+          viewport: { width, height: width >= 1024 ? 900 : 844 },
+          reducedMotion: 'reduce',
+          deviceScaleFactor: 1,
+        })
+      );
       for (const route of routes) {
         const page = await context.newPage();
         const base = {

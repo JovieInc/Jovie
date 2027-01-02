@@ -78,7 +78,7 @@ const PLATFORM_IP_HEADERS = [
  *
  * @returns A valid IP, or 'unknown' so rate limits still share one bucket.
  */
-export function extractClientIP(headers: Headers): string {
+export function extractClientIP(headers: Pick<Headers, 'get'>): string {
   for (const name of PLATFORM_IP_HEADERS) {
     // Forwarded headers can list several hops; the first is the client.
     const ip = headers.get(name)?.split(',')[0].trim();

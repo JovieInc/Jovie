@@ -28,7 +28,7 @@ import {
 } from '@/lib/library/profile-visibility';
 import type { LibraryRelationshipView } from '@/lib/library/track-drawer-types';
 import type { LibraryMerchCard } from '@/lib/merch/types';
-import { isPublicReleaseEligible } from '@/lib/profile/public-release-eligibility.shared';
+
 import { useReleasesQuery } from '@/lib/queries/useReleasesQuery';
 import type { TeleprompterTakeSummary } from '@/lib/teleprompter/takes/contract';
 import type { PublicVideoListItem } from '@/lib/youtube-library/queries';
@@ -135,31 +135,8 @@ export function ReleaseCatalogPageClient({
           release.libraryState?.profileVisibility ??
           'visible',
       },
-      isPublicLink:
-        selectedProfile?.isPublic === true &&
-        visibility.get(release.id) === 'visible' &&
-        isPublicReleaseEligible(
-          {
-            releaseDate: release.releaseDate,
-            revealDate: release.revealDate,
-            artworkUrl: release.artworkUrl,
-            status: release.status,
-            approvalStatus: approvals.get(release.id) ?? null,
-            hasProviderLinks: release.providers.some(provider =>
-              Boolean(provider.url?.trim())
-            ),
-          },
-          undefined,
-          { requireProviderLinks: true }
-        ),
     }));
-  }, [
-    view,
-    releases,
-    approvalStatusByAssetId,
-    profileVisibilityByAssetId,
-    selectedProfile?.isPublic,
-  ]);
+  }, [view, releases, approvalStatusByAssetId, profileVisibilityByAssetId]);
 
   const settings =
     (selectedProfile?.settings as Record<string, unknown> | null) ?? {};
@@ -222,12 +199,7 @@ export function ReleaseCatalogPageClient({
         approvalStatusMap,
         profileVisibilityMap,
         artistName
-      ).map(asset =>
-        withShare({
-          ...asset,
-          isPublicLink: selectedProfile?.isPublic === true,
-        })
-      ),
+      ).map(withShare),
       ...buildLibraryMerchAssets(
         [...merchCards, ...archivedMerchCards],
         artistName,

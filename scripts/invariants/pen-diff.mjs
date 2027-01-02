@@ -24,6 +24,7 @@ import {
   matchesAny,
   validateBindings,
 } from '../design/pen-bindings-lib.mjs';
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 import {
   classifyRoutes,
   compareSection,
@@ -58,10 +59,12 @@ async function render({ baseUrl, route, viewport, sections, outDir }) {
   const browser = await chromium.launch();
   try {
     // Real first-visit state: fresh context, no storage, consent banner NOT suppressed.
-    const ctx = await browser.newContext({
-      viewport: { width: viewport, height: 900 },
-      deviceScaleFactor: 1,
-    });
+    const ctx = await browser.newContext(
+      syntheticBrowser({
+        viewport: { width: viewport, height: 900 },
+        deviceScaleFactor: 1,
+      })
+    );
     const page = await ctx.newPage();
     await page.goto(new URL(route, baseUrl).href, { waitUntil: 'networkidle' });
     await page.addStyleTag({

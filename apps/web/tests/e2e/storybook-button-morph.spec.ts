@@ -156,15 +156,11 @@ test.describe('pill-state-continuity painted browser contract', () => {
         proof.samples.some(s => s.span > 29 && s.span < (slot?.width ?? 0) - 3)
       ).toBe(true);
       expect(proof.samples.some(s => s.label > 0 && s.label < 1)).toBe(true);
-      // Every button shrinks to 98% (--scale-press) about its centre while the
-      // pointer is down, then springs back. Nothing may move it further.
-      const pressed = slot!.width * 0.02;
+      // A press only darkens. Nothing may move or resize the button.
       for (const sample of proof.samples) {
         expect(sample.x).toBeGreaterThanOrEqual(slot!.x - 0.1);
-        expect(sample.x).toBeLessThanOrEqual(slot!.x + pressed / 2 + 0.1);
-        expect(sample.width).toBeGreaterThanOrEqual(
-          slot!.width - pressed - 0.1
-        );
+        expect(sample.x).toBeLessThanOrEqual(slot!.x + 0.1);
+        expect(sample.width).toBeGreaterThanOrEqual(slot!.width - 0.1);
         expect(sample.width).toBeLessThanOrEqual(slot!.width + 0.1);
         expect(sample.center).toBeCloseTo(slot!.x + slot!.width / 2, 1);
       }

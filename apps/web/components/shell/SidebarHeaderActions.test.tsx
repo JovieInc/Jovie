@@ -80,6 +80,13 @@ function renderActions(
 }
 
 describe('SidebarHeaderActions', () => {
+  it('distinguishes the mobile bell from Home before counts load', () => {
+    renderActions({ inboxNavigation: undefined }, { isMobile: true });
+    expect(
+      screen.getByRole('link', { name: 'Home — notifications' })
+    ).toBeVisible();
+  });
+
   it('renders bell, search and rail toggle on one icon-button contract', async () => {
     const { container } = renderActions();
     const bell = screen.getByRole('link', { name: /^Home — / });

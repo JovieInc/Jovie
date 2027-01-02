@@ -1,0 +1,15 @@
+{
+  "root": false,
+  "formatter": { "indentStyle": "space", "indentWidth": 2 },
+  "overrides": [
+    {
+      "includes": ["factory-*.json"],
+      "formatter": { "enabled": false },
+      "linter": { "enabled": false }
+    },
+    {
+      "includes": ["**/*.md"],
+      "formatter": { "enabled": false }
+    }
+  ]
+}

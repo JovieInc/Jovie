@@ -4,15 +4,15 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TasksNavCount } from './TasksNavCount';
 
 describe('TasksNavCount', () => {
-  it('shows the real open-task count, axe-clean', async () => {
+  it('shows the waiting count, axe-clean', async () => {
     const { container } = render(<TasksNavCount count={4} />);
     await expectNoA11yViolations(container);
     expect(screen.getByTestId('tasks-nav-count')).toHaveTextContent('4');
   });
 
   it.each([
-    [1, '1 open task'],
-    [2, '2 open tasks'],
+    [1, '1 item waiting'],
+    [2, '2 items waiting'],
   ] as const)('announces %i with the correct noun', (count, label) => {
     render(<TasksNavCount count={count} />);
     expect(screen.getByTestId('tasks-nav-count').textContent).toBe(label);

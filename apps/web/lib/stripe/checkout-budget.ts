@@ -1,6 +1,7 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
 import { checkoutAlert } from '@/lib/founder-alerts/server';
+import { IdempotencyError } from '@/lib/idempotency';
 import { scheduleAfter } from '@/lib/next/schedule-after';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import type { CheckoutOptions } from './checkout-sessions';
@@ -31,13 +32,15 @@ export async function withCheckoutBudget(
         userId = id;
       }).catch(async error => {
         options();
-        captureRevenueSpineFailure({
-          reportingOwner: 'checkout-route',
-          stage: 'checkout',
-          severity: 'blocked',
-          userId,
-          error,
-        });
+        if (!(error instanceof IdempotencyError)) {
+          captureRevenueSpineFailure({
+            reportingOwner: 'checkout-route',
+            stage: 'checkout',
+            severity: 'blocked',
+            userId,
+            error,
+          });
+        }
         const response = await handleError(error);
         if (userId && response.status >= 500) checkoutAlert(userId, false);
         return response;

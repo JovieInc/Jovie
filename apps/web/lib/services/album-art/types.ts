@@ -10,14 +10,14 @@ export type AlbumArtProvider = 'meta' | 'xai';
 export type AlbumArtResultState = 'generated' | 'needs_release_target';
 
 export interface AlbumArtOverlayTheme {
-  readonly layout: 'bottom_band' | 'center_stack' | 'quiet_corner';
+  readonly layout: 'bottom_left' | 'center' | 'quiet_corner';
+  /** Pixels on the 3000px cover. A long title shrinks from max to min. */
   readonly titleMinSize: number;
   readonly titleMaxSize: number;
-  readonly artistMinSize: number;
-  readonly artistMaxSize: number;
+  readonly artistSize: number;
   readonly textColor: string;
-  readonly shadowColor: string;
-  readonly plateColor?: string;
+  /** How dark the picture gets behind the words, 0 to 1. */
+  readonly scrim: number;
 }
 
 export interface AlbumArtStylePreset {

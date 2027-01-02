@@ -7,13 +7,36 @@ import {
 
 export const musicResolveSchema = z
   .object({
-    kind: z.enum(['artist', 'track', 'album']).default('artist'),
-    input: z.string().trim().min(1).max(500),
-    artist: z.string().trim().min(1).max(200).optional(),
+    kind: z
+      .enum(['artist', 'track', 'album'])
+      .default('artist')
+      .describe(
+        'Type of music to look up, for example track. Defaults to artist.'
+      ),
+    input: z
+      .string()
+      .trim()
+      .min(1)
+      .max(500)
+      .describe(
+        'Artist name, catalog URL, MusicBrainz artist ID, ISRC, UPC or title, for example Get Lucky.'
+      ),
+    artist: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe(
+        'Artist credited on a track or album, for example Daft Punk. Required for album title searches.'
+      ),
     territory: z
       .string()
       .regex(/^[A-Za-z]{2}$/)
-      .optional(),
+      .optional()
+      .describe(
+        'Two-letter country code for track or album availability, for example US.'
+      ),
   })
   .strict();
 

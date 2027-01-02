@@ -94,15 +94,18 @@ export function UpgradeConfirmation({
         className='flex w-full max-w-lg flex-col items-center'
         data-testid={TEST_IDS[kind]}
       >
-        <UpgradeHeading>{title}</UpgradeHeading>
-        {subtitle && (
-          <p
-            className='mt-2 text-sm leading-6 text-secondary-token'
-            aria-live={kind === 'pending' ? 'polite' : undefined}
-          >
-            {subtitle}
-          </p>
-        )}
+        {/* Keep the announcement region in place. Replace the whole pending
+            message with the receipt so both lines change together. */}
+        <div className='w-full' aria-live='polite' aria-atomic='true'>
+          <div key={kind}>
+            <UpgradeHeading>{title}</UpgradeHeading>
+            {subtitle && (
+              <p className='mt-2 text-sm leading-6 text-secondary-token'>
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
 
         {kind === 'pending' ? (
           <div className='mt-6 flex min-h-9 items-center' aria-busy='true'>

@@ -7,7 +7,9 @@ import {
   LANES_COVERAGE_GROUP_SHARDS,
   LANES_PYTEST_SHARDS,
   lanesReceiptRanSuite,
+  PR_OPEN_COVERAGE_COMMAND,
   runStructural,
+  SCRIPT_CONTRACT_NODE_COMMAND,
   selectStructuralShard,
 } from '../../ci-fast-lanes.mjs';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
@@ -49,18 +51,51 @@ describe('structural core matrix shards', () => {
       const job = workflow.jobs['ci-fast-remaining-shards'];
       expect(job.env.CI_FAST_STRUCTURAL_SHARD).toBe('${{ matrix.shard }}/3');
       expect(job.strategy.matrix.shard).toEqual([1, 2, 3]);
-      const whole = await startedFor(undefined, products);
-      if (products.includes('operations'))
-        expect(whole.length).toBeGreaterThan(0);
+      const serial = await startedFor(undefined, products);
       const legs = [];
       for (const shard of job.strategy.matrix.shard)
         legs.push(await startedFor(`${shard}/3`, products));
-      expect(legs.flat().sort()).toEqual([...whole].sort());
-      expect(new Set(legs.flat()).size).toBe(whole.length);
-      for (let i = 0; i < legs.length; i++)
-        expect(legs[i]).toEqual(
-          whole.filter((_, index) => index % legs.length === i)
-        );
+      expect(legs.flat()).toHaveLength(serial.length);
+      expect(new Set(legs.flat()).size).toBe(serial.length);
+      const actual = serial.map((_, i) => legs[i % 3][Math.floor(i / 3)]);
+      if (!products.includes('operations')) {
+        expect(actual).toEqual(serial);
+        return;
+      }
+      const tail = serial.indexOf(
+        SCRIPT_CONTRACT_NODE_COMMAND.slice(PR_OPEN_COVERAGE_COMMAND.length + 4)
+      );
+      expect(tail).toBeGreaterThanOrEqual(4);
+      expect(serial[tail - 1]).toBe(PR_OPEN_COVERAGE_COMMAND);
+      const indices = [tail - 4, tail - 2, tail];
+      const original = [];
+      const distributed = [];
+      for (const [i, command] of serial.entries()) {
+        if (!indices.includes(i)) {
+          expect(actual[i]).toBe(command);
+          continue;
+        }
+        const before = command.split(' && ');
+        const after = actual[i].split(' && ');
+        const oldArgs = before.pop().split(' ');
+        const newArgs = after.pop().split(' ');
+        expect(before).toEqual(after);
+        expect(oldArgs.splice(0, 2)).toEqual(['node', '--test']);
+        expect(newArgs.splice(0, 2)).toEqual(['node', '--test']);
+        if (i === tail) {
+          expect(newArgs.length).toBeLessThan(oldArgs.length);
+        } else {
+          expect(newArgs.slice(0, oldArgs.length)).toEqual(oldArgs);
+          expect(newArgs.length).toBeGreaterThan(oldArgs.length);
+        }
+        expect(newArgs.length).toBeGreaterThan(0);
+        original.push(oldArgs);
+        distributed.push(newArgs);
+      }
+      expect(distributed.flat().sort()).toEqual(original.flat().sort());
+      // Node runs a repeated argument once per process, even on two workers.
+      const runs = lists => lists.flatMap(args => [...new Set(args)]).sort();
+      expect(runs(distributed)).toEqual(runs(original));
     }
   );
 
@@ -74,6 +109,85 @@ describe('structural core matrix shards', () => {
         'CI_FAST_STRUCTURAL_SHARD'
       );
     }
+  });
+
+  const synthetic = [
+    'node --test l.test.mjs',
+    'middle',
+    'node --test r.test.mjs',
+    PR_OPEN_COVERAGE_COMMAND,
+    'coverage && node --test a.test.mjs b.test.mjs c.test.mjs a.test.mjs d.test.mjs e.test.mjs f.test.mjs',
+    'following',
+  ];
+  const fixtureWith = (index, command) =>
+    synthetic.map((part, position) => (position === index ? command : part));
+  const rebalance = parts =>
+    Array.from({ length: 3 }, (_, i) =>
+      selectStructuralShard(parts, `${i + 1}/3`)
+    );
+
+  it('keeps repeated Node arguments together in the same process', () => {
+    expect(rebalance(synthetic)).toEqual([
+      [
+        'node --test l.test.mjs b.test.mjs d.test.mjs',
+        PR_OPEN_COVERAGE_COMMAND,
+      ],
+      ['middle', 'coverage && node --test c.test.mjs e.test.mjs'],
+      ['node --test r.test.mjs a.test.mjs a.test.mjs f.test.mjs', 'following'],
+    ]);
+    const repeated = fixtureWith(2, 'node --test a.test.mjs');
+    const [left, middle, right] = rebalance(repeated);
+    expect(left[0]).not.toContain('a.test.mjs');
+    expect(middle[1]).toBe(
+      'coverage && node --test a.test.mjs c.test.mjs a.test.mjs e.test.mjs'
+    );
+    expect(right[0]).toBe('node --test a.test.mjs f.test.mjs');
+  });
+
+  it('keeps one batch per leg when a preceding registry command shifts the pool', () => {
+    const original = rebalance(synthetic);
+    for (const prefix of [[], ['registry'], ['registry', 'guard']]) {
+      const shifted = rebalance([...prefix, ...synthetic]);
+      for (const [i, commands] of original.entries()) {
+        const actual = shifted[(i + prefix.length) % 3];
+        expect(actual.slice(-commands.length)).toEqual(commands);
+      }
+    }
+  });
+
+  it('leaves other topologies and unrelated commands untouched', () => {
+    expect(selectStructuralShard(synthetic, '1/1')).toEqual(synthetic);
+    expect(selectStructuralShard(synthetic, '2/2')).toEqual(
+      synthetic.filter((_, i) => i % 2 === 1)
+    );
+    expect(rebalance(['a', 'b', 'c'])).toEqual([['a'], ['b'], ['c']]);
+  });
+
+  it('never turns a missing or malformed Node batch into unrestricted discovery', () => {
+    for (const command of [
+      '',
+      'node --test',
+      'node --test --watch a.test.mjs',
+      'node --test ../a.test.mjs',
+      'node --test a.test.mjs | cat',
+      'node --test ./a.test.mjs',
+      'node --test a//b.test.mjs',
+    ]) {
+      for (const i of [0, 2, 4]) {
+        expect(() =>
+          rebalance(
+            fixtureWith(i, i === 4 ? 'coverage && ' + command : command)
+          )
+        ).toThrow();
+      }
+    }
+    expect(() =>
+      rebalance(fixtureWith(4, 'coverage && node --test a.test.mjs'))
+    ).toThrow();
+    expect(() =>
+      rebalance(fixtureWith(4, 'node --test a.test.mjs b.test.mjs c.test.mjs'))
+    ).toThrow();
+    expect(() => rebalance(synthetic.slice(1))).toThrow();
   });
 
   it('fails closed on an invalid shard spec', async () => {

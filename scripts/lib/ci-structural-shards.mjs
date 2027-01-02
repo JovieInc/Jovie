@@ -166,12 +166,76 @@ export const LANES_COVERAGE_FLOORS = Object.freeze(
   ].map(row => Object.freeze(row))
 );
 
+/** @param {string | undefined} command */
+function plainNodeArgs(command) {
+  const prefix = 'node --test ';
+  if (!command?.startsWith(prefix)) {
+    throw new Error('Expected a plain Node test command');
+  }
+  const args = command.slice(prefix.length).split(' ');
+  if (
+    args.some(
+      path =>
+        !/^[\w.][\w./-]*\.test\.[cm]?[jt]s$/u.test(path) ||
+        path.split('/').some(part => !part || part === '.' || part === '..')
+    )
+  ) {
+    throw new Error('Expected explicit Node contract test paths');
+  }
+  return args;
+}
+
+/**
+ * The orphan sweep follows pr-open. Its final plain Node invocation can
+ * share the existing plain invocations two and four slots earlier. These
+ * three positions always land on distinct workers in the three-way matrix.
+ * Keep every coverage command and unrelated process at its original index.
+ * @param {readonly string[]} parts
+ */
+function balanceScriptContracts(parts) {
+  const marker = ' --test-coverage-include=scripts/pr-open.mjs ';
+  const pr = parts.findIndex(command => command.includes(marker));
+  if (pr < 0) return parts;
+  const tail = pr + 1;
+  const chain = parts[tail]?.split(' && ') ?? [];
+  const args = plainNodeArgs(chain.pop());
+  if (!chain.length || chain.includes('')) {
+    throw new Error('Unexpected script-contract coverage chain');
+  }
+  const positions = [tail - 2, tail - 4, tail];
+  const occupied = new Set([
+    ...plainNodeArgs(parts[tail - 2]),
+    ...plainNodeArgs(parts[tail - 4]),
+  ]);
+
+  // Node de-duplicates a repeated file within a process. Preserve repeated
+  // argv in this batch, and keep any pre-existing companion run separate.
+  const slots = [0, 1, 2, 1, 2, 0];
+  const files = [...new Set(args)];
+  const owners = new Map(
+    files.map((file, i) => [
+      file,
+      occupied.has(file) ? 2 : slots[i % slots.length],
+    ])
+  );
+  const balanced = [...parts];
+  for (const [worker, index] of positions.entries()) {
+    const paths = args.filter(file => owners.get(file) === worker);
+    if (!paths.length) throw new Error('Empty Node contract batch');
+    const prefix =
+      index === tail ? chain.join(' && ') + ' && node --test' : parts[index];
+    balanced[index] = prefix + ' ' + paths.join(' ');
+  }
+  return balanced;
+}
+
 /**
  * Deterministic matrix shard of the structural command pool for the
  * ci-fast (structural core) legs. Round-robin by list position keeps each
  * shard's long-pole mix even without measured per-command durations; the
  * per-shard timing table provides the data if a rebalance is ever needed.
- * The union of shards 1..n is exactly the input, in order, with no overlap.
+ * The union of shards 1..n retains each process in order. The three-way
+ * script contracts redistribute only explicit plain Node test arguments.
  * Invalid specs throw so a typo fails the lane closed instead of silently
  * running nothing.
  * @param {readonly string[]} parts
@@ -193,7 +257,8 @@ export function selectStructuralShard(parts, spec) {
       `CI_FAST_STRUCTURAL_SHARD must be "k/n" with 1 <= k <= n; got ${JSON.stringify(spec)}`
     );
   }
-  return parts.filter((_, position) => position % total === index - 1);
+  const pool = total === 3 ? balanceScriptContracts(parts) : parts;
+  return pool.filter((_, position) => position % total === index - 1);
 }
 
 /**
@@ -364,3 +429,44 @@ export const LANES_PYTEST_SHARDS = Object.freeze([
     ),
   },
 ]);
+
+/** JOV-18502: split script-contract Vitest for structural remaining shards. */
+export const SCRIPT_CONTRACT_VITEST_SHARD_COUNT = 3;
+export const SCRIPT_CONTRACT_DOC_FRESHNESS_COVERAGE_COMMAND =
+  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/doc-freshness.test.mjs --coverage --coverage.include=lib/doc-review.mjs --coverage.include=lib/doc-freshness.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-document-review-coverage" --coverage.thresholds.perFile=true --coverage.thresholds.lines=90 --coverage.thresholds.branches=80 --coverage.thresholds.functions=90';
+export const SCRIPT_CONTRACT_CHANGELOG_COVERAGE_COMMAND =
+  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/daily-changelog.test.mjs lib/__tests__/daily-changelog-publication.test.mjs lib/__tests__/daily-changelog-receipts.test.mjs --coverage --coverage.include=lib/daily-changelog.mjs --coverage.include=lib/daily-changelog-publication.mjs --coverage.include=lib/daily-changelog-receipts.mjs --coverage.include=lib/daily-changelog-collector.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-changelog-coverage" --coverage.thresholds.perFile=true --coverage.thresholds.lines=85 --coverage.thresholds.branches=75 --coverage.thresholds.functions=82';
+const stripScriptsPrefix = test => test.replace(/(^| )scripts\//gu, '$1');
+export function uniqueScriptContractVitestFiles(tests) {
+  return [...new Set(tests.flatMap(entry => entry.split(' ').filter(Boolean)))];
+}
+export function scriptContractVitestRun(tests) {
+  return `pnpm exec vitest --root scripts --config vitest.config.mts run ${tests
+    .map(stripScriptsPrefix)
+    .join(' ')}`;
+}
+export function scriptContractVitestShardCommands(
+  files,
+  count = SCRIPT_CONTRACT_VITEST_SHARD_COUNT
+) {
+  return Array.from({ length: count }, (_, shard) =>
+    scriptContractVitestRun(files.filter((_, index) => index % count === shard))
+  );
+}
+export function scriptContractNodePool(prOpen, fullNodeCommand) {
+  return Object.freeze([prOpen, fullNodeCommand.slice(prOpen.length + 4)]);
+}
+export function assembleScriptContractVitest(tests) {
+  const files = uniqueScriptContractVitestFiles(tests);
+  const shardCommands = scriptContractVitestShardCommands(files);
+  return {
+    files: Object.freeze(files),
+    shardCommands: Object.freeze(shardCommands),
+    command: `${scriptContractVitestRun(tests)} && ${SCRIPT_CONTRACT_DOC_FRESHNESS_COVERAGE_COMMAND} && ${SCRIPT_CONTRACT_CHANGELOG_COVERAGE_COMMAND}`,
+    pool: Object.freeze([
+      ...shardCommands,
+      SCRIPT_CONTRACT_DOC_FRESHNESS_COVERAGE_COMMAND,
+      SCRIPT_CONTRACT_CHANGELOG_COVERAGE_COMMAND,
+    ]),
+  };
+}

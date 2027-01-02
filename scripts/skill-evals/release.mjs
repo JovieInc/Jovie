@@ -197,7 +197,7 @@ export async function runRelease({
         results.push(pair);
       }
     }
-    const { summary, verdict } = summarizePairs(results);
+    const { summary, verdict } = summarizePairs(results, row.tasks);
     const previous = history.find(
       entry =>
         entry.repo === row.repo &&

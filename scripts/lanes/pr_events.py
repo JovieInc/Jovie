@@ -86,7 +86,7 @@ UNRESUMABLE_PRESERVED = frozenset({"preserved-head-superseded", "preserved-targe
 # Cross-host repair claims fence the exact head while a worker owns it. Detectors honor the
 # same lease so a temporarily missing queue label cannot recreate its own trigger. 60 min (was
 # 2h, Tim 2026-11-12): an unexpired claim is one of the two active-worker signals (red_repair).
-CLAIM_TTL_S = 60 * 60
+CLAIM_TTL_S = claim_order.CLAIM_TTL_S
 # The reconcile sweep recovers missed events only; the relay is the primary path.
 RECONCILE_S = 30 * 60
 STALE_DRAFT_S = 48 * 3600
@@ -616,15 +616,17 @@ def claim_active(number: int, sha: str | None, sh=run, now: float | None = None,
     floor = (now - CLAIM_TTL_S) // CLAIM_SINCE_BUCKET_S * CLAIM_SINCE_BUCKET_S
     since = datetime.fromtimestamp(floor, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     path = f"repos/{REPO}/issues/{number}/comments?per_page=100&since={since}"
-    page = conditional_page(path, sh, timeout, etag_cache_dir())
-    if isinstance(page, list) and all(isinstance(row, dict) for row in page):
-        lines = [line for row in page if isinstance(row.get("body"), str)
-                 and row["body"].startswith("🤖 lane claim ") for line in row["body"].splitlines()]
-    else:
-        rows = _claim_comments(path, sh, timeout)
-        if rows is None:
-            return True
-        lines = [line for row in rows for line in row["body"].splitlines()]
+    try:
+        page = conditional_page(path, sh, timeout, etag_cache_dir())
+        if isinstance(page, list) and all(isinstance(row, dict) and isinstance(row.get("body"), str) for row in page):
+            lines = [row["body"].splitlines()[0] for row in page if row["body"].startswith(claim_order.CLAIM_PREFIX)]
+        else:
+            rows = _claim_comments(path, sh, timeout)
+            if rows is None:
+                return True
+            lines = [row["body"].splitlines()[0] for row in rows]
+    except (OSError, subprocess.SubprocessError):
+        return True
     return claim_order.live_claim(lines, sha, kinds, exclude_host, now, CLAIM_TTL_S)
 
 
@@ -1907,6 +1909,8 @@ def cleanup_one_event(host, lane, prs: list[dict], now: float | None = None) -> 
 
 def charge_reentry(lane, path: Path, pr: dict, expected: dict, name: str, now: float) -> bool:
     """Atomically persist the claim and linked receipt before consuming any remote label."""
+    if lane.claimed_elsewhere(pr["number"], pr["headRefOid"], ("fix", "gate"), timeout=30, include_self=True):
+        return False
     charged = False
     def charge(current):
         nonlocal charged

@@ -24,6 +24,12 @@ vi.mock('@/lib/acquisition/proof-claim-client', () => ({
 const stayOnPage = (event: MouseEvent) => event.preventDefault();
 
 describe('ProfileClaimFooter', () => {
+  it('hides for authenticated viewers (pairs with in-card Via Jovie branding)', () => {
+    useIsAuthenticated.mockReturnValue(true);
+    render(<ProfileClaimFooter href='/claim' />);
+    expect(screen.queryByRole('link')).toBeNull();
+    useIsAuthenticated.mockReturnValue(false);
+  });
   beforeEach(() => {
     useIsAuthenticated.mockReturnValue(false);
     track.mockClear();

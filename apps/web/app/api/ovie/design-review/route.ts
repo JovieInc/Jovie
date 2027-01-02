@@ -104,7 +104,8 @@ async function postDesignReviewFeedbackHandler({
 export const GET = defineRoute(
   {
     route: '/api/ovie/design-review',
-    access: operatorAccess({ session: 'fresh' }),
+    // Reading never needs the passkey. Sending feedback, below, does.
+    access: operatorAccess({ purpose: 'read' }),
   },
   getDesignReviewHandler
 );

@@ -48,6 +48,24 @@ const previewData: PreviewPanelData = {
 };
 
 describe('ProfileBentoView', () => {
+  it('keeps the preview but offers neither copy nor open while private', () => {
+    render(
+      <ProfileBentoView
+        previewData={previewData}
+        profileUrl='https://jov.ie/paper-satellites'
+        blocker={{
+          message: 'Profile private. Check your claim.',
+          href: '/claim?state=status',
+        }}
+      />
+    );
+    expect(screen.getByTestId('profile-preview-entity-header')).toBeVisible();
+    expect(screen.queryByTestId('profile-smart-link-control')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: /Check your claim/ })
+    ).toHaveAttribute('href', '/claim?state=status');
+  });
+
   it('renders the canonical EntityHeader with profile identity', () => {
     render(
       <ProfileBentoView

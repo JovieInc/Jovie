@@ -17,7 +17,10 @@ struct TalkOverlayView: View {
 
   @State private var phase: Phase = .starting
   @State private var reviewDraft = ""
-  @State private var microphoneDenied = false
+  /// The iPhone setting that stops Talk, which only Settings can change.
+  @State private var denied: VoiceCaptureError?
+  /// Talk listened and nothing usable came back, unlike a start that failed.
+  @State private var heardNothing = false
   @State private var localError: String?
   /// Blocks double-taps while finish/insert is in flight.
   @State private var isPrimaryBusy = false
@@ -33,51 +36,29 @@ struct TalkOverlayView: View {
 
   var body: some View {
     ZStack {
-      JovieColor.backgroundBase.opacity(microphoneDenied ? 1 : 0.96)
+      JovieColor.backgroundBase.opacity(denied != nil || stop != nil ? 1 : 0.96)
         .ignoresSafeArea()
 
-      VStack(spacing: JovieSpacing.xLarge) {
-        HStack {
-          Button("Cancel", action: handleCancel)
-            .font(JovieFont.body(size: 16, weight: .semibold))
-            .foregroundStyle(JovieColor.textSecondary)
-            .accessibilityIdentifier("talk-overlay-cancel")
-
-          Spacer()
-
-          Text(titleText)
-            .font(JovieFont.body(size: 17, weight: .semibold))
-            .foregroundStyle(JovieColor.textPrimary)
-
-          Spacer()
-
-          // Mirror cancel width so the title stays centered (no layout jump).
-          Text("Cancel")
-            .font(JovieFont.body(size: 16, weight: .semibold))
-            .opacity(0)
-            .accessibilityHidden(true)
-        }
-        .padding(.horizontal, JovieSpacing.large)
-        .padding(.top, JovieSpacing.large)
-
-        if microphoneDenied {
-          ScrollView {
-            JovieEmptyState(
-              artwork: .microphone, title: "Jovie can’t hear you",
-              detail: "Turn on the microphone for Jovie in Settings.",
-              action: .settings
-            )
-            .padding(.horizontal, JovieSpacing.large)
-          }
-        } else {
-          recordingControls
-        }
+      if let stop {
+        stopped(stop)
+      } else {
+        talking
       }
     }
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("talk-overlay")
+    // "Talk again when you're back online": the ask box is there to do it.
+    .onChange(of: Connectivity.shared.isOffline) { _, offline in
+      if !offline && phase == .unavailable { handleCancel() }
+    }
     .task {
-      if LaunchFixtures.overlay == .microphone {
-        microphoneDenied = true
+      if let fixture = LaunchFixtures.talk {
+        if fixture == .microphone { denied = .microphoneDenied }
+        if fixture == .speech { denied = .speechDenied }
+        return
+      }
+      if Connectivity.shared.isOffline {
+        phase = .unavailable
         return
       }
       if let unavailableMessage {
@@ -88,6 +69,119 @@ struct TalkOverlayView: View {
       }
       await startIfNeeded()
     }
+  }
+
+  private var talking: some View {
+    VStack(spacing: JovieSpacing.xLarge) {
+      HStack {
+        Button("Cancel", action: handleCancel)
+          .font(JovieFont.body(size: 16, weight: .semibold))
+          .foregroundStyle(JovieColor.textSecondary)
+          .accessibilityIdentifier("talk-overlay-cancel")
+
+        Spacer()
+
+        Text(titleText)
+          .font(JovieFont.body(size: 17, weight: .semibold))
+          .foregroundStyle(JovieColor.textPrimary)
+
+        Spacer()
+
+        // Mirror cancel width so the title stays centered (no layout jump).
+        Text("Cancel")
+          .font(JovieFont.body(size: 16, weight: .semibold))
+          .opacity(0)
+          .accessibilityHidden(true)
+      }
+      .padding(.horizontal, JovieSpacing.large)
+      .padding(.top, JovieSpacing.large)
+
+      if let denied {
+        ScrollView {
+          JovieEmptyState(
+            artwork: .microphone,
+            title: denied == .speechDenied ? "Jovie can’t write this down" : "Jovie can’t hear you",
+            detail: denied == .speechDenied
+              ? "Turn on speech recognition for Jovie in Settings."
+              : "Turn on the microphone for Jovie in Settings.",
+            action: .settings
+          )
+          .padding(.horizontal, JovieSpacing.large)
+        }
+      } else {
+        recordingControls
+      }
+    }
+  }
+
+  /// Why Talk stopped, in the bar's place, with what to do about it.
+  private enum Stop {
+    case offline
+    case nothing(String)
+    case cutOff(String)
+  }
+
+  private var stop: Stop? {
+    switch LaunchFixtures.talk {
+    case .talkOffline: return .offline
+    case .nothingHeard: return .nothing("Say it again, a little closer")
+    case .cutOff: return .cutOff("Remind me to send the stems to")
+    default: break
+    }
+    if denied != nil { return nil }
+    if phase == .unavailable, Connectivity.shared.isOffline
+      || unavailableMessage == EyesFreeCaptureGate.offlineMessage { return .offline }
+    if isStartFailed { return .nothing(heardNothing ? "Say it again, a little closer" : "Try again in a moment") }
+    if isPausedWithoutTranscript { return .nothing("Say it again, a little closer") }
+    if phase == .recording, !voiceCaptureService.isRecording, voiceCaptureService.canFinish { return .cutOff(transcriptDisplay) }
+    return nil
+  }
+
+  private func stopped(_ stop: Stop) -> some View {
+    let words: String
+    let notice: JovieBarNotice
+    switch stop {
+    case .offline:
+      words = "You’re offline"
+      notice = .init(title: "Jovie can’t hear you yet", fact: "Talk again when you’re back online",
+                     closes: true)
+    case .nothing(let fact):
+      words = "Didn’t catch that"
+      notice = .init(title: "Nothing came through", fact: fact, pill: "Try again", closes: true)
+    case .cutOff(let heard):
+      words = heard
+      notice = .init(title: "That got cut off", fact: "Jovie kept this much",
+                     quiet: "Start over", pill: "Send", closes: true)
+    }
+    var isCutOff = false
+    if case .cutOff = stop { isCutOff = true }
+    return GeometryReader { proxy in
+      ScrollView {
+        Text("\(words)\(Text(verbatim: isCutOff ? "|" : "").foregroundColor(JovieColor.dockVoice))")
+          .font(JovieFont.display(size: 28, weight: .regular))
+          .tracking(-0.9)
+          .foregroundStyle(JovieColor.textPrimary)
+          .multilineTextAlignment(.center)
+          .accessibilityLabel(words)
+          .accessibilityIdentifier("talk-overlay-transcript")
+          .padding(.horizontal, 32)
+          .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+    }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      JovieBar(state: .notice(notice), primary: { Task { await handlePrimaryAction() } },
+               secondary: { Task { await startOver() } }, askAbout: handleCancel, ask: { EmptyView() })
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("talk-stopped")
+    }
+  }
+
+  private func startOver() async {
+    voiceCaptureService.cancel()
+    localError = nil
+    phase = .starting
+    await startIfNeeded()
   }
 
   @ViewBuilder
@@ -302,6 +396,7 @@ struct TalkOverlayView: View {
     }
     phase = .starting
     localError = nil
+    heardNothing = false
     do {
       if autoSubmit {
         EyesFreeReadback.speak(listeningCue)
@@ -309,7 +404,8 @@ struct TalkOverlayView: View {
       try await voiceCaptureService.start()
       phase = .recording
     } catch {
-      microphoneDenied = (error as? VoiceCaptureError) == .microphoneDenied
+      let reason = error as? VoiceCaptureError
+      denied = reason == .microphoneDenied || reason == .speechDenied ? reason : nil
       localError = (error as? LocalizedError)?.errorDescription
         ?? "Voice is unavailable."
       voiceCaptureService.cancel()
@@ -337,11 +433,9 @@ struct TalkOverlayView: View {
     case .unavailable, .submitting:
       return
     case .recording:
-      if isPausedWithoutTranscript {
-        voiceCaptureService.cancel()
-        localError = nil
-        phase = .starting
-        await startIfNeeded()
+      // `isPrimaryBusy` is already set here, so look past it.
+      if !voiceCaptureService.isRecording && !voiceCaptureService.canFinish {
+        await startOver()
         return
       }
       if autoSubmit {
@@ -377,8 +471,9 @@ struct TalkOverlayView: View {
         phase = .reviewing
         return
       }
+      // Stay stopped, so the person sees why before they talk again.
+      heardNothing = true
       phase = .starting
-      await startIfNeeded()
     }
   }
 

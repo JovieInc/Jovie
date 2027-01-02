@@ -23,7 +23,60 @@ describe('signup funnel client', () => {
   beforeEach(() => {
     postJsonBeacon.mockReset();
     globalThis.localStorage.clear();
+    globalThis.sessionStorage.clear();
     resetFunnelClockForTests();
+  });
+
+  it('counts screens and actions once through Back, reload and OAuth return', async () => {
+    const events = [
+      { step: 'onboarding_started' },
+      { step: 'catalog_preview' },
+      { step: 'address_shown' },
+      { step: 'save_shown' },
+      { step: 'page_shown' },
+      { step: 'onboarding_started', reason: 'no_match' },
+      { step: 'onboarding_started', reason: 'not_listed' },
+      { step: 'onboarding_started', reason: 'lookup_slow' },
+      { step: 'onboarding_started', reason: 'lookup_failed' },
+      { step: 'catalog_preview', reason: 'not_me' },
+      { step: 'address_shown', reason: 'address_taken' },
+      { step: 'auth_start', reason: 'wrong_code' },
+    ] as const;
+    for (let document = 0; document < 3; document++) {
+      vi.resetModules();
+      const { trackSetupOnce } = await import('./signup-funnel-client');
+      for (const event of events) {
+        trackSetupOnce(event);
+        trackSetupOnce(event);
+      }
+    }
+    expect(sent().map(({ step, reason }) => ({ step, reason }))).toEqual(
+      events
+    );
+    expect(
+      sent()
+        .slice(-2)
+        .map(e => e.outcome)
+    ).toEqual(['error', 'error']);
+  });
+
+  it('records held instead of reached even when storage is blocked', async () => {
+    vi.resetModules();
+    const { trackSetupOnce } = await import('./signup-funnel-client');
+    vi.stubGlobal('sessionStorage', undefined);
+    try {
+      trackSetupOnce({ step: 'page_shown', reason: 'held' });
+      trackSetupOnce({ step: 'page_shown' });
+      expect(sent()).toEqual([
+        expect.objectContaining({
+          step: 'page_shown',
+          outcome: 'dropped',
+          reason: 'held',
+        }),
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('times each step from the previous one and from session entry', () => {

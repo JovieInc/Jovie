@@ -34,7 +34,15 @@ export const FULL_CATALOG_STORIES = [
   },
   {
     directory: '../app/app',
+    files: '[(]shell[)]/DashboardLoadTracker.stories.tsx',
+  },
+  {
+    directory: '../app/app',
     files: '[(]shell[)]/admin/investors/page.states.stories.tsx',
+  },
+  {
+    directory: '../app/app',
+    files: '[(]shell[)]/admin/investors/TokenCopyButton.stories.tsx',
   },
   {
     directory: '../app/app',

@@ -351,6 +351,7 @@ export async function sweepUnderEnrichedProfilesForCron(): Promise<{
 }> {
   // Order the entire backlog by last attempt, including terminal failures.
   // An open lease is never eligible, even when the provider is unavailable.
+  // Whichever service a release came from first, it is owed the other two.
   const limit = 40;
   const { rows } = await db.execute(drizzleSql`
     SELECT r.id, r.creator_profile_id
@@ -361,8 +362,8 @@ export async function sweepUnderEnrichedProfilesForCron(): Promise<{
     WHERE r.deleted_at IS NULL AND (j.id IS NULL OR
       (j.status IN ('failed','succeeded') AND j.updated_at < now() - interval '7 days'))
     GROUP BY r.id,j.updated_at
-    HAVING bool_or(pl.provider_id='spotify') AND
-      (NOT bool_or(pl.provider_id='apple_music') OR NOT bool_or(pl.provider_id='deezer'))
+    HAVING count(DISTINCT pl.provider_id)
+      FILTER (WHERE pl.provider_id IN ('spotify','apple_music','deezer')) < 3
     ORDER BY j.updated_at NULLS FIRST, r.id
     LIMIT ${limit}
   `);

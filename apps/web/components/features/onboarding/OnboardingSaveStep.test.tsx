@@ -27,6 +27,8 @@ vi.mock('@/features/auth', () => ({
     </button>
   ),
 }));
+const beacon = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/tracking/json-beacon', () => ({ postJsonBeacon: beacon }));
 beforeEach(() => sessionStorage.clear());
 
 it('restores the pending step without another send and walks back to the confirmed address', async () => {
@@ -63,6 +65,10 @@ it('restores the pending step without another send and walks back to the confirm
   email.unmount();
   const code = mount();
   heading('Check your email');
+  expect(beacon).toHaveBeenCalledExactlyOnceWith(
+    '/api/journey/step',
+    expect.objectContaining({ step: 'save_shown' })
+  );
   await expectNoA11yViolations(code.container);
   expect(screen.getByText(/nora@example.com/)).toBeVisible();
   await next();
