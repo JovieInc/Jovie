@@ -1,5 +1,6 @@
 'use client';
 
+// @coverage-via apps/web/components/marketing/artist-notifications/ArtistNotificationsLanding.test.tsx
 import { useState } from 'react';
 import { Banner } from '@/components/feedback/Banner';
 import { RealCapture } from '@/components/homepage/v3/RealCapture';
