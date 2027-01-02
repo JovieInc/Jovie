@@ -163,6 +163,18 @@ function observeListenAction(action: Locator) {
     const color = getComputedStyle(link).backgroundColor;
     const animations = new Set<Animation>();
     const selections = new Set<string>();
+    const touches: number[] = [];
+    let activations = 0;
+    const onActivate = () => {
+      activations++;
+    };
+    const onTouch = (event: PointerEvent) => {
+      if (event.isTrusted && event.pointerType === 'touch') {
+        touches.push(event.timeStamp);
+      }
+    };
+    link.addEventListener('click', onActivate);
+    dial.addEventListener('pointerdown', onTouch);
     let changedFrames = 0;
     let maxShift = 0;
     let frames = 0;
@@ -190,13 +202,27 @@ function observeListenAction(action: Locator) {
     sample();
     return () => {
       cancelAnimationFrame(frame);
+      link.removeEventListener('click', onActivate);
+      dial.removeEventListener('pointerdown', onTouch);
       return {
         frames,
+        activations,
         selections: selections.size,
         pulses: animations.size,
         maxShift,
         changedFrames,
+        touchMs: touches.map(time => Math.round(time - touches[0])),
       };
+    };
+  });
+}
+
+function adjacentService(dial: Locator, offset: -1 | 1) {
+  return dial.locator(`[data-dial-offset="${offset}"]`).evaluate(row => {
+    const box = row.getBoundingClientRect();
+    return {
+      point: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      name: row.lastElementChild?.textContent,
     };
   });
 }
@@ -224,7 +250,7 @@ for (const [width, height] of [
     test(`Listen stays steady through fast scrolling at ${width}px with ${count} services`, async ({
       page,
       baseURL,
-    }) => {
+    }, testInfo) => {
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.addInitScript(() => {
@@ -235,7 +261,7 @@ for (const [width, height] of [
         });
       });
       const origin = new URL(baseURL ?? 'http://localhost:6006').origin;
-      await page.route('**/*', route => {
+      await page.context().route('**/*', route => {
         const request = route.request();
         const url = new URL(request.url());
         return url.origin === origin &&
@@ -251,6 +277,7 @@ for (const [width, height] of [
       const dial = page.getByTestId('action-dial');
       const action = dial.getByRole('link', { name: /^Listen on / });
       await expect(action).toBeVisible({ timeout: 60_000 });
+      await expect(page.locator('html')).toHaveClass(/\bdark\b/);
       await expect(dial.getByRole('option').first()).toHaveAttribute(
         'aria-setsize',
         String(count)
@@ -308,6 +335,43 @@ for (const [width, height] of [
       expect(metrics.pulses).toBe(0);
       expect(metrics.changedFrames).toBe(0);
       expect(metrics.maxShift).toBeLessThanOrEqual(0.5);
+
+      const next = await adjacentService(dial, 1);
+      const prev = await adjacentService(dial, -1);
+      const burst = [next, next, prev, next, prev, prev, next, next];
+      const taps = await observeListenAction(action);
+      for (const [index, row] of burst.entries()) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [row.point],
+        });
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: [],
+        });
+        if (index === 0) {
+          await expect(
+            dial.getByRole('option', { selected: true }).locator('span').last()
+          ).toHaveText(next.name ?? '');
+        }
+        await page.evaluate(
+          () => new Promise(resolve => requestAnimationFrame(resolve))
+        );
+      }
+      const settled = await settledService(dial);
+      const tapMetrics = await taps.evaluate(finish => finish());
+      console.log(
+        `[reel-taps] ${JSON.stringify({ width, count, swipe, settled, tapMetrics })}`
+      );
+      expect(tapMetrics.touchMs).toHaveLength(burst.length);
+      expect(tapMetrics.selections).toBeGreaterThanOrEqual(2);
+      expect(tapMetrics.activations).toBe(0);
+      expect(tapMetrics.pulses).toBe(0);
+      expect(tapMetrics.changedFrames).toBe(0);
+      expect(tapMetrics.maxShift).toBeLessThanOrEqual(0.5);
+      await page.screenshot({
+        path: testInfo.outputPath(`reel-${count}-${width}x${height}.png`),
+      });
     });
   }
 }
