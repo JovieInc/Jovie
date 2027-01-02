@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CAPY_REVIEW_SKIP_NOTE } from '../capy-review-gate.mjs';
+import { classifyCrossFamilyChanges } from '../cross-family-change-risk.mjs';
 import {
   capyReviewHasFindings,
   capyReviewHasNoFindings,
   crossFamilyReviewInFlight,
   evaluateCrossFamilyLaneAdmission,
+  evaluateCrossFamilyLaneAdmissionWithEvidence,
   parseCapyReviewModel,
 } from '../cross-family-lane-admission.mjs';
 import {
@@ -21,6 +23,249 @@ const agentPr = {
   body: 'Builder-family: cursor\nBuilder-session: JOVI-42\n',
   authorLogin: 'cursor[bot]',
 };
+
+const cleanReview = {
+  state: 'COMMENTED',
+  commit_id: HEAD,
+  submitted_at: '2026-12-31T20:34:33Z',
+  user: { login: 'capy-ai[bot]' },
+  body: 'Capy found no issues.',
+};
+const everydayPath = 'apps/web/styles/theme.css';
+const file = (filename, status = 'modified') => ({ filename, status });
+const everydayChange = {
+  pr: { ...agentPr, body: `Builder-model: cursor/composer\n${agentPr.body}` },
+  headSha: HEAD,
+  comments: [],
+  reviews: [cleanReview],
+  reviewThreads: [],
+  inlineComments: [],
+  changedFiles: {
+    baseSha: OLD_HEAD,
+    headSha: HEAD,
+    count: 1,
+    files: [file(everydayPath)],
+  },
+};
+
+test('exact-head unnamed clean Capy review admits a known everyday change', () => {
+  const result = evaluateCrossFamilyLaneAdmission(everydayChange);
+  assert.equal(result.allowed, true, result.reason);
+  assert.equal(result.reason, 'capy-clean-review-everyday');
+  assert.equal('reviewerModel' in result, false);
+  assert.equal('reviewerFamily' in result, false);
+});
+
+const sensitivePaths = [
+  ['pricing', 'apps/web/data/marketingPricingPlans.ts'],
+  ['planted sign-in change', 'apps/web/app/(auth)/signin/page.tsx'],
+  ['auth package', 'packages/auth-routing/index.ts'],
+  ['native session', 'apps/ios/Jovie/Core/NativeSessionTokenStore.swift'],
+  ['audience data', 'apps/web/app/app/(shell)/audience/page.tsx'],
+  ['notification handling', 'apps/desktop/src/desktop-notifications.ts'],
+  ['database SQL', 'apps/web/drizzle/migrations/0211_playlist_drafts.sql'],
+  ['middleware', 'apps/console/middleware.ts'],
+  ['environment', 'apps/desktop/src/env.ts'],
+  ['security headers', 'packages/ui/security-headers.ts'],
+  ['workflow rules', '.github/workflows/merge-queue-green-enroll.yml'],
+  ['factory lane scripts', 'scripts/lib/cross-family-lane-admission.mjs'],
+  ['code ownership', '.github/CODEOWNERS'],
+  ['unclassified path', 'unclassified/adapter.ts'],
+];
+
+for (const [group, path] of sensitivePaths) {
+  test(`unnamed exact-head Capy review holds ${group}`, () => {
+    const changedFiles = {
+      ...everydayChange.changedFiles,
+      files: [file(path)],
+    };
+    assert.equal(classifyCrossFamilyChanges(changedFiles, HEAD).path, path);
+    assert.equal(
+      evaluateCrossFamilyLaneAdmission({ ...everydayChange, changedFiles })
+        .allowed,
+      false
+    );
+  });
+}
+
+test('rename out of a sensitive path is held', () => {
+  const original = 'apps/web/components/features/auth/EmailCodeAuthForm.tsx';
+  const changedFiles = {
+    ...everydayChange.changedFiles,
+    files: [{ ...file(everydayPath, 'renamed'), previous_filename: original }],
+  };
+  assert.equal(classifyCrossFamilyChanges(changedFiles, HEAD).path, original);
+  assert.equal(
+    evaluateCrossFamilyLaneAdmission({ ...everydayChange, changedFiles })
+      .allowed,
+    false
+  );
+});
+
+/** @type {Array<[string, Partial<typeof everydayChange.changedFiles> | undefined]>} */
+const incompleteFileCases = [
+  ['missing', undefined],
+  ['cut off', { count: 2 }],
+  ['at the GitHub ceiling', { count: 3000 }],
+  [
+    'with duplicate entries',
+    { count: 2, files: [file(everydayPath), file(everydayPath)] },
+  ],
+  ['with unreadable entries', { files: [null] }],
+  [
+    'with a rename missing its previous name',
+    { files: [file(everydayPath, 'renamed')] },
+  ],
+  ['for an older head', { headSha: OLD_HEAD }],
+];
+for (const [label, changes] of incompleteFileCases) {
+  test(`unnamed clean review holds a file list ${label}`, () => {
+    const changedFiles = changes
+      ? { ...everydayChange.changedFiles, ...changes }
+      : undefined;
+    assert.equal(
+      evaluateCrossFamilyLaneAdmission({ ...everydayChange, changedFiles })
+        .allowed,
+      false
+    );
+  });
+}
+
+/** @type {Array<[string, Partial<Parameters<typeof evaluateCrossFamilyLaneAdmission>[0]>, string]>} */
+const reviewHoldCases = [
+  [
+    'latest findings',
+    { reviews: [{ ...cleanReview, body: 'Capy found 1 potential issue.' }] },
+    'capy-review-has-findings',
+  ],
+  [
+    'old review',
+    { reviews: [{ ...cleanReview, commit_id: OLD_HEAD }] },
+    'no-valid-cross-family-review',
+  ],
+  [
+    'approve without clean text',
+    { reviews: [{ ...cleanReview, state: 'APPROVED', body: '' }] },
+    'capy-review-model-missing',
+  ],
+  [
+    'Grok named by Capy',
+    {
+      comments: [
+        { authorLogin: 'capy-ai[bot]', body: 'Reviewer-model: xai/grok-4.7' },
+      ],
+    },
+    'capy-review-grok-model',
+  ],
+  [
+    'same-family model named by Capy',
+    {
+      comments: [
+        {
+          authorLogin: 'capy-ai[bot]',
+          body: 'Reviewer-model: cursor/composer',
+        },
+      ],
+    },
+    'same-family',
+  ],
+  [
+    'model named by Capy inline',
+    {
+      inlineComments: [
+        { user: cleanReview.user, body: 'Reviewer-model: xai/grok-4.7' },
+      ],
+    },
+    'capy-review-model-missing',
+  ],
+  [
+    'missing builder family',
+    { pr: { ...agentPr, body: 'Builder-session: JOVI-42' } },
+    'agent-pr-missing-builder-family',
+  ],
+  [
+    'missing builder session',
+    { pr: { ...agentPr, body: 'Builder-family: cursor' } },
+    'agent-pr-missing-builder-session-id',
+  ],
+  [
+    'unresolved finding',
+    {
+      reviewThreads: [
+        {
+          authorLogin: 'capy-ai',
+          body: '<!-- capy:finding:patch-regression -->',
+        },
+      ],
+    },
+    'capy-unresolved-review-thread',
+  ],
+  [
+    'newer change request',
+    {
+      reviews: [
+        cleanReview,
+        {
+          state: 'CHANGES_REQUESTED',
+          commit_id: HEAD,
+          submitted_at: '2026-12-31T20:35:00Z',
+          user: { login: 'maintainer' },
+        },
+      ],
+    },
+    'request-changes-newer-than-approval',
+  ],
+];
+for (const [label, overrides, reason] of reviewHoldCases) {
+  test(`everyday diff does not waive ${label}`, () => {
+    const verdict = evaluateCrossFamilyLaneAdmission({
+      ...everydayChange,
+      ...overrides,
+    });
+    assert.equal(verdict.allowed, false);
+    assert.equal(verdict.reason, reason);
+  });
+}
+
+test('reads every file page and refuses if the exact diff moves', async () => {
+  const pull = 'repos/jovieinc/jovie/pulls/42';
+  const snapshot = {
+    changed_files: 101,
+    base: { sha: OLD_HEAD, ref: 'main' },
+    head: { sha: HEAD },
+  };
+  const input = {
+    ...everydayChange,
+    changedFiles: undefined,
+    inlineComments: undefined,
+  };
+  for (const scenario of ['complete', 'cut off', 'moved']) {
+    const pages = [];
+    const verdict = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+      input,
+      pull,
+      async path => {
+        const confirm = pages.includes(pull);
+        pages.push(path);
+        if (path === pull) {
+          return confirm && scenario === 'moved'
+            ? { ...snapshot, head: { sha: OLD_HEAD } }
+            : snapshot;
+        }
+        if (path.endsWith('/files?per_page=100&page=1')) {
+          return Array.from({ length: 100 }, (_, i) => file(`docs/a-${i}.md`));
+        }
+        if (path.endsWith('/files?per_page=100&page=2')) {
+          return scenario === 'cut off' ? [] : [file('docs/b.md')];
+        }
+        assert.equal(path, `${pull}/comments?per_page=100&page=1`);
+        return [];
+      }
+    );
+    assert.ok(pages.includes(`${pull}/files?per_page=100&page=2`));
+    assert.equal(verdict.allowed, scenario === 'complete', scenario);
+  }
+});
 
 test('resolveWriterAgentId accepts Capy thread codes and bc ids', () => {
   assert.equal(

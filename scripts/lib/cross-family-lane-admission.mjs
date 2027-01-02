@@ -5,9 +5,9 @@
  *
  * Codex (chatgpt-codex-connector) posts a summary comment and a COMMENTED
  * review. Capy posts a COMMENTED review. The check accepts an exact-head
- * capy-ai[bot] review only when it has no findings and names a non-Grok
- * model. GitHub APPROVE is not required. Codex is not an accepted reviewer
- * and is not a fallback.
+ * capy-ai[bot] review when it has no findings and names a non-Grok
+ * model, or is explicitly clean and unnamed on a verified everyday diff.
+ * GitHub APPROVE is not required. Codex is not an accepted reviewer.
  *
  * Capy login `capy-ai` comes from repo config:
  * scripts/lib/skill-pack-review-gate.mjs AGENT_REVIEWER = 'capy-ai[bot]'
@@ -16,6 +16,11 @@
  * There is no warn-only mode and no override flag. A hold fails the check.
  */
 import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
+import {
+  classifyCrossFamilyChanges,
+  readCrossFamilyChangedFiles,
+  readCrossFamilyInlineComments,
+} from './cross-family-change-risk.mjs';
 import {
   evaluateCrossFamilyReviewGate,
   latestChangesRequestedOnHead,
@@ -348,7 +353,24 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
   }
   const model = resolveCapyReviewModel(latest.body ?? '', input);
   const verdict = capyModelAdmission(model, writerFamily);
-  if (!verdict.ok) return { allowed: false, reason: verdict.reason };
+  const everyday =
+    verdict.reason === 'capy-review-model-missing' &&
+    capyReviewHasNoFindings(latest.body ?? '') &&
+    !CAPY_FINDING_MARKER_RE.test(latest.body ?? '') &&
+    Array.isArray(input.reviewThreads) &&
+    input.reviewThreads.length < 100 &&
+    Array.isArray(input.inlineComments) &&
+    input.inlineComments.every(
+      comment =>
+        typeof comment?.body === 'string' &&
+        typeof comment?.user?.login === 'string' &&
+        (!isCapyReviewerLogin(comment.user.login) ||
+          !parseCapyReviewModel(comment.body))
+    ) &&
+    !classifyCrossFamilyChanges(input.changedFiles, headSha).sensitive;
+  if (!verdict.ok && !everyday) {
+    return { allowed: false, reason: verdict.reason };
+  }
   const changeRequest = latestChangesRequestedOnHead(input.reviews, headSha);
   if (changeRequest) {
     const crAt = Date.parse(changeRequest.submitted_at ?? '');
@@ -360,6 +382,7 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
       };
     }
   }
+  if (everyday) return { allowed: true, reason: 'capy-clean-review-everyday' };
   return {
     allowed: true,
     reason: 'cross-family-capy-native-review',
@@ -376,6 +399,8 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
  *   comments?: Array<{ body?: string, authorLogin?: string, createdAt?: string, updatedAt?: string }>,
  *   reviews?: Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
  *   reviewThreads?: Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string, body?: string }>,
+ *   changedFiles?: { baseSha: string, headSha: string, count: number, files: object[] } | null,
+ *   inlineComments?: Array<{ body?: string, user?: { login?: string } }> | null,
  * }} input
  */
 export function evaluateCrossFamilyLaneAdmission(input) {
@@ -439,4 +464,34 @@ export function evaluateCrossFamilyLaneAdmission(input) {
     if (exactHeadVerdict?.allowed) return { ...exactHeadVerdict, gate };
   }
   return { allowed: false, reason: gate.reason, gate };
+}
+
+export async function evaluateCrossFamilyLaneAdmissionWithEvidence(
+  input,
+  pullPath,
+  readJson
+) {
+  const initial = evaluateCrossFamilyLaneAdmission(input);
+  if (initial.reason !== 'capy-review-model-missing') return initial;
+  try {
+    const head = String(input.headSha ?? '').toLowerCase();
+    const changedFiles = await readCrossFamilyChangedFiles(
+      pullPath,
+      head,
+      readJson
+    );
+    if (classifyCrossFamilyChanges(changedFiles, head).sensitive)
+      return initial;
+    const inlineComments = await readCrossFamilyInlineComments(
+      pullPath,
+      readJson
+    );
+    return evaluateCrossFamilyLaneAdmission({
+      ...input,
+      changedFiles,
+      inlineComments,
+    });
+  } catch {
+    return initial;
+  }
 }

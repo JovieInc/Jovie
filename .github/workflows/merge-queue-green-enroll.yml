@@ -306,6 +306,10 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/cross-family-change-risk.mjs
+            scripts/lib/release-range-risk.mjs
+            scripts/lib/ci-harness.mjs
+            .github/ci-harness/manifest.json
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs
@@ -1229,7 +1233,7 @@ jobs:
                   crossFamilyCall
                 ),
               ]);
-              const crossFamilyAdmission = crossFamilyPolicy.evaluateCrossFamilyLaneAdmission({
+              const crossFamilyAdmission = await crossFamilyPolicy.evaluateCrossFamilyLaneAdmissionWithEvidence({
                 pr: {
                   headRefName: pr.headRefName,
                   body: pr.body ?? '',
@@ -1243,9 +1247,12 @@ jobs:
                   updatedAt: comment.updated_at,
                 })),
                 reviews: pullReviews,
-                reviewThreads: crossFamilyPolicy.mapGraphqlReviewThreads(
-                  pr.reviewThreads?.nodes ?? []
-                ),
+                reviewThreads: Array.isArray(pr.reviewThreads?.nodes)
+                  ? crossFamilyPolicy.mapGraphqlReviewThreads(pr.reviewThreads.nodes)
+                  : undefined,
+              }, `repos/${owner}/${repo}/pulls/${pr.number}`, async path => {
+                const response = await ghCrossFamily.rest('GET', path, undefined, crossFamilyCall);
+                return response.status === 200 ? response.json() : null;
               });
               if (!crossFamilyAdmission.allowed) {
                 core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${crossFamilyAdmission.reason}`);
@@ -1677,6 +1684,10 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/cross-family-change-risk.mjs
+            scripts/lib/release-range-risk.mjs
+            scripts/lib/ci-harness.mjs
+            .github/ci-harness/manifest.json
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/auto-ready-provenance.mjs
@@ -1902,6 +1913,10 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/cross-family-change-risk.mjs
+            scripts/lib/release-range-risk.mjs
+            scripts/lib/ci-harness.mjs
+            .github/ci-harness/manifest.json
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs
