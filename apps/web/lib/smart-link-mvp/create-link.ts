@@ -5,7 +5,7 @@ import {
   type LinkCandidate,
   type LinkResult,
 } from './contract';
-import { identityOf } from './identity';
+import { identityOf, isTakenDown } from './identity';
 import { queryNamesRecording } from './match';
 import { parseLinkQuery, providerKeyForUrl } from './parse-input';
 import type {
@@ -137,9 +137,10 @@ async function reuseOrCanonical(
   const existing = await findExisting(store, input);
   if (!existing) return null;
   const claimed = await store.findCanonical(identityOf(existing));
-  return claimed
-    ? fromCanonical(claimed)
-    : fromStored(existing, origin, 'existing');
+  if (claimed) return fromCanonical(claimed);
+  // A link taken down stays down: nobody can make that song's link again.
+  if (isTakenDown(existing)) return failure('NOT_FOUND', origin);
+  return fromStored(existing, origin, 'existing');
 }
 
 async function persist(

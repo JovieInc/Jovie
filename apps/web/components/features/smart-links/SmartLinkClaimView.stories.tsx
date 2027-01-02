@@ -6,7 +6,11 @@ const meta = {
   title: 'Features/SmartLinks/SmartLinkClaimView',
   component: SmartLinkClaimView,
   parameters: { layout: 'fullscreen' },
-  args: { code: 'abcd2345', title: 'Midnight Drive' },
+  args: {
+    code: 'abcd2345',
+    title: 'Midnight Drive',
+    claimAction: async () => undefined,
+  },
 } satisfies Meta<typeof SmartLinkClaimView>;
 
 export default meta;
@@ -33,7 +37,32 @@ export const MultipleArtists: Story = {
   },
 };
 
-/** The profile is still being created: the name shows, nothing links. */
+/** No profile yet: pressing Claim puts it up, then opens its claim. */
+export const FirstClaim: Story = {
+  args: {
+    rows: [
+      {
+        name: 'Nova Reyes',
+        spotifyId: '4Z8W4fKeB5YxbusRsdQVPb',
+        profile: null,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: 'Claim' })).toBeVisible();
+  },
+};
+
+/** The profile could not be put up: say so and keep the button. */
+export const ClaimFailed: Story = {
+  args: { ...FirstClaim.args, failed: true },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('alert')).toBeVisible();
+  },
+};
+
+/** The link's credits are still being read: the name shows, nothing links. */
 export const SettingUp: Story = {
   args: { rows: [{ name: 'Nova Reyes', profile: null }] },
   play: async ({ canvasElement }) => {

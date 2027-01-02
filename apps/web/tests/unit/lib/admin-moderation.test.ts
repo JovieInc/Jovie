@@ -29,6 +29,7 @@ import {
 } from '@/lib/admin/moderation';
 import { wrappedLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { smartLinks } from '@/lib/db/schema/smart-links';
 
 const whereResult = (value: unknown[]) =>
   Object.assign(Promise.resolve(value), {
@@ -119,6 +120,37 @@ describe('applyModerationTakedown', () => {
       metadata: expect.objectContaining({ profileId: 'prof-1' }),
     });
   });
+
+  it.each(['https://jov.ie/l/abcd2345', '/l/abcd2345?x=1'])(
+    'takes down only the one free Jovie link at %s',
+    async target => {
+      const providers = [
+        { key: 'spotify', label: 'Spotify', url: 'https://x' },
+      ];
+      hoisted.selectQueue.push([{ providers }]);
+      hoisted.updateQueue.push([]);
+
+      const result = await applyModerationTakedown({
+        adminUserId: ADMIN,
+        targetType: 'smart_link',
+        target,
+      });
+
+      expect(result).toMatchObject({ jovieLinkRemoved: true, profileId: null });
+      expect(hoisted.updateCalls[0]).toEqual({
+        table: smartLinks,
+        set: { providers: [] },
+      });
+      expect(hoisted.updateCalls.some(c => c.table === creatorProfiles)).toBe(
+        false
+      );
+      expect(hoisted.insertValues[0]).toMatchObject({
+        metadata: {
+          jovieLink: { code: 'abcd2345', removedProviders: providers },
+        },
+      });
+    }
+  );
 
   it('resolves smart_link slugs and leaves page targets untouched', async () => {
     hoisted.selectQueue.push(

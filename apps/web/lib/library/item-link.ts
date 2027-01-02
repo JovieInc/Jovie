@@ -52,6 +52,11 @@ export function merchItemPath(handle: string, assetId: string) {
   return resolveItemLink(path) ? path : null;
 }
 
+/** The claim step of a Jovie link (`/l/{code}`). */
+export function jovieLinkClaimPath(code: string) {
+  return `/l/${code}/claim`;
+}
+
 export function releaseLinkBlocker(asset: ReleaseItem) {
   return publicReleaseBlocker(
     {

@@ -13,3 +13,11 @@ export function identityOf(link: StoredLink | ResolvedRelease): LinkIdentity {
     providerKeys: providerKeysForLink(link),
   };
 }
+
+/**
+ * Creation refuses a link with no destination, so a stored link without one
+ * was taken down (`takeDownSmartLink`).
+ */
+export function isTakenDown(link: Pick<StoredLink, 'providers'>): boolean {
+  return link.providers.length === 0;
+}

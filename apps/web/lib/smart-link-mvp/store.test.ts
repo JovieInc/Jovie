@@ -76,6 +76,7 @@ import {
   createSmartLinkStore,
   findSmartLinkByCode,
   recordSmartLinkArrival,
+  takeDownSmartLink,
 } from './store';
 
 const SAMPLE = {
@@ -417,5 +418,24 @@ describe('smart-link-mvp store', () => {
     await recordSmartLinkArrival('abcd2345');
     expect(mocks.update).toHaveBeenCalled();
     expect(mocks.updateWhere).toHaveBeenCalled();
+  });
+
+  it('takes a link down by emptying its apps, and keeps what it removed', async () => {
+    mocks.rows.push({ providers: SAMPLE.providers });
+    await expect(takeDownSmartLink('abcd2345', 'user_team')).resolves.toEqual({
+      code: 'abcd2345',
+      removedProviders: SAMPLE.providers,
+    });
+    expect(mocks.updateSet).toHaveBeenCalledWith({ providers: [] });
+  });
+
+  it('writes nothing for a missing link or one already down', async () => {
+    await expect(takeDownSmartLink('abcd2345')).resolves.toBeNull();
+    mocks.rows.push({ providers: [] });
+    await expect(takeDownSmartLink('abcd2345')).resolves.toEqual({
+      code: 'abcd2345',
+      removedProviders: [],
+    });
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 });
