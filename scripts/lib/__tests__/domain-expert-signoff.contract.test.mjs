@@ -73,6 +73,25 @@ describe('domain-expert sign-off registry', () => {
     ).toEqual([]);
   });
 
+  it('does not count a pass without a complete evidence row', () => {
+    const artifactSha256 = hashArtifactBody('release-copy-v1');
+    expect(
+      evaluateSignOffReadiness({
+        domainId: 'release-user-copy',
+        artifactSha256,
+        registry,
+        evidenceEntries: [
+          {
+            domainId: 'release-user-copy',
+            artifactSha256,
+            expertId: 'yc-agent',
+            verdict: 'pass',
+          },
+        ],
+      })
+    ).toMatchObject({ ready: false, ovieApprovalStillRequired: true });
+  });
+
   it('evaluateSignOffReadiness blocks until every expert passes', () => {
     const artifactSha256 = hashArtifactBody('deck-v1');
     const empty = evaluateSignOffReadiness({

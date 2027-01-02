@@ -198,9 +198,10 @@ export function validateEvidenceRow(row, registry, at = 'evidence') {
   }
   /** @type {{ domainId?: string, artifactSha256?: string, expertId?: string, verdict?: string, rationale?: string, at?: string, source?: string }} */
   const ev = row;
+  const domain = registry.domains.find(d => d.id === ev.domainId);
   if (!ID_RE.test(ev.domainId ?? '')) {
     errors.push(`${at}: domainId required`);
-  } else if (!registry.domains.some(d => d.id === ev.domainId)) {
+  } else if (!domain) {
     errors.push(`${at}: unknown domainId ${ev.domainId}`);
   }
   if (!SHA256_RE.test(ev.artifactSha256 ?? '')) {
@@ -208,6 +209,8 @@ export function validateEvidenceRow(row, registry, at = 'evidence') {
   }
   if (!EXPERT_IDS.includes(ev.expertId)) {
     errors.push(`${at}: expertId invalid`);
+  } else if (domain && !domain.experts.includes(ev.expertId)) {
+    errors.push(`${at}: expert not assigned to domain`);
   }
   if (!VERDICTS.includes(ev.verdict)) {
     errors.push(`${at}: verdict invalid`);
@@ -259,7 +262,10 @@ export function evaluateSignOffReadiness({
     if (ev.domainId !== domainId || ev.artifactSha256 !== artifactSha256) {
       continue;
     }
-    if (ev.verdict === 'pass') {
+    const errors = validateEvidenceRow(row, registry);
+    if (errors.length > 0) {
+      blockers.push(...errors);
+    } else if (ev.verdict === 'pass') {
       passes.add(ev.expertId);
     } else if (ev.verdict === 'fail') {
       blockers.push(`${ev.expertId}: fail — ${ev.rationale}`);
