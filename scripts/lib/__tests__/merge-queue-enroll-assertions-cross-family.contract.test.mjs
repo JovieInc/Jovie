@@ -34,6 +34,36 @@ const deps = {
   graphqlArgs: () => [],
 };
 
+const pinBumpState = {
+  number: 30356,
+  state: 'OPEN',
+  isDraft: false,
+  baseRefName: 'main',
+  headRefOid: HEAD,
+  headRefName: 'compounding/ci-pin-539f6137',
+  title: 'chore(ci): bump company guards pin to 539f6137',
+  body: '',
+  authorLogin: 'jovie-bot[bot]',
+  labels: { nodes: [] },
+};
+
+test('native enroll assertions hold jovie-bot ci-pin PRs without exact-head Capy review', async () => {
+  await assert.rejects(
+    () =>
+      assertEnrollCandidateForEnqueue(pinBumpState, HEAD, {
+        ...deps,
+        runGhJson: async () => [],
+      }),
+    err => {
+      /** @type {{ code?: string; message?: string }} */
+      const error = err;
+      assert.equal(error.code, 'cross_family_hold');
+      assert.match(String(error.message ?? ''), /no-valid-cross-family-review/);
+      return true;
+    }
+  );
+});
+
 test('native enroll assertions hold agent PRs without exact-head Capy review', async () => {
   await assert.rejects(
     () =>

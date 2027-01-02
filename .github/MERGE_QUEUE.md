@@ -603,11 +603,18 @@ the parent's squash-merged commits, then dispatches green enroll's per-PR path
 for it, so admission (green head, holds, draft) stays in the single queue
 writer. `QUEUE_FREEZE=1` stops that dispatch; the retarget and rebase still run.
 
-GitHub refuses to enqueue a PR that belongs to one of its native stacks. `pr:open --stack-on` creates that link so every layer is checked at the same time.
-When the root is green and unheld, green enroll removes the link and enqueues
-that root alone (JOV-17568).
-Green enroll never enqueues or unlinks a PR whose body has
-`<!-- jovie-auto-ready: park -->`, draft or not. It logs `held: park-marker`.
+GitHub refuses to enqueue a PR that belongs to one of its native stacks, and a
+stacked PR that does enter the queue can sit `UNMERGEABLE`. `pr:open --stack-on`
+creates that link so every layer is checked at the same time.
+Green enroll always removes the native stack link **before** enqueue (JOV-18677).
+If unlink fails, it does not enqueue. Parked PRs keep their link and stay out
+(JOV-17568); enroll logs `held: park-marker`.
+
+Exact-head `capy-ai[bot]` review is required before enqueue for agent PRs and
+for every bot-authored PR, including `jovie-bot` `compounding/ci-pin-*` pin
+bumps (`#30356`). Native auto-merge is not a bypass: green enroll dequeues a
+queued head that lacks that review and disables auto-merge so GitHub cannot
+re-admit it. A skip note or a review on a different SHA does not count.
 
 ## Runner pool variables
 

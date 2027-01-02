@@ -16,6 +16,7 @@
  * There is no warn-only mode and no override flag. A hold fails the check.
  */
 import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
+import { isCiPinBumpPr } from './ci-pin-bump.mjs';
 import {
   evaluateCrossFamilyReviewGate,
   latestChangesRequestedOnHead,
@@ -294,9 +295,17 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
   ) {
     return { allowed: false, reason: 'capy-review-has-findings' };
   }
-  const model = parseCapyReviewModel(latest.body ?? '');
-  const verdict = capyModelAdmission(model, writerFamily);
-  if (!verdict.ok) return { allowed: false, reason: verdict.reason };
+  /** @type {string | undefined} */
+  let reviewerModel;
+  /** @type {string | undefined} */
+  let reviewerFamily;
+  if (writerFamily) {
+    const model = parseCapyReviewModel(latest.body ?? '');
+    const verdict = capyModelAdmission(model, writerFamily);
+    if (!verdict.ok) return { allowed: false, reason: verdict.reason };
+    reviewerModel = verdict.model;
+    reviewerFamily = verdict.family;
+  }
   const changeRequest = latestChangesRequestedOnHead(input.reviews, headSha);
   if (changeRequest) {
     const crAt = Date.parse(changeRequest.submitted_at ?? '');
@@ -311,14 +320,14 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
   return {
     allowed: true,
     reason: 'cross-family-capy-native-review',
-    reviewerModel: verdict.model,
-    reviewerFamily: verdict.family,
+    reviewerModel,
+    reviewerFamily,
   };
 }
 
 /**
  * @param {{
- *   pr?: { headRefName?: string, body?: string, authorLogin?: string },
+ *   pr?: { headRefName?: string, body?: string, authorLogin?: string, title?: string },
  *   headSha: string,
  *   commitMessage?: string,
  *   comments?: Array<{ body?: string, authorLogin?: string, createdAt?: string, updatedAt?: string }>,
@@ -326,10 +335,28 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
  *   reviewThreads?: Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string, body?: string }>,
  * }} input
  */
+/** GitHub App logins are `name[bot]`; some bots are just `name-bot`. */
+export function isBotAuthorLogin(login) {
+  const value = String(login ?? '');
+  return /bot$/i.test(value) || /\[bot\]$/i.test(value);
+}
+
+/**
+ * Exact-head `capy-ai[bot]` review is required for agent PRs and for every
+ * bot-authored PR (including `jovie-bot` `compounding/ci-pin-*` pin bumps).
+ * Human-authored non-agent PRs stay on the existing skip.
+ */
+export function requiresExactHeadCapyReview(pr = {}) {
+  if (isAgentPullRequest(pr)) return true;
+  if (isCiPinBumpPr(pr)) return true;
+  if (isBotAuthorLogin(pr.authorLogin)) return true;
+  return false;
+}
+
 export function evaluateCrossFamilyLaneAdmission(input) {
   const pr = input.pr ?? {};
   const headSha = String(input.headSha ?? '').toLowerCase();
-  if (!isAgentPullRequest(pr)) {
+  if (!requiresExactHeadCapyReview(pr)) {
     return { allowed: true, reason: 'non-agent-pr' };
   }
   if (!SHA40.test(headSha)) {
@@ -338,10 +365,13 @@ export function evaluateCrossFamilyLaneAdmission(input) {
   if (capyUnresolvedThreadsOnHead(input.reviewThreads, headSha)) {
     return { allowed: false, reason: 'capy-unresolved-review-thread' };
   }
-  const writerFamily = resolveWriterFamily({
-    body: pr.body,
-    commitMessage: input.commitMessage,
-  }).family;
+  const agentPr = isAgentPullRequest(pr);
+  const writerFamily = agentPr
+    ? resolveWriterFamily({
+        body: pr.body,
+        commitMessage: input.commitMessage,
+      }).family
+    : '';
   const exactHeadVerdict = evaluateCapyExactHeadReview(input, writerFamily);
   if (exactHeadVerdict && !exactHeadVerdict.allowed) {
     return { ...exactHeadVerdict, gate: undefined };
@@ -355,6 +385,11 @@ export function evaluateCrossFamilyLaneAdmission(input) {
     })
   ) {
     return { allowed: false, reason: 'cross-family-review-in-flight' };
+  }
+  if (!agentPr) {
+    if (exactHeadVerdict?.allowed)
+      return { ...exactHeadVerdict, gate: undefined };
+    return { allowed: false, reason: 'no-valid-cross-family-review' };
   }
   const gate = evaluateCrossFamilyReviewGate({
     pr,

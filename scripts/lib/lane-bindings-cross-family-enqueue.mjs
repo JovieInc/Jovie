@@ -3,10 +3,10 @@
 // api-budget: github-app-graphql 60/hr - bindings enqueue agent PR reviewThreads
 import { readFileSync } from 'node:fs';
 import { runGh } from '../../packages/api-client/gh.ts';
-import { isAgentPullRequest } from './agent-pr-review.mjs';
 import {
   evaluateCrossFamilyLaneAdmission,
   mapGraphqlReviewThreads,
+  requiresExactHeadCapyReview,
 } from './cross-family-lane-admission.mjs';
 
 const THREADS_QUERY =
@@ -48,9 +48,10 @@ if (input.reviews != null && input.repo == null) {
   process.exit(admission.allowed ? 0 : 1);
 }
 if (
-  !isAgentPullRequest({
+  !requiresExactHeadCapyReview({
     headRefName: String(input.headRefName ?? ''),
     authorLogin: String(input.authorLogin ?? ''),
+    title: String(input.title ?? ''),
   })
 ) {
   process.stdout.write(

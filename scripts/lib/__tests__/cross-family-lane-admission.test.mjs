@@ -6,6 +6,7 @@ import {
   capyReviewHasNoFindings,
   crossFamilyReviewInFlight,
   evaluateCrossFamilyLaneAdmission,
+  requiresExactHeadCapyReview,
 } from '../cross-family-lane-admission.mjs';
 import {
   formatCrossFamilyAttestation,
@@ -197,6 +198,63 @@ test('unresolved Capy finding on an older head still holds after GitHub re-pin',
   });
   assert.equal(result.allowed, false);
   assert.equal(result.reason, 'capy-unresolved-review-thread');
+});
+
+const pinBumpPr = {
+  headRefName: 'compounding/ci-pin-539f6137',
+  title: 'chore(ci): bump company guards pin to 539f6137',
+  body: '',
+  authorLogin: 'jovie-bot[bot]',
+};
+
+test('jovie-bot ci-pin PRs require exact-head Capy even though they are not agent PRs', () => {
+  assert.equal(requiresExactHeadCapyReview(pinBumpPr), true);
+  const deny = evaluateCrossFamilyLaneAdmission({
+    pr: pinBumpPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [],
+  });
+  assert.equal(deny.allowed, false);
+  assert.equal(deny.reason, 'no-valid-cross-family-review');
+});
+
+test('jovie-bot ci-pin PRs admit on exact-head capy-ai no-findings without writer family', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: pinBumpPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: HEAD,
+        submitted_at: '2027-01-01T22:58:10Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues.',
+      },
+    ],
+  });
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, 'cross-family-capy-native-review');
+});
+
+test('jovie-bot ci-pin Capy on a different SHA does not admit', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: pinBumpPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: OLD_HEAD,
+        submitted_at: '2027-01-01T22:58:10Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues.',
+      },
+    ],
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'no-valid-cross-family-review');
 });
 
 test('@capy trigger waits for an exact-head Capy review', () => {

@@ -95,6 +95,96 @@ test('green enroll holds agent PRs with unresolved Capy finding threads when bod
   );
 });
 
+const pinBumpSnapshot = {
+  headRefName: 'compounding/ci-pin-539f6137',
+  title: 'chore(ci): bump company guards pin to 539f6137',
+  body: '',
+  author: { login: 'jovie-bot[bot]' },
+  autoMergeRequest: { enabledAt: '2027-01-01T22:27:07Z' },
+};
+
+test('green enroll holds jovie-bot ci-pin PRs without exact-head capy-ai review', async () => {
+  const result = await fixture({
+    overrides: { 1: pinBumpSnapshot },
+  });
+  assert.ok(!result.mutations.some(row => row.oid || row.jump));
+  assert.ok(
+    result.mutations.some(row => row.disableAutoMerge),
+    JSON.stringify(result.mutations)
+  );
+  assert.ok(
+    result.notices.some(line =>
+      /HELD #1@[a-f0-9]{40}: no-valid-cross-family-review/.test(line)
+    ),
+    result.notices.join('\n')
+  );
+});
+
+test('green enroll dequeues a native-auto-merged ci-pin PR that lacks exact-head Capy', async () => {
+  const result = await fixture({
+    overrides: { 1: { ...pinBumpSnapshot, isInMergeQueue: true } },
+    queueEntries: [
+      {
+        id: 'MQE_1',
+        state: 'AWAITING_CHECKS',
+        position: 1,
+        enqueuedAt: '2027-01-01T22:41:09Z',
+        pullRequest: { number: 1, labels: { nodes: [] } },
+      },
+    ],
+  });
+  assert.ok(result.mutations.some(row => row.dequeue));
+  assert.ok(result.mutations.some(row => row.disableAutoMerge));
+  assert.ok(!result.mutations.some(row => row.oid || row.jump));
+  assert.ok(
+    result.notices.some(line =>
+      /DEQUEUED #1@[a-f0-9]{40}: no-valid-cross-family-review/.test(line)
+    ),
+    result.notices.join('\n')
+  );
+});
+
+test('green enroll dequeues a queued ci-pin PR that compounding_jump would otherwise re-jump', async () => {
+  const result = await fixture({
+    overrides: { 1: { ...pinBumpSnapshot, isInMergeQueue: true } },
+    queueEntries: [
+      {
+        id: 'MQE_1',
+        state: 'QUEUED',
+        position: 1,
+        enqueuedAt: '2027-01-01T22:41:09Z',
+        pullRequest: { number: 1, labels: { nodes: [] } },
+      },
+    ],
+    env: { COMPOUNDING_JUMP: 'true' },
+  });
+  assert.ok(result.mutations.some(row => row.dequeue));
+  assert.ok(result.mutations.some(row => row.disableAutoMerge));
+  assert.ok(!result.mutations.some(row => row.oid || row.jump));
+  assert.ok(
+    result.notices.some(line =>
+      /DEQUEUED #1@[a-f0-9]{40}: no-valid-cross-family-review/.test(line)
+    ),
+    result.notices.join('\n')
+  );
+});
+
+test('green enroll admits a jovie-bot ci-pin PR with exact-head capy-ai no-findings', async () => {
+  const result = await fixture({
+    overrides: { 1: pinBumpSnapshot },
+    pullReviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: sha,
+        submitted_at: '2027-01-01T22:58:10Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues.',
+      },
+    ],
+  });
+  assert.ok(result.mutations.some(row => row.oid === sha));
+});
+
 test('cross-family admission ignores Capy finding markers when GraphQL omits comment body', () => {
   const nodes = capyFindingThread(false).reviewThreads.nodes;
   const threads = mapGraphqlReviewThreads(nodes);
