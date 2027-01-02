@@ -1,0 +1,25 @@
+{
+  "repo": "JovieInc/ci",
+  "queueDepth": 0,
+  "queueFreeze": "1",
+  "openPrs": [
+    {
+      "number": 901,
+      "isDraft": false,
+      "headRefOid": "c000000000000000000000000000000000000003",
+      "headRefName": "cursor/freeze-8585",
+      "mergeStateStatus": "CLEAN",
+      "labels": { "nodes": [{ "name": "lane-fix-red" }] },
+      "statusCheckRollup": [
+        {
+          "__typename": "CheckRun",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ],
+      "reviews": [],
+      "comments": []
+    }
+  ],
+  "runnerHealth": { "queuedRuns": 1, "recentCiFailureRate": 0.01 }
+}

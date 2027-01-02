@@ -1,0 +1,149 @@
+// api-budget: github-app-core 96/hr - empty-queue investigator hosted backstop (≤24 calls/run × 4 cron/hour) across four shipping repos
+import { readFileSync } from 'node:fs';
+import { runGh } from '../../packages/api-client/gh.ts';
+
+const SUPPLY_DEPTH_QUERY = `query($owner:String!,$name:String!){
+repository(owner:$owner,name:$name){
+mergeQueue(branch:"main"){entries{totalCount}}
+}}`;
+
+const OPEN_PRS_QUERY = `query($owner:String!,$name:String!,$after:String){
+repository(owner:$owner,name:$name){
+pullRequests(states:OPEN,first:50,after:$after,baseRefName:"main"){
+pageInfo{hasNextPage endCursor}
+nodes{
+number isDraft body headRefOid headRefName mergeStateStatus mergeable
+labels(first:30){nodes{name}}
+author{login}
+reviews(last:20,states:[APPROVED,COMMENTED,CHANGES_REQUESTED]){
+nodes{author{login} body state submittedAt commit{oid}}
+}
+comments(last:30){nodes{author{login} body createdAt}}
+}}}}}`;
+
+function parseGhJson(result) {
+  if (result.code !== 0) {
+    throw new Error(
+      (result.stderr || result.stdout || `exit ${result.code}`).trim()
+    );
+  }
+  return JSON.parse(result.stdout);
+}
+
+export function loadSnapshotFromFixture(snapshot) {
+  return typeof snapshot === 'string'
+    ? JSON.parse(readFileSync(snapshot, 'utf8'))
+    : snapshot;
+}
+
+export async function fetchRepoSnapshot(repo, { runGh: run = runGh } = {}) {
+  const [owner, name] = repo.split('/');
+  const depthResult = await run(
+    [
+      'api',
+      'graphql',
+      '-f',
+      `query=${SUPPLY_DEPTH_QUERY}`,
+      '-F',
+      `owner=${owner}`,
+      '-F',
+      `name=${name}`,
+    ],
+    { priority: 'report' }
+  );
+  const depthBody = parseGhJson(depthResult);
+  const queueDepth =
+    depthBody?.data?.repository?.mergeQueue?.entries?.totalCount ?? null;
+
+  let queueFreeze = null;
+  try {
+    const freezeResult = await run(
+      ['api', `repos/${repo}/actions/variables/QUEUE_FREEZE`],
+      { priority: 'poll' }
+    );
+    if (freezeResult.code === 0) {
+      queueFreeze = JSON.parse(freezeResult.stdout)?.value ?? null;
+    }
+  } catch {
+    queueFreeze = null;
+  }
+
+  const nodes = [];
+  let after = null;
+  for (let page = 0; page < 2; page += 1) {
+    const args = [
+      'api',
+      'graphql',
+      '-f',
+      `query=${OPEN_PRS_QUERY}`,
+      '-F',
+      `owner=${owner}`,
+      '-F',
+      `name=${name}`,
+    ];
+    if (after) args.push('-F', `after=${after}`);
+    const pageResult = await run(args, { priority: 'report' });
+    const pageBody = parseGhJson(pageResult);
+    const connection = pageBody?.data?.repository?.pullRequests;
+    for (const node of connection?.nodes ?? []) {
+      nodes.push({
+        ...node,
+        labelNames: (node.labels?.nodes ?? []).map(l => l.name),
+        reviews: (node.reviews?.nodes ?? []).map(r => ({
+          author: r.author,
+          body: r.body,
+          state: r.state,
+          submittedAt: r.submittedAt,
+          commit: r.commit,
+        })),
+        comments: (node.comments?.nodes ?? []).map(c => ({
+          author: c.author,
+          body: c.body,
+          createdAt: c.createdAt,
+        })),
+      });
+    }
+    if (!connection?.pageInfo?.hasNextPage) break;
+    after = connection.pageInfo.endCursor;
+  }
+
+  const runnerHealth = { queuedRuns: null, recentCiFailureRate: null };
+  try {
+    const queued = await run(
+      ['api', `repos/${repo}/actions/runs?status=queued&per_page=1`],
+      { priority: 'poll' }
+    );
+    if (queued.code === 0) {
+      const body = JSON.parse(queued.stdout);
+      runnerHealth.queuedRuns =
+        typeof body.total_count === 'number' ? body.total_count : null;
+    }
+    const ciRuns = await run(
+      [
+        'api',
+        `repos/${repo}/actions/workflows/ci.yml/runs?per_page=20&event=merge_group`,
+      ],
+      { priority: 'poll' }
+    );
+    if (ciRuns.code === 0) {
+      const body = JSON.parse(ciRuns.stdout);
+      const runs = (body.workflow_runs ?? []).filter(
+        row => row.status === 'completed'
+      );
+      if (runs.length) {
+        const failed = runs.filter(row => row.conclusion === 'failure').length;
+        runnerHealth.recentCiFailureRate = failed / runs.length;
+      }
+    }
+  } catch {
+    /* advisory */
+  }
+
+  return {
+    repo,
+    queueDepth,
+    queueFreeze,
+    openPrs: nodes,
+    runnerHealth,
+  };
+}

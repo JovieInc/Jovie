@@ -1,0 +1,25 @@
+{
+  "repo": "JovieInc/Jovie",
+  "queueDepth": 0,
+  "queueFreeze": "0",
+  "openPrs": [
+    {
+      "number": 30400,
+      "isDraft": false,
+      "headRefOid": "e000000000000000000000000000000000000005",
+      "headRefName": "cursor/blocked-8585",
+      "mergeStateStatus": "BLOCKED",
+      "labels": { "nodes": [] },
+      "statusCheckRollup": [
+        {
+          "__typename": "CheckRun",
+          "status": "IN_PROGRESS",
+          "conclusion": null
+        }
+      ],
+      "reviews": [],
+      "comments": []
+    }
+  ],
+  "runnerHealth": { "queuedRuns": 9, "recentCiFailureRate": 0.04 }
+}

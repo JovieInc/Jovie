@@ -1,0 +1,98 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# github-token-budget: 2 calls/run - create-github-app-token mint plus fallback github.token when CI_APP_ID is unset; multi-repo queue reads use the app token via GH_TOKEN in the investigator (api-client ledger).
+# accountable-writer: Gem
+# necessary-trust-boundary: Read-only multi-repo queue/PR/Actions telemetry; files factory failures and Linear investigations only. Never enqueues, merges, or changes repo variables except reporting QUEUE_FREEZE reads.
+# capability-gap: The Gem lanes tick runs scripts/lanes/throughput_sentinel.py on Mac; this hosted backstop runs the Always Be Shipping empty-queue investigator across every Jovie shipping repo without a new controller.
+# removal-trigger: Remove when the lanes doctor and merge-queue-green-enroll reconcile both invoke the same investigator every 15 minutes with 30 days of receipts and zero silent empty queues.
+name: Throughput Sentinel
+
+on:
+  schedule:
+    - cron: '9,24,39,54 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: throughput-sentinel
+  cancel-in-progress: false
+
+jobs:
+  empty-queue-investigator:
+    name: Empty merge queue investigator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client
+            scripts/factory
+            scripts/lib
+            scripts/ovie-factory
+            scripts/summer/pr-no-stall.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Mint CI App read token for multi-repo queue reads
+        id: app-token
+        if: vars.CI_APP_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.CI_APP_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-actions: read
+          permission-contents: read
+          permission-pull-requests: read
+
+      - name: Investigate empty merge queues (Always Be Shipping)
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+        run: |
+          set -euo pipefail
+          node scripts/factory/empty-queue-investigator.mjs | tee "$RUNNER_TEMP/empty-queue.json"
+          if jq -e '.reports | length > 0' "$RUNNER_TEMP/empty-queue.json" >/dev/null; then
+            echo "::warning title=Always Be Shipping::empty merge queue with shipping demand; see Linear + factory failure receipts"
+            exit 1
+          fi
+
+  report-outcome:
+    name: Report outcome
+    needs: [empty-queue-investigator]
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
