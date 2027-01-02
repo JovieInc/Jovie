@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -63,6 +66,60 @@ class BindingsCrossFamilyEnqueueTest(unittest.TestCase):
 
 
 class LaneBindingsGateIntegrationTest(unittest.TestCase):
+    def test_online_gate_reads_original_head_inline_models(self):
+        gate = REPO_ROOT / "scripts/lib/lane-bindings-cross-family-enqueue.mjs"
+        head = "a" * 40
+        payload = {
+            "repo": "JovieInc/Jovie",
+            "number": 1,
+            "headRefName": "cursor/capy-enqueue-hold-fc74",
+            "headRefOid": head,
+            "body": "Builder-family: cursor\nBuilder-session: JOVI-42",
+            "authorLogin": "cursor[bot]",
+        }
+        for conflict in (False, True):
+            with self.subTest(conflict=conflict), tempfile.TemporaryDirectory() as temp:
+                fake_gh = Path(temp) / "gh"
+                fake_gh.write_text(
+                    f"#!{sys.executable}\n"
+                    "import json, sys\n"
+                    "argv = sys.argv[1:]\n"
+                    "assert argv[0] == 'api'\n"
+                    "endpoint = next(arg for arg in argv[1:] if not arg.startswith('-'))\n"
+                    f"head = {head!r}\n"
+                    "user = {'login': 'capy-ai[bot]'}\n"
+                    "if endpoint == 'graphql':\n"
+                    "    rows = {'data': {'repository': {'pullRequest': {'reviewThreads': {'nodes': []}}}}}\n"
+                    "elif endpoint.endswith('/reviews'):\n"
+                    "    rows = [[{'user': user, 'state': 'COMMENTED', 'commit_id': head,\n"
+                    "              'body': 'Capy found no issues.\\nReviewer-model: anthropic/claude-opus-5-6'}]]\n"
+                    "elif '/issues/' in endpoint:\n"
+                    "    rows = [[]]\n"
+                    "else:\n"
+                    "    assert endpoint.endswith('/pulls/1/comments?per_page=100&page=1'), endpoint\n"
+                    f"    rows = [{{'user': user, 'original_commit_id': head, 'body': 'Reviewer-model: cursor/composer'}}] if {conflict!r} else []\n"
+                    "if '--include' in argv: print('HTTP/2.0 200 OK\\n')\n"
+                    "print(json.dumps(rows))\n",
+                    encoding="utf8",
+                )
+                fake_gh.chmod(0o700)
+                completed = subprocess.run(
+                    ["node", str(gate)],
+                    input=json.dumps(payload),
+                    cwd=str(REPO_ROOT),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    env={"HOME": temp, "PATH": f"{temp}{os.pathsep}{os.environ['PATH']}"},
+                )
+                self.assertEqual(completed.returncode, int(conflict), completed.stderr)
+                admission = json.loads(completed.stdout)
+                self.assertEqual(admission["allowed"], not conflict)
+                self.assertEqual(
+                    admission["reason"],
+                    "same-family" if conflict else "cross-family-capy-native-review",
+                )
+
     def test_gate_script_denies_agent_pr_without_exact_head_capy_review(self):
         gate = REPO_ROOT / "scripts/lib/lane-bindings-cross-family-enqueue.mjs"
         payload = {

@@ -306,6 +306,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/cross-family-capy-evidence.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs
@@ -1229,7 +1230,7 @@ jobs:
                   crossFamilyCall
                 ),
               ]);
-              const crossFamilyAdmission = crossFamilyPolicy.evaluateCrossFamilyLaneAdmission({
+              const crossFamilyAdmission = await crossFamilyPolicy.evaluateCrossFamilyLaneAdmissionWithEvidence({
                 pr: {
                   headRefName: pr.headRefName,
                   body: pr.body ?? '',
@@ -1246,7 +1247,9 @@ jobs:
                 reviewThreads: crossFamilyPolicy.mapGraphqlReviewThreads(
                   pr.reviewThreads?.nodes ?? []
                 ),
-              });
+              }, `repos/${owner}/${repo}/pulls/${pr.number}`, async endpoint =>
+                (await ghCrossFamily.rest('GET', endpoint, undefined, crossFamilyCall)).json()
+              );
               if (!crossFamilyAdmission.allowed) {
                 core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${crossFamilyAdmission.reason}`);
                 receipt(pr, 'held', crossFamilyAdmission.reason);
@@ -1677,6 +1680,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/cross-family-capy-evidence.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/auto-ready-provenance.mjs
@@ -1902,6 +1906,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/cross-family-capy-evidence.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs

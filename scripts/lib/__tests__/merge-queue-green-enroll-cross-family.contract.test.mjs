@@ -108,3 +108,39 @@ test('cross-family admission ignores Capy finding markers when GraphQL omits com
   assert.notEqual(verdict.reason, 'capy-unresolved-review-thread');
   assert.equal(threads[0]?.body, '');
 });
+
+for (const conflicts of [false, true]) {
+  test(`green enroll ${conflicts ? 'holds conflicting' : 'admits clean'} named review evidence`, async () => {
+    const user = { login: 'capy-ai[bot]' };
+    const result = await fixture({
+      overrides: { 1: agentPrSnapshot },
+      capy: {
+        reviews: [
+          {
+            user,
+            state: 'COMMENTED',
+            commit_id: sha,
+            submitted_at: '2027-01-01T00:00:00Z',
+            body: 'Capy found no issues.\nReviewer-model: anthropic/claude-opus-5-6',
+          },
+        ],
+        inline: conflicts
+          ? [
+              {
+                user,
+                original_commit_id: sha,
+                body: 'Reviewer-model: cursor/composer',
+              },
+            ]
+          : [],
+      },
+    });
+    assert.equal(
+      result.mutations.length,
+      conflicts ? 0 : 1,
+      result.notices.join('\n')
+    );
+    if (conflicts)
+      assert.ok(result.notices.some(line => line.includes('same-family')));
+  });
+}

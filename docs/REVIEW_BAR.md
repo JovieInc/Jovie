@@ -51,4 +51,22 @@ Review automation prompt:
 > after round two, open one follow-up Linear issue and let deterministic checks
 > decide merge.
 
+### Signed Capy comment
+
+When Capy's clean GitHub review omits its model, post this standalone approval
+as Capy, replacing both placeholders:
+
+```text
+Advisory review by <model>, a Capy agent
+
+Head: <full 40-character PR head SHA>
+Verdict: approved
+```
+
+Keep rationale in a separate, unsigned comment. If you do not approve, use
+the same signature and head with `Verdict: not approved`. A signed comment
+that names the current head but is not an exact approval holds it, even if
+another comment approves. A named native review already carries its commit
+in GitHub; it does not need this comment.
+
 This bar does not change merge on green (see [PR flow](PR_FLOW.md)).

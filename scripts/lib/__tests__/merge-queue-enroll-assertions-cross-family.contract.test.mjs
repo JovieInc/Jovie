@@ -83,3 +83,46 @@ test('controller-repair env does not bypass cross-family gate for agent PRs', as
     } else process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE = prevSkip;
   }
 });
+
+for (const conflicts of [false, true]) {
+  test(`native backend ${conflicts ? 'holds conflicting' : 'admits clean'} named review evidence`, async () => {
+    const user = { login: 'capy-ai[bot]' };
+    const calls = [];
+    const run = () =>
+      assertEnrollCandidateForEnqueue(agentState, HEAD, {
+        ...deps,
+        runGhJson: async (_runner, args) => {
+          const endpoint = args[1] ?? '';
+          calls.push(endpoint);
+          if (endpoint.endsWith('/reviews'))
+            return [
+              [
+                {
+                  user,
+                  state: 'COMMENTED',
+                  commit_id: HEAD,
+                  submitted_at: '2027-01-01T00:00:00Z',
+                  body: 'Capy found no issues.\nReviewer-model: anthropic/claude-opus-5-6',
+                },
+              ],
+            ];
+          if (endpoint.includes('/pulls/') && endpoint.includes('/comments?'))
+            return conflicts
+              ? [
+                  {
+                    user,
+                    original_commit_id: HEAD,
+                    body: 'Reviewer-model: cursor/composer',
+                  },
+                ]
+              : [];
+          return [];
+        },
+      });
+    if (conflicts) await assert.rejects(run, /same-family/);
+    else assert.equal((await run()).allowed, true);
+    assert.ok(
+      calls.some(endpoint => endpoint.endsWith('/comments?per_page=100&page=1'))
+    );
+  });
+}

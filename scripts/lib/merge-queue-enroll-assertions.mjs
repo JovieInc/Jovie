@@ -2,7 +2,7 @@
  * Enrollment assertions for merge-queue-backend (JOV-18479).
  */
 import {
-  evaluateCrossFamilyLaneAdmission,
+  evaluateCrossFamilyLaneAdmissionWithEvidence,
   mapGraphqlReviewThreads,
 } from './cross-family-lane-admission.mjs';
 
@@ -106,17 +106,27 @@ export async function assertEnrollCandidateForEnqueue(
     fetchPullReviews(deps, state.number),
     fetchCapyReviewThreads(deps, state.number),
   ]);
-  const admission = evaluateCrossFamilyLaneAdmission({
-    pr: {
-      headRefName: String(state.headRefName ?? ''),
-      body: String(state.body ?? ''),
-      authorLogin: String(state.authorLogin ?? ''),
+  const { owner, name } = deps.parseRepositorySlug(deps.repository);
+  const admission = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+    {
+      pr: {
+        headRefName: String(state.headRefName ?? ''),
+        body: String(state.body ?? ''),
+        authorLogin: String(state.authorLogin ?? ''),
+      },
+      headSha: expectedHeadOid,
+      comments,
+      reviews,
+      reviewThreads,
     },
-    headSha: expectedHeadOid,
-    comments,
-    reviews,
-    reviewThreads,
-  });
+    `repos/${owner}/${name}/pulls/${state.number}`,
+    endpoint =>
+      deps.runGhJson(
+        deps.runner,
+        ['api', endpoint],
+        `reading inline comments for PR #${state.number}`
+      )
+  );
   if (admission.allowed) return admission;
   throw deps.backendError(
     'cross_family_hold',
