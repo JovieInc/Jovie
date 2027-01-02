@@ -2,14 +2,29 @@ import XCTest
 
 final class VlogCollaborationUITests: XCTestCase {
   func testPromptControlsFitPhone() {
+    checkControlsFitPhone(script: false)
+  }
+
+  func testScriptControlsFitPhone() {
+    checkControlsFitPhone(script: true)
+  }
+
+  private func checkControlsFitPhone(script: Bool) {
     let app = XCUIApplication()
     app.launchArguments = ["-ui-testing-chat", "-ui-testing-teleprompter", "-prompt-preview"]
     app.launch()
     XCTAssertTrue(app.buttons["teleprompter-close"].waitForExistence(timeout: 5))
-    capture("prompt-controls")
+    if script {
+      app.buttons["teleprompter-content-script"].tap()
+      XCTAssertTrue(app.buttons["teleprompter-edit"].waitForExistence(timeout: 5))
+    }
+    capture(script ? "script-controls" : "prompt-controls")
     XCTAssertTrue(app.buttons["Start recording"].isHittable)
+    let mode = script
+      ? ["edit", "mode-toggle", "speed-toggle"]
+      : ["feedback-useful", "feedback-notUseful", "sheet-script-mode"]
     for id in ["header-close", "overlay-toggle", "content-script", "content-prompt",
-               "feedback-useful", "feedback-notUseful", "sheet-script-mode", "sheet-peek", "grid-toggle", "close"] {
+               "sheet-peek", "grid-toggle", "close"] + mode {
       let button = app.buttons["teleprompter-\(id)"]
       XCTAssertTrue(button.isHittable, id)
       XCTAssertTrue(app.frame.insetBy(dx: 12, dy: 0).contains(button.frame), "\(id): \(button.frame)")
@@ -22,6 +37,28 @@ final class VlogCollaborationUITests: XCTestCase {
 
   func testWorkflowLastRowLandscape() {
     checkWorkflowLastRow(landscape: true)
+  }
+
+  func testLandscapeWorkflowClose() {
+    defer { XCUIDevice.shared.orientation = .portrait }
+    XCUIDevice.shared.orientation = .landscapeLeft
+    let app = launchChat()
+    XCTAssertGreaterThan(app.frame.width, app.frame.height)
+    let open = app.buttons["Open workflow sheet"]
+    open.tap()
+    let title = app.staticTexts["Start a workflow"]
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    capture("workflow-close")
+    let close = app.buttons["Close"]
+    guard close.isHittable else { return XCTFail("Missing visible Close button") }
+    XCTAssertEqual(close.label, "Close")
+    XCTAssertEqual(close.frame.width, 44, accuracy: 1)
+    XCTAssertEqual(close.frame.height, 44, accuracy: 1)
+    XCTAssertEqual(close.frame.midY, title.frame.midY, accuracy: 1)
+    XCTAssertEqual(close.frame.maxX, app.buttons["Smart link"].frame.maxX, accuracy: 1)
+    close.tap()
+    XCTAssertTrue(title.waitForNonExistence(timeout: 3))
+    XCTAssertTrue(open.isHittable)
   }
 
   private func checkWorkflowLastRow(landscape: Bool) {
@@ -39,6 +76,7 @@ final class VlogCollaborationUITests: XCTestCase {
     capture(landscape ? "workflow-landscape" : "workflow-portrait")
     if !landscape {
       let header = app.staticTexts["Start a workflow"]
+      XCTAssertFalse(app.buttons["Close"].exists)
       let sheet = app.scrollViews.containing(.staticText, identifier: "Start a workflow").firstMatch
       XCTAssertEqual(app.buttons.matching(identifier: "Sheet Grabber").count, 1)
       XCTAssertLessThanOrEqual(header.frame.minY - sheet.frame.minY, 24, "No second handle above the title")

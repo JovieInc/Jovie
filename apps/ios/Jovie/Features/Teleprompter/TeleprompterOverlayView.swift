@@ -567,14 +567,14 @@ struct TeleprompterOverlayView: View {
       }
       .frame(height: 20)
 
-      HStack(alignment: .center, spacing: compactPromptControls ? 0 : JovieSpacing.xLarge) {
+      HStack(alignment: .center, spacing: compactPhoneControls ? 0 : JovieSpacing.xLarge) {
         if viewModel.contentMode == .script {
           scriptRecordControl
         } else {
           promptRecordControl
         }
 
-        Spacer(minLength: compactPromptControls ? JovieSpacing.small : 0)
+        Spacer(minLength: compactPhoneControls ? JovieSpacing.small : 0)
 
         controlCluster
       }
@@ -622,15 +622,15 @@ struct TeleprompterOverlayView: View {
     .accessibilityIdentifier("teleprompter-record")
   }
 
-  private var compactPromptControls: Bool {
-    UIDevice.current.userInterfaceIdiom == .phone && !isLandscape && viewModel.contentMode == .prompt
+  private var compactPhoneControls: Bool {
+    UIDevice.current.userInterfaceIdiom == .phone && !isLandscape
   }
 
   private var controlCluster: some View {
     let rows = TeleprompterControlSheet.cluster(for: viewModel.contentMode)
     return VStack(spacing: JovieSpacing.small) {
       ForEach(rows, id: \.self) { row in
-        HStack(spacing: compactPromptControls ? JovieSpacing.xSmall : JovieSpacing.medium) {
+        HStack(spacing: compactPhoneControls ? JovieSpacing.xSmall : JovieSpacing.medium) {
           ForEach(row, id: \.self) { control in
             sheetControlButton(control)
           }
