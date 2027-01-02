@@ -1863,7 +1863,7 @@ jobs:
           git config user.name 'jovie-bot[bot]'
           git config user.email 'jovie-bot[bot]@users.noreply.github.com'
           gh auth setup-git
-          git add CHANGELOG.md
+          git add CHANGELOG.md apps/web/data/customer-changelog-editorial.json
           git commit -m "docs(changelog): verified customer updates $(date -u +%F)"
           git push --force-with-lease="refs/heads/$branch:$previous_head" origin "HEAD:refs/heads/$branch"
           if [ -z "$pr" ]; then
@@ -1871,7 +1871,7 @@ jobs:
           ## Customer updates
           Publish at most three grouped customer outcomes from exact Production Verified, deployment ancestry and public customer-path readback. Approved source copy and runtime hashes are bound in the hidden daily receipt. No PR titles become release notes.
 
-          CHANGELOG.md only; no executable behavior changed. The existing source CI, native merge queue and Production Controller remain authoritative. Subscriptions and email delivery are unchanged.
+          CHANGELOG.md and its editorial overlay only; no executable behavior changed. The existing source CI, native merge queue and Production Controller remain authoritative. Subscriptions and email delivery are unchanged.
 
           <!-- customer-changelog/v1 {"releaseWorthy":false} -->
           EOF

@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { publicationEditorialFindings } from '../customer-changelog-editorial.mjs';
+import { declareFallbackArt } from '../changelog-fallback-art.mjs';
+import {
+  checkChangelogPictures,
+  checkEditorialOverlay,
+  publicationEditorialFindings,
+} from '../customer-changelog-editorial.mjs';
 import { planDailyPublication } from '../daily-changelog-publication.mjs';
 
 const HEAD = 'a'.repeat(40),
@@ -57,6 +62,63 @@ const input = overrides => ({
   ...overrides,
 });
 describe('publication editorial preflight', () => {
+  const migrations = { entries: [] };
+  const empty = { schema: 'customer-changelog-editorial/v1', entries: {} };
+  const check = (markdown, overlay) => [
+    ...checkEditorialOverlay({ markdown, overlay, migrations }).errors,
+    ...checkChangelogPictures({
+      markdown,
+      overlay,
+      migrations,
+      legacyIds: [],
+      exists: () => false,
+    }),
+  ];
+
+  it('declares announcement art for a new story so the unchanged picture check passes', () => {
+    const plan = planDailyPublication(input());
+    expect(check(plan.content, empty)).toEqual([
+      expect.stringContaining('customer-update:profile-claim'),
+    ]);
+    const overlay = declareFallbackArt(empty, plan.result.stories);
+    expect(overlay.entries).toEqual({
+      'customer-update:profile-claim': {
+        headline: 'Choose your profile link',
+        fallback: 'sidebar-announcement',
+      },
+    });
+    expect(check(plan.content, overlay)).toEqual([]);
+    expect(empty.entries).toEqual({});
+  });
+
+  it('keeps an editor picture, so a broken one still fails', () => {
+    const plan = planDailyPublication(input());
+    const edited = {
+      ...empty,
+      entries: {
+        'customer-update:profile-claim': {
+          headline: 'Choose your profile link',
+          media: {
+            kind: 'image',
+            src: '/images/changelog/missing.webp',
+            alt: 'Profile link field',
+          },
+        },
+      },
+    };
+    const overlay = declareFallbackArt(edited, plan.result.stories);
+    expect(overlay).toEqual(edited);
+    expect(check(plan.content, overlay)).toHaveLength(1);
+  });
+
+  it('leaves copy without a headline for the editorial check to reject', () => {
+    expect(
+      declareFallbackArt(empty, [
+        { entryId: 'customer-update:plain', summary: 'No headline here' },
+      ])
+    ).toEqual(empty);
+  });
+
   it('reports planned copy that would fail the published editorial guard, and accepts an overlay', () => {
     const legacyNote = {
       ...note,
@@ -111,6 +173,17 @@ describe('daily changelog writer runs its content checks before pushing (JOV-131
     const check = writer.indexOf('await inspectDigestCopy(');
     expect(check).toBeGreaterThan(writer.indexOf("plan.status === 'publish'"));
     expect(check).toBeLessThan(changelogWrite);
+  });
+
+  it('writes the overlay with the notes, and the workflow commits both', () => {
+    const overlayWrite = writer.indexOf('writeFileSync(overlayPath');
+    expect(overlayWrite).toBeGreaterThan(changelogWrite);
+    expect(editorialCheck).toBeGreaterThan(overlayWrite);
+    expect(
+      readFileSync('.github/workflows/production-controller.yml', 'utf8')
+    ).toContain(
+      'git add CHANGELOG.md apps/web/data/customer-changelog-editorial.json\n'
+    );
   });
 
   it('spawns the canonical editorial check inside the publish --write path', () => {
