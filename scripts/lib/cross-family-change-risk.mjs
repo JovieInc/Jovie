@@ -63,7 +63,7 @@ const TEST_IMPORT =
 
 const CAPY_ADVISORY_RE = /Advisory review by ([^,\r\n]+), a Capy agent/gi;
 const REVIEWER_IDENTITY_RE =
-  /^[ \t]*Reviewer-(model|provider|family):[ \t]*(\S[^\r\n]*)$/gim;
+  /^[ \t]*Reviewer-(model|provider|family):[ \t]*([^\r\n]*)$/gim;
 const CAPY_UNAVAILABLE_SUFFIX_RE =
   /\bmodel,[ \t]*exact[ \t]+ID[ \t]+unavailable\b/gi;
 const CAPY_SKILL_PACK_RE =
@@ -88,7 +88,7 @@ function capyProviderModel(provider, knownFamilies) {
     : UNVERIFIABLE_CAPY_MODEL;
 }
 
-export function readUnnamedCapyModelDeclarations(text, knownFamilies) {
+export function readCapyModelDeclarations(text, knownFamilies) {
   const models = [];
   for (const [, model] of text.matchAll(CAPY_ADVISORY_RE)) {
     models.push(model.trim() || UNVERIFIABLE_CAPY_MODEL);
@@ -99,7 +99,7 @@ export function readUnnamedCapyModelDeclarations(text, knownFamilies) {
       suffix
         ? capyProviderModel(identity.slice(0, suffix.index), knownFamilies)
         : field.toLowerCase() === 'model'
-          ? identity.trim()
+          ? identity.trim() || UNVERIFIABLE_CAPY_MODEL
           : capyProviderModel(identity, knownFamilies)
     );
     return '';
@@ -396,6 +396,22 @@ export function hasCompleteEverydayReviewEvidence(input, head) {
     ) &&
     !classifyCrossFamilyChanges(input.changedFiles, head).sensitive
   );
+}
+
+export function readNamedCapyReviewBodies(body, inline, head, isCapy) {
+  if (!Array.isArray(inline)) return null;
+  const bodies = [body];
+  for (const comment of inline) {
+    const login = comment?.user?.login;
+    if (typeof login !== 'string' || !login.trim()) return null;
+    if (!isCapy(login)) continue;
+    const commit = String(comment.original_commit_id ?? '').toLowerCase();
+    if (!SHA.test(commit)) return null;
+    if (commit !== head) continue;
+    if (typeof comment.body !== 'string') return null;
+    bodies.push(comment.body);
+  }
+  return bodies;
 }
 
 export async function readEverydayReviewEvidence(pullPath, head, readJson) {

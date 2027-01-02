@@ -209,7 +209,7 @@ test('unnamed evidence reads the full inline list, including older model stateme
   assert.equal(inlinePaths.length, 2);
 });
 
-test('named exact-head reviews match recorded main results and perform no extra reads', async () => {
+test('non-conflicting named exact-head reviews otherwise match recorded main results', async () => {
   const sameFamilyBody = 'Reviewer-model: openai/gpt-6.3-astra';
   const named = {
     ...cleanReview,
@@ -289,11 +289,15 @@ test('named exact-head reviews match recorded main results and perform no extra 
       anthropic,
     ],
     [
-      'current-head inline statement',
+      'old-head inline statement',
       {
         ...namedChange,
         inlineComments: [
-          { user: named.user, body: sameFamilyBody, original_commit_id: HEAD },
+          {
+            user: named.user,
+            body: sameFamilyBody,
+            original_commit_id: OLD_HEAD,
+          },
         ],
       },
       anthropic,
@@ -315,10 +319,184 @@ test('named exact-head reviews match recorded main results and perform no extra 
       'repos/jovieinc/jovie/pulls/42',
       path => {
         reads.push(path);
-        throw new Error('unexpected evidence read');
+        return input.inlineComments ?? [];
       }
     );
     assert.deepEqual(verdict, expected, label);
-    assert.deepEqual(reads, [], label);
+    assert.deepEqual(
+      reads,
+      'allowed' in expected && expected.allowed
+        ? ['repos/jovieinc/jovie/pulls/42/comments?per_page=100&page=1']
+        : [],
+      label
+    );
   }
 });
+
+const namedReview = {
+  ...cleanReview,
+  body: `${cleanReview.body}\nReviewer-model: anthropic/claude-opus-5-6`,
+};
+const namedInput = {
+  ...everydayChange,
+  pr: openAiWriter,
+  reviews: [namedReview],
+};
+const pull = 'repos/jovieinc/jovie/pulls/42';
+const inlineStatement = (body, original_commit_id = HEAD) => ({
+  user: namedReview.user,
+  body,
+  commit_id: HEAD,
+  original_commit_id,
+});
+const sameFamily = 'Reviewer-model: openai/gpt-6.3-astra';
+
+test('two conflicting Reviewer-model lines in a named review hold', async () => {
+  const verdict = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+    {
+      ...namedInput,
+      reviews: [{ ...namedReview, body: `${namedReview.body}\n${sameFamily}` }],
+    },
+    pull,
+    () => []
+  );
+  assert.equal(verdict.allowed, false);
+  assert.equal(verdict.reason, 'same-family');
+});
+
+for (const [label, statement, reason] of [
+  ['a same-family inline statement', sameFamily, 'same-family'],
+  [
+    'an unverifiable inline statement',
+    'Reviewer-provider: Future Labs',
+    'capy-review-model-unverifiable',
+  ],
+]) {
+  test(`a named review holds on ${label} on the current original head`, async () => {
+    const pages = [];
+    const verdict = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+      namedInput,
+      pull,
+      path => {
+        pages.push(path);
+        return pages.length === 1
+          ? Array.from({ length: 100 }, () => ({
+              user: { login: 'human' },
+              body: 'Note',
+            }))
+          : [inlineStatement(statement)];
+      }
+    );
+    assert.equal(verdict.allowed, false);
+    assert.equal(verdict.reason, reason);
+    assert.deepEqual(
+      pages,
+      [1, 2].map(page => `${pull}/comments?per_page=100&page=${page}`)
+    );
+  });
+}
+
+for (const [label, read] of [
+  [
+    'unreadable',
+    () => {
+      throw new Error('unavailable');
+    },
+  ],
+  ['malformed', () => [{ user: cleanReview.user, body: sameFamily }]],
+  [
+    'cut-off',
+    () => Array.from({ length: 100 }, () => inlineStatement('A note.')),
+  ],
+]) {
+  test(`a named review holds when its inline list is ${label}`, async () => {
+    const verdict = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+      namedInput,
+      pull,
+      read
+    );
+    assert.equal(verdict.allowed, false);
+    assert.equal(verdict.reason, 'capy-inline-evidence-unreadable');
+  });
+}
+
+test('only the original commit scopes inline models; an older one neither blocks nor admits', async () => {
+  const oldStatement = inlineStatement(sameFamily, OLD_HEAD);
+  const ok = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+    namedInput,
+    pull,
+    () => [oldStatement]
+  );
+  assert.equal(ok.allowed, true);
+  assert.equal(ok.reason, 'cross-family-capy-native-review');
+  const hold = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+    {
+      ...namedInput,
+      reviews: [{ ...namedReview, body: `${cleanReview.body}\n${sameFamily}` }],
+    },
+    pull,
+    () => [inlineStatement(namedReview.body, OLD_HEAD)]
+  );
+  assert.equal(hold.allowed, false);
+  assert.equal(hold.reason, 'same-family');
+});
+
+for (const [
+  number,
+  headSha,
+  headRefName,
+  session,
+  submitted_at,
+  advisoryAt,
+  body,
+] of [
+  [
+    '30384',
+    '63c00ad959efc4ca765b9d53ae8ad4cd067d9ecf',
+    'fix/jov-18116-standalone-music-dock',
+    'JOVI-1093',
+    '2027-01-02T11:13:30Z',
+    '2027-01-02T09:51:37Z',
+    'Capy found no issues.',
+  ],
+  [
+    '30212',
+    '1758fd06cc61a868ff4306bf5f996d2a9a94c2ae',
+    'capy/jovi-851-jov-17957-flicker-replay',
+    'JOVI-851',
+    '2027-01-02T06:03:10Z',
+    '2027-01-02T11:26:00Z',
+    'Capy found no issues. It also left 1 note, which you can read in Capy.',
+  ],
+]) {
+  test(`head of #${number} admits with an unnamed review and Capy advisory`, async () => {
+    const reads = [];
+    const verdict = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+      {
+        ...everydayChange,
+        headSha,
+        pr: {
+          authorLogin: 'itstimwhite',
+          headRefName,
+          body: openAiWriter.body.replace('JOVI-42', session),
+        },
+        reviews: [{ ...cleanReview, commit_id: headSha, submitted_at, body }],
+        comments: [
+          {
+            authorLogin: 'capy-ai[bot]',
+            createdAt: advisoryAt,
+            body: 'Advisory review by anthropic/claude-opus-5-6, a Capy agent',
+          },
+        ],
+      },
+      `repos/jovieinc/jovie/pulls/${number}`,
+      path => {
+        reads.push(path);
+        return [];
+      }
+    );
+    assert.equal(verdict.allowed, true);
+    assert.equal(verdict.reason, 'cross-family-capy-native-review');
+    assert.deepEqual(reads, []);
+  });
+}
