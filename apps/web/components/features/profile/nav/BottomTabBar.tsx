@@ -90,18 +90,23 @@ function useStuckToScrollTop(
     return () => observer.disconnect();
   }, [probeRef]);
 
-  // The probe marks the fold on the way down. Only the top of the
-  // scrollport releases the phone dock on the way back.
   useEffect(() => {
-    if (!isStuck) return;
-    const scroll = probeRef.current?.closest<HTMLElement>(
+    const strip = probeRef.current?.parentElement;
+    const scroll = strip?.closest<HTMLElement>(
       '.profile-content-scroll-region'
     );
     const phone = scroll?.closest<HTMLElement>('[data-public-phone]');
-    if (!scroll || !phone) return;
-    phone.dataset.dock = 'true';
+    if (!strip || !scroll || !phone) return;
+    if (isStuck) phone.dataset.dock = 'true';
     const onScroll = () => {
-      if (scroll.scrollTop <= 0) setIsStuck(false);
+      if (scroll.scrollTop <= 0) {
+        setIsStuck(false);
+      } else if (
+        !isStuck &&
+        strip.getBoundingClientRect().top <= scroll.getBoundingClientRect().top
+      ) {
+        setIsStuck(true);
+      }
     };
     onScroll();
     scroll.addEventListener('scroll', onScroll, { passive: true });
