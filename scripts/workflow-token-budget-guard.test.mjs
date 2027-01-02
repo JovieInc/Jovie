@@ -255,7 +255,8 @@ test('source metadata workers preserve the declared controller budget including 
     )
   ).defaults.maxAttempts;
   let workers = 0;
-  for (const entry of jobs.values()) {
+  let handoffRows = 0;
+  for (const [id, entry] of jobs) {
     const job = contractChildren(entry);
     if (job.has('uses')) continue; // Reusable visual has its own bound below.
     const reuse = contractSteps(job.get('steps'), anchors).filter(
@@ -274,11 +275,27 @@ test('source metadata workers preserve the declared controller budget including 
       if (line.trim() && line.search(/\S/) <= indent) break;
       body.push(line);
     }
-    assert.match(
-      body.join('\n'),
-      /gh --priority default --once -- api rate_limit/
-    );
     assert.doesNotMatch(contractScalar(fields.get('if')), /synchronize/);
+    // JOV-16231: unit rows take source-base's answer, so a row costs nothing.
+    // That holds only with no token, no API client and no action on the way.
+    const handoff = id === 'unit';
+    if (handoff) {
+      const first = contractSteps(job.get('steps'), anchors)[0];
+      assert.equal(contractScalar(first.fields.get('id')), 'reuse');
+      assert.doesNotMatch(
+        lines
+          .slice(job.get('steps').line, run.line)
+          .filter(line => !line.trim().startsWith('#'))
+          .join('\n'),
+        /token|uses:/i
+      );
+      assert.doesNotMatch(body.join('\n'), /\bgh\b|api|curl|wget|node|token/i);
+    } else {
+      assert.match(
+        body.join('\n'),
+        /gh --priority default --once -- api rate_limit/
+      );
+    }
     const strategy = job.get('strategy');
     if (!strategy) {
       workers += 1;
@@ -307,15 +324,18 @@ test('source metadata workers preserve the declared controller budget including 
         combinations *= values.length;
       }
     }
-    workers += combinations + included;
+    if (handoff) handoffRows = combinations + included;
+    else workers += combinations + included;
   }
   assert.match(
     contractScalar(contractChildren(jobs.get('cancel-superseded')).get('if')),
     /github.event.action == 'synchronize'/
   );
-  assert.equal(workers, 40);
+  // 40 before the unit rows shared one lookup; rows no longer raise this.
+  assert.equal(workers, 14);
+  assert.ok(handoffRows > 0);
   const metadata = workers * (1 + 1 + attempts); // quota once, run list, jobs retry
-  assert.equal(metadata, 240);
+  assert.equal(metadata, 84);
   const cleanup = 10 + 1 + 100 * 2; // pages, initial PR, live-head read + cancel
   // Rerun body: three attempts plus up to three free quota-reset probes.
   const otherReads = 2 * attempts + 6 + 1; // PR Ready, rerun body, migration labels

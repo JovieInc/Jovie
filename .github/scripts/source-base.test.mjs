@@ -372,13 +372,18 @@ test('every worker, guard receipt and reuse decision share the resolver output',
   assert.equal(proof.name, `Bind merged guard proof to base ${sourceBase}`);
   assert.equal(proof.env.TRUSTED_BASE, sourceBase);
   assert.match(proof.if, /trusted_ref == needs\.source-base\.outputs\.sha/);
-  const reuse = unit.steps.find(step => step.id === 'reuse');
+  const source = workflow.jobs['source-base'];
+  const reuse = source.steps.find(step => step.id === 'reuse');
   assert.equal(unit.env.SOURCE_REUSE_BASE_SHA, sourceBase);
+  assert.equal(source.outputs.reuse, '${{ steps.reuse.outputs.reuse }}');
   assert.equal(
     reuse.env.BASE_SHA,
-    "${{ github.job != 'unit' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}"
+    "${{ github.job != 'source-base' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}"
   );
-  assert.equal(reuse.env.REQUIRE_LIVE_BASE, "${{ github.job == 'unit' }}");
+  assert.equal(
+    reuse.env.REQUIRE_LIVE_BASE,
+    "${{ github.job == 'source-base' }}"
+  );
   assert.match(reuse.run, /ls-remote.*refs\/heads\/\$BASE_REF/);
   assert.match(reuse.run, /"\$live_base" == "\$BASE_SHA"/);
 });
@@ -387,8 +392,11 @@ test('only unit and parity metadata reuse references the required live-base depe
   const sharedReuse = workflow.jobs.deterministic.steps.find(
     step => step.id === 'reuse'
   );
-  const unitReuse = unit.steps.find(step => step.id === 'reuse');
-  assert.deepEqual(unitReuse, sharedReuse);
+  const source = workflow.jobs['source-base'];
+  assert.deepEqual(
+    source.steps.find(step => step.id === 'reuse'),
+    sharedReuse
+  );
   assert.deepEqual(unit.env, { SOURCE_REUSE_BASE_SHA: sourceBase });
   const workers = unit.strategy.matrix.include;
   assert.equal(
@@ -400,20 +408,18 @@ test('only unit and parity metadata reuse references the required live-base depe
     8
   );
   assert.equal(workers.filter(worker => worker.role === 'parity').length, 18);
-  for (const worker of workers) {
-    assert.equal(
-      reuseBase('unit', 'b'.repeat(40), worker),
-      'b'.repeat(40),
-      worker.shard
-    );
-    assert.equal(
-      unitReuse.env.REQUIRE_LIVE_BASE,
-      "${{ github.job == 'unit' }}"
-    );
-  }
+  assert.equal(reuseBase('source-base', 'b'.repeat(40)), 'b'.repeat(40));
+  // Rows compare the live base themselves and never ask the API again.
+  const handoff = unit.steps.find(step => step.id === 'reuse');
+  assert.equal(
+    handoff.env.PROOF_REUSE,
+    '${{ needs.source-base.outputs.reuse }}'
+  );
+  assert.equal(handoff.env.GH_TOKEN, undefined);
+  assert.doesNotMatch(handoff.run, /\bgh\b|api-client|curl/);
   for (const [id, job] of Object.entries(workflow.jobs)) {
     const reuse = job.steps?.find(step => step.id === 'reuse');
-    if (!reuse || id === 'unit') continue;
+    if (!reuse || id === 'unit' || id === 'source-base') continue;
     assert.equal(job.needs, 'source-base', id);
     assert.deepEqual(reuse, sharedReuse, id);
     assert.equal(job.env?.SOURCE_REUSE_BASE_SHA, undefined, id);
@@ -422,7 +428,7 @@ test('only unit and parity metadata reuse references the required live-base depe
   }
 });
 
-function reuseBase(jobId, resolved, matrix = {}) {
+function reuseBase(jobId, resolved) {
   const job = workflow.jobs[jobId];
   const context = {
     github: {
@@ -430,14 +436,23 @@ function reuseBase(jobId, resolved, matrix = {}) {
       event: { pull_request: { base: { sha: 'a'.repeat(40) } } },
     },
     needs: { 'source-base': { outputs: { sha: resolved } } },
+    steps: { resolve: { outputs: { sha: resolved } } },
     env: {},
-    matrix,
+    matrix: {},
   };
+  const bind = job.steps.find(
+    step => step.name === 'Bind the unit proof lookup to the resolved base'
+  );
+  if (bind)
+    assert.equal(
+      bind.run,
+      'echo "SOURCE_REUSE_BASE_SHA=$LIVE_BASE" >> "$GITHUB_ENV"'
+    );
   context.env = Object.fromEntries(
-    Object.entries(job.env ?? {}).map(([key, value]) => [
-      key,
-      expression(value, context),
-    ])
+    Object.entries({
+      ...job.env,
+      ...(bind && { SOURCE_REUSE_BASE_SHA: bind.env.LIVE_BASE }),
+    }).map(([key, value]) => [key, expression(value, context)])
   );
   return (
     expression(
@@ -447,9 +462,68 @@ function reuseBase(jobId, resolved, matrix = {}) {
   );
 }
 
+test('a unit row reuses the handed-over proof only while main still matches it', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'unit-handoff-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const origin = join(dir, 'origin');
+  const git = (...args) =>
+    execFileSync('git', args, { encoding: 'utf8' }).trim();
+  git('init', '-q', '-b', 'main', origin);
+  const commit = () => {
+    git(
+      '-C',
+      origin,
+      '-c',
+      'user.name=Fixture',
+      '-c',
+      'user.email=fixture@example.invalid',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'fixture'
+    );
+    return git('-C', origin, 'rev-parse', 'HEAD');
+  };
+  const proven = commit();
+  const step = unit.steps.find(entry => entry.id === 'reuse');
+  const decide = (env = {}) => {
+    const output = join(dir, 'output');
+    writeFileSync(output, '');
+    const result = spawnSync('bash', ['-c', step.run], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        GITHUB_OUTPUT: output,
+        BASE_REF: 'main',
+        PROOF_REUSE: 'true',
+        PROOF_RUN: '400',
+        SOURCE_REPOSITORY_URL: origin,
+        SOURCE_REUSE_BASE_SHA: proven,
+        ...env,
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return readFileSync(output, 'utf8').split('\n')[0];
+  };
+  assert.equal(decide(), 'reuse=true');
+  for (const env of [
+    { PROOF_REUSE: 'false' },
+    { PROOF_REUSE: '' },
+    { PROOF_RUN: '' },
+    { SOURCE_REUSE_BASE_SHA: '' },
+    { SOURCE_REPOSITORY_URL: join(dir, 'missing') },
+    { BASE_REF: 'missing' },
+  ])
+    assert.equal(decide(env), 'reuse=false', JSON.stringify(env));
+  commit();
+  assert.equal(decide(), 'reuse=false', 'main advanced');
+});
+
 test('empty or missing resolved unit base never reuses a stale event-base proof', () => {
   for (const resolved of ['', undefined]) {
-    const baseSha = reuseBase('unit', resolved);
+    const baseSha = reuseBase('source-base', resolved);
     assert.equal(baseSha, '');
     const result = runProofReuse({
       runs: [proofRun(400, 'success')],

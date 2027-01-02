@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one pre-fan-out lookup for bot edits, per-job source proofs for labels.
-# github-token-budget: 271 calls/run - mutually exclusive cleanup <=211 or 40 metadata workers <=240, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
+# github-token-budget: 238 calls/run - mutually exclusive cleanup <=211 or 14 metadata workers <=84, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -168,6 +168,8 @@ jobs:
       sha: ${{ steps.resolve.outputs.sha }}
       verdict: ${{ steps.metadata.outputs.verdict }}
       inputs: ${{ steps.metadata.outputs.inputs }}
+      reuse: ${{ steps.reuse.outputs.reuse }}
+      proof_run: ${{ steps.reuse.outputs.proof_run }}
     steps:
       # One Git ref advertisement binds every unit/guard worker to the same
       # live base before checking whether a prior verdict applies.
@@ -231,23 +233,13 @@ jobs:
           LIVE_BASE: ${{ steps.resolve.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/source-validation-metadata-reuse.mjs
-  deterministic:
-    name: Source Validation (${{ matrix.lane }})
-    needs: source-base
-    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
-    strategy:
-      fail-fast: true
-      matrix:
-        lane: [types, test-types, stories-scripts, lint, components, control-contracts, cli, workflows]
-    env:
-      SOURCE_PROOF_ONLY_LANE: ${{ matrix.lane == 'test-types' || matrix.lane == 'stories-scripts' || matrix.lane == 'lint' || matrix.lane == 'cli' }}
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
-    timeout-minutes: 45
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: read
-    steps:
+      # One lookup answers for every unit/parity row. Each row used to ask again,
+      # so adding rows spent more of the metadata budget (JOV-16231).
+      - name: Bind the unit proof lookup to the resolved base
+        if: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+        env:
+          LIVE_BASE: ${{ steps.resolve.outputs.sha }}
+        run: echo "SOURCE_REUSE_BASE_SHA=$LIVE_BASE" >> "$GITHUB_ENV"
       # The preflight runs before the source checkout and dependency install.
       # Bootstrap only the existing, dependency-free client from the trusted base.
       - &quota-client
@@ -288,12 +280,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
-          BASE_SHA: ${{ github.job != 'unit' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}
+          BASE_SHA: ${{ github.job != 'source-base' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           REPOSITORY: ${{ github.repository }}
           # This anchored step also runs in jobs with no matrix dimensions.
-          REQUIRE_LIVE_BASE: ${{ github.job == 'unit' }}
+          REQUIRE_LIVE_BASE: ${{ github.job == 'source-base' }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -uo pipefail
@@ -328,8 +320,8 @@ jobs:
                   and ([.steps[]? | select(.name == $marker and .conclusion == "success")] | length == 1))
               ' <<<"$jobs" >/dev/null; then
               # The resolved base can advance while this run queues. Every
-              # unit/parity row compares the current ref before reusing its
-              # snapshot-bound proof; other jobs retain their source lookup.
+              # unit/parity row compares the current ref again before using
+              # this answer; other jobs retain their source lookup.
               if [[ "$REQUIRE_LIVE_BASE" == true ]]; then
                 live_base="$(git -C .source-validation-client ls-remote --exit-code origin "refs/heads/$BASE_REF" | cut -f1)" || live_base=''
               else
@@ -346,6 +338,27 @@ jobs:
             fi
           fi
           printf 'reuse=%s\nproof_run=%s\n' "$reuse" "$proof" >> "$GITHUB_OUTPUT"
+  deterministic:
+    name: Source Validation (${{ matrix.lane }})
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
+    strategy:
+      fail-fast: true
+      matrix:
+        lane: [types, test-types, stories-scripts, lint, components, control-contracts, cli, workflows]
+    env:
+      SOURCE_PROOF_ONLY_LANE: ${{ matrix.lane == 'test-types' || matrix.lane == 'stories-scripts' || matrix.lane == 'lint' || matrix.lane == 'cli' }}
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - *quota-client
+      - *quota-prime
+      - *quota-runtime
+      - *proof-reuse
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
@@ -1546,10 +1559,31 @@ jobs:
           - {shard: ovie-build, role: parity, parity_group: ovie-build}
           - {shard: evals, role: parity, parity_group: evals}
     steps:
-      - *quota-client
-      - *quota-prime
-      - *quota-runtime
-      - *proof-reuse
+      # No API call and no token here: source-base already looked the proof up.
+      # Main can move while this row queues, so compare the live ref before use.
+      - name: Reuse the proof source-base found if main has not moved
+        id: reuse
+        if: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PROOF_REUSE: ${{ needs.source-base.outputs.reuse }}
+          PROOF_RUN: ${{ needs.source-base.outputs.proof_run }}
+          SOURCE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -uo pipefail
+          reuse=false
+          if [[ "$PROOF_REUSE" == true && "$PROOF_RUN" =~ ^[1-9][0-9]*$ && "$SOURCE_REUSE_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            live_base="$(git ls-remote --exit-code "$SOURCE_REPOSITORY_URL" "refs/heads/$BASE_REF" | cut -f1)" || live_base=''
+            if [[ "$live_base" == "$SOURCE_REUSE_BASE_SHA" ]]; then
+              reuse=true
+              echo "::notice::Metadata-only edit reuses Source Validation run $PROOF_RUN for base $SOURCE_REUSE_BASE_SHA."
+            else
+              echo "::notice::Base $BASE_REF advanced or was unreadable; this row runs again."
+            fi
+          fi
+          printf 'reuse=%s\nproof_run=%s\n' "$reuse" "$PROOF_RUN" >> "$GITHUB_OUTPUT"
       - name: Checkout exact source head for unit and merged guard proofs
         # Label/body metadata edits reuse the exact-head proof for every unit
         # shard, including every merged source guard partition (CI-28 / JOV-12616 slice 5).

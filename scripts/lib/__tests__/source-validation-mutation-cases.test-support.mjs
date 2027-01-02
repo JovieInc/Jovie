@@ -99,11 +99,20 @@ export function assertOriginalJobMutationRejection(workflow, baseline) {
         'false';
     },
     copy => {
-      const step = copy.jobs.unit.steps.find(step => step.id === 'reuse');
+      const step = copy.jobs['source-base'].steps.find(
+        step => step.id === 'reuse'
+      );
       step.run = step.run.replace(
         'unique | length == 8',
         'unique | length >= 1'
       );
+    },
+    copy => {
+      const step = copy.jobs.unit.steps.find(step => step.id === 'reuse');
+      step.run = step.run.replace('reuse=false', 'reuse=true');
+    },
+    copy => {
+      copy.jobs['source-base'].outputs.reuse = 'true';
     },
     copy => {
       copy.jobs.unit.steps.find(

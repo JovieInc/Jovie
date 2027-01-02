@@ -39,6 +39,7 @@ import {
   UNIT_WEB,
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizePinnedBase } from './source-validation-pinned-base.test-support.mjs';
+import { normalizeProofHandoff } from './source-validation-proof-handoff.test-support.mjs';
 import {
   expandUnitGuardCartesianMatrix,
   normalizeUnitReuseGuardProof,
@@ -103,6 +104,7 @@ const SOURCE_PARTITIONS = new Map(
  */
 export function normalizeParallelMigration(workflow, options = {}) {
   const result = withoutGitReads(workflow);
+  normalizeProofHandoff(result);
   /** @type {boolean} */
   let unitUsesSplitSourceLanes = false;
   normalizeContractParallelism(
