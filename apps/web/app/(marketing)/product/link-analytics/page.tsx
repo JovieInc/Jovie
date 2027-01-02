@@ -6,6 +6,7 @@ import { buildSoftwareSchema } from '@/lib/constants/schemas';
 import { LinkAnalyticsLanding } from './LinkAnalyticsLanding';
 
 export const metadata: Metadata = buildMarketingMetadata(LINK_ANALYTICS_SEO);
+export const revalidate = false;
 
 const LINK_ANALYTICS_SCHEMA = buildSoftwareSchema(
   LINK_ANALYTICS_COPY.seo.description

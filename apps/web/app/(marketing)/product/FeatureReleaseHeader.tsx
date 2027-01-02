@@ -2,14 +2,16 @@ import { ReleaseArtworkImage } from '@/components/features/release/ReleaseArtwor
 import { FEATURE_DEMO_RELEASE } from '@/data/marketing/featureDemoRelease';
 
 /** The shared demo release, cover and title, above the product panel. */
-export function FeatureReleaseHeader() {
+export function FeatureReleaseHeader({
+  coverSrc = FEATURE_DEMO_RELEASE.coverSrc,
+}: Readonly<{ coverSrc?: string }>) {
   return (
     <div
       data-testid='feature-release-header'
       className='flex items-center gap-3'
     >
       <ReleaseArtworkImage
-        src={FEATURE_DEMO_RELEASE.coverSrc}
+        src={coverSrc}
         alt=''
         size={48}
         className='size-12'

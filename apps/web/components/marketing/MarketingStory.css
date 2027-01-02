@@ -11,6 +11,7 @@
   line-height: 48px;
   letter-spacing: -0.045em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .story-words h1 {
   font-size: 60px;
@@ -164,4 +165,61 @@
   .story-close .story-words p {
     max-width: 250px;
   }
+}
+
+.story-feature {
+  overflow: clip;
+}
+
+.story-feature .story-wide {
+  padding-block: clamp(3.5rem, 8vw, 7rem);
+}
+
+.story-feature-hero {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(3rem, 6vw, 5.5rem) var(--space-4) clamp(3.5rem, 9vw, 8.5rem);
+  text-align: center;
+}
+
+.story-feature-hero .story-words h1 {
+  max-inline-size: 15ch;
+}
+
+.story-feature-action {
+  margin-block-start: var(--space-5);
+}
+
+.story-feature-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.story-close--artwork {
+  isolation: isolate;
+  background: none;
+  padding-block: clamp(4rem, 8vw, 7.5rem) clamp(15rem, 31vw, 29rem);
+}
+
+.story-close--artwork::after {
+  content: none;
+}
+
+.story-close--artwork > .story-feature-art {
+  object-position: center bottom;
+}
+
+.story-feature-panel {
+  margin-inline: auto;
+  inline-size: min(100%, 42rem);
+  text-align: start;
+}
+
+.story-feature-panel--wide {
+  inline-size: min(100%, 75rem);
 }

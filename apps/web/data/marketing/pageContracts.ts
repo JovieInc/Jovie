@@ -239,7 +239,8 @@ export const MARKETING_PAGE_CONTRACTS = {
     copyScope: 'shared',
     url: APP_ROUTES.PRODUCT_LINK_ANALYTICS,
     job: 'show click totals, the recent window, and the top provider for a smart link',
-    proof: 'live smart-link analytics panel with a fixed click count',
+    proof:
+      'live analytics panel and share menu, example QR, and the Audience chart',
     successEvent: 'visitor reads the click total and the top provider',
     primaryCta: START_CTA,
   },

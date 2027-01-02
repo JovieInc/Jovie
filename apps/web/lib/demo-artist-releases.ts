@@ -34,6 +34,16 @@ export const DEMO_ARTIST_COVERS = {
   lowSun: `${IVO_ART}/low-sun.webp`,
 } as const;
 
+export function demoArtistColourCover(
+  cover: keyof typeof DEMO_ARTIST_COVERS,
+  colour: 'blue' | 'pink' | 'purple'
+): string {
+  return DEMO_ARTIST_COVERS[cover].replace(
+    `${IVO_ART}/`,
+    `${IVO_ART}/covers/${colour}/`
+  );
+}
+
 export const DEMO_ARTIST_VIDEO_STILL = '/images/demo/artwork-video.jpg';
 
 const DAY_MS = 24 * 60 * 60 * 1000;

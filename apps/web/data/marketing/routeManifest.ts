@@ -718,14 +718,19 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/link-analytics/LinkAnalyticsLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
+      ),
+      approvedVariantBinding(
+        'apps/web/app/(marketing)/product/link-analytics/LinkAnalyticsLanding.tsx',
+        'cta',
+        'final-single-claim'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
       source: 'Link analytics ships on /product/link-analytics',
       notes:
-        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live smart-link analytics panel for the shared demo release. Each click is counted, with the provider that received it and the time of the last click. Pen identity is explicitly unknown. No visual admission.',
+        'Centered opening with the live smart-link analytics panel for the shared demo release. Share, QR and Audience proofs sit below it, followed by one closing claim. No visual admission.',
     },
     status: 'active',
     specVersion: '1.5.0',

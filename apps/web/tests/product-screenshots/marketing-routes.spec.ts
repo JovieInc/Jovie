@@ -391,10 +391,7 @@ test.describe('UTM links hero panel stability', () => {
 });
 
 test.describe('Narrow product hero reservations', () => {
-  for (const route of [
-    APP_ROUTES.PRODUCT_ISRC,
-    APP_ROUTES.PRODUCT_LINK_ANALYTICS,
-  ]) {
+  for (const route of [APP_ROUTES.PRODUCT_ISRC]) {
     for (const width of [320, 390, 1440]) {
       test(`${route} follows its rendered rows at ${width}px`, async ({
         page,
@@ -424,6 +421,45 @@ test.describe('Narrow product hero reservations', () => {
         });
         expect(heights.reserved).toBeGreaterThan(0);
         expect(heights.rendered).toBe(heights.natural);
+      });
+    }
+  }
+
+  for (const [route, proofId] of [
+    [APP_ROUTES.PRODUCT_LINK_ANALYTICS, 'link-analytics-panel'],
+  ] as const) {
+    for (const width of [320, 390, 1440]) {
+      test(`${route} keeps the centered hero and proof stable at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({
+          width,
+          height: width === 1440 ? 900 : 844,
+        });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const response = await page.goto(route, { waitUntil: 'load' });
+        expect(response?.status()).toBe(200);
+        expect(new URL(page.url()).pathname).toBe(route);
+        await page.evaluate(() => document.fonts.ready);
+        const hero = page.getByTestId('marketing-section-hero');
+        const proof = hero.getByTestId(proofId);
+        await expect(proof).toBeVisible();
+        const bounds = await hero.evaluate(element => {
+          const heading = element.querySelector('h1')!;
+          const range = document.createRange();
+          range.selectNodeContents(heading);
+          const text = range.getBoundingClientRect();
+          const box = heading.getBoundingClientRect();
+          return {
+            headingVisible:
+              text.bottom <= box.bottom && text.right <= box.right,
+            pageWidth: document.documentElement.scrollWidth,
+          };
+        });
+        expect(bounds.headingVisible).toBe(true);
+        expect(bounds.pageWidth).toBeLessThanOrEqual(width + 1);
+        const { cls } = await measureBufferedLayoutShifts(page);
+        expect(cls).toBeLessThanOrEqual(0.05);
       });
     }
   }

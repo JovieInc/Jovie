@@ -10,12 +10,24 @@ export const LINK_ANALYTICS_COPY = {
     description:
       'A smart link records each click, the provider that received it, and the time. The panel lists the all-time total, the last seven days, and the provider with the most clicks.',
   },
-  headline: 'Link analytics',
-  support:
-    'A smart link records each click, the provider that received it, and the time. The panel lists the all-time total, the last seven days, and the provider with the most clicks.',
-  links: [
-    { href: APP_ROUTES.PRODUCT, label: 'Product' },
-    { href: APP_ROUTES.SMART_LINKS, label: 'Smart Links' },
-    { href: APP_ROUTES.PRICING, label: 'Pricing' },
-  ],
+  headline: 'See the app your fans pick.',
+  support: 'This week, and since the day it went up.',
+  share: {
+    title: 'A link for every post.',
+    support: 'Copy a link for your Story, bio or post.',
+  },
+  qr: {
+    title: 'Even on paper.',
+    support: 'Put a code on the merch table so fans can open your smart link.',
+    path: APP_ROUTES.PRODUCT_LINK_ANALYTICS,
+  },
+  audience: {
+    title: 'Watch it add up.',
+    support:
+      'Your audience today, and how many first visited in the last 90 days.',
+  },
+  close: {
+    title: 'Know what worked.',
+    support: 'It starts with your first smart link.',
+  },
 } as const;
