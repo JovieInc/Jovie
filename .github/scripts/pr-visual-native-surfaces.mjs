@@ -141,6 +141,12 @@ export const nativeVisualSurfaces = {
     test: 'JovieUITests/testSignedOutLaunchShowsAuthScreen',
     attachment: 'signed-out',
   },
+  'ios-onboarding': {
+    files: ['NeedsOnboarding/NeedsOnboardingView.swift'],
+    testFiles: ['apps/ios/JovieUITests/LoginUITests.swift'],
+    test: 'LoginUITests/testProfileDraftSurvivesInbox',
+    attachment: 'returned-profile',
+  },
   'ios-login': {
     files: [
       'App/UITestHarnessViews.swift',
