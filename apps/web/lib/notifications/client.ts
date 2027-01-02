@@ -1,4 +1,5 @@
 import type { FanOpenKind } from '@/lib/analytics/signup-funnel';
+import { currentSourceLinkCode } from '@/lib/audience/source-link-code';
 import type {
   NotificationApiResponse,
   NotificationChannel,
@@ -140,7 +141,10 @@ export const subscribeToNotifications = async (
       country_code: payload.countryCode,
       city: payload.city,
       source: payload.source,
-      source_context: payload.sourceContext,
+      source_context: {
+        ...payload.sourceContext,
+        source_link_code: currentSourceLinkCode(),
+      },
       open_kind: payload.openKind,
     },
     NOTIFICATION_COPY.errors.subscribe

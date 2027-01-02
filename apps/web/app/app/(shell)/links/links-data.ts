@@ -3,6 +3,7 @@ import 'server-only';
 import { and, desc, eq } from 'drizzle-orm';
 import { getProfileUrl } from '@/constants/domains';
 import { db } from '@/lib/db';
+import { linkJoins } from '@/lib/db/queries/analytics';
 import {
   type AudienceSourceLink,
   audienceSourceGroups,
@@ -82,6 +83,15 @@ export async function loadLinksWorkspaceData(input: {
       }>;
     });
 
+  // Its own query, so a failed count hides the count and never the links.
+  const linkJoinsPromise = linkJoins(profileId).catch(error => {
+    void captureError('Links workspace fan counts load failed', error, {
+      route,
+      profileId,
+    });
+    return null;
+  });
+
   const socialLinkRowsPromise = db
     .select()
     .from(socialLinks)
@@ -115,8 +125,9 @@ export async function loadLinksWorkspaceData(input: {
     return [] as Awaited<ReturnType<typeof loadReleaseMatrixForProfile>>;
   });
 
-  const [sourceLinkRows, socialLinkRows, releases] = await Promise.all([
+  const [sourceLinkRows, joins, socialLinkRows, releases] = await Promise.all([
     sourceLinkRowsPromise,
+    linkJoinsPromise,
     socialLinkRowsPromise,
     releasesPromise,
   ]);
@@ -142,7 +153,13 @@ export async function loadLinksWorkspaceData(input: {
             release => release.id === link.destinationId && release.isPublicLink
           )
       )
-      .map(({ link, groupName }) => buildSourceLinkRow(link, groupName)),
+      .map(({ link, groupName }) =>
+        buildSourceLinkRow(
+          link,
+          groupName,
+          joins ? (joins.get(link.id) ?? 0) : undefined
+        )
+      ),
     ...socialLinkRows.map(link => buildSocialLinkRow({ link, profileUrl })),
   ];
 

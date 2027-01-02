@@ -4,23 +4,19 @@ import type { SocialLink } from '@/lib/db/schema/links';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import type { ReleaseProfileContext } from '@/lib/releases/release-types';
 
-const { dbSelectMock, loadReleaseMatrixMock, captureErrorMock } = vi.hoisted(
-  () => ({
+const { dbSelectMock, linkJoinsMock, loadReleaseMatrixMock, captureErrorMock } =
+  vi.hoisted(() => ({
     dbSelectMock: vi.fn(),
+    linkJoinsMock: vi.fn(),
     loadReleaseMatrixMock: vi.fn(),
     captureErrorMock: vi.fn(),
-  })
-);
-
-vi.mock('drizzle-orm', () => ({
-  and: vi.fn((...args: unknown[]) => args),
-  desc: vi.fn((column: unknown) => column),
-  eq: vi.fn((a: unknown, b: unknown) => [a, b]),
-}));
+  }));
 
 vi.mock('@/lib/db', () => ({
   db: { select: dbSelectMock },
 }));
+
+vi.mock('@/lib/db/queries/analytics', () => ({ linkJoins: linkJoinsMock }));
 
 vi.mock('@/lib/db/schema/analytics', () => ({
   audienceSourceLinks: {
@@ -164,6 +160,7 @@ function mockHealthyLoaders() {
 describe('loadLinksWorkspaceData', () => {
   beforeEach(() => {
     dbSelectMock.mockReset();
+    linkJoinsMock.mockReset().mockResolvedValue(new Map([['link-1', 3]]));
     loadReleaseMatrixMock.mockReset();
     captureErrorMock.mockReset();
   });
@@ -193,8 +190,34 @@ describe('loadLinksWorkspaceData', () => {
       title: 'Tim White',
       clicks: 12,
     });
+    expect(rows[2]?.joins).toBe(3);
     expect(loadReleaseMatrixMock).toHaveBeenCalledWith(
       input.releaseProfileContext
+    );
+  });
+
+  it('shows zero for a link that has brought nobody', async () => {
+    mockHealthyLoaders();
+    linkJoinsMock.mockResolvedValue(new Map());
+
+    const { rows } = await loadLinksWorkspaceData(input);
+
+    expect(rows[2]?.joins).toBe(0);
+  });
+
+  it('keeps every link when only the fan count fails', async () => {
+    mockHealthyLoaders();
+    linkJoinsMock.mockRejectedValue(new Error('count timed out'));
+
+    const { rows, loadFailed } = await loadLinksWorkspaceData(input);
+
+    expect(loadFailed).toBe(false);
+    expect(rows[2]).toMatchObject({ id: 'source-link-1', clicks: 42 });
+    expect(rows[2]?.joins).toBeUndefined();
+    expect(captureErrorMock).toHaveBeenCalledWith(
+      'Links workspace fan counts load failed',
+      expect.any(Error),
+      { route: '/app/links', profileId: 'profile-1' }
     );
   });
 

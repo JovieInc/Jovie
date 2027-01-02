@@ -231,7 +231,7 @@ export const DATA_CLASSES: DataClass[] = [
     id: 'notification-consent',
     title: 'Notification subscriptions and consent',
     purpose:
-      'Fan opt-ins for releases/notifications (email, phone, OTP state) and ' +
+      'Fan opt-ins for releases/notifications (email, phone, OTP state, song and link joined through) and ' +
       'recipient channel preferences, including encrypted iOS push registrations.',
     owner: 'app/notifications',
     classification: 'personal-data',

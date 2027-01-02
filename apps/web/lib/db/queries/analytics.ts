@@ -731,6 +731,28 @@ export async function getCanonicalCustomerLinkOutcome(
   return { count: Number(row?.count ?? 0), latestAt: row?.latest ?? null };
 }
 
+/** Fans still on the list (confirmed, not opted out), by tracked link. */
+export async function linkJoins(
+  creatorProfileId: string
+): Promise<Map<string, number>> {
+  const rows = await db
+    .select({
+      linkId: notificationSubscriptions.sourceLinkId,
+      joins: drizzleSql<number>`count(*)::int`,
+    })
+    .from(notificationSubscriptions)
+    .where(
+      and(
+        eq(notificationSubscriptions.creatorProfileId, creatorProfileId),
+        isNotNull(notificationSubscriptions.sourceLinkId),
+        isNotNull(notificationSubscriptions.confirmedAt),
+        isNull(notificationSubscriptions.unsubscribedAt)
+      )
+    )
+    .groupBy(notificationSubscriptions.sourceLinkId);
+  return new Map(rows.map(row => [row.linkId ?? '', Number(row.joins)]));
+}
+
 /**
  * Tenant fence for historical audience relationships. A click or source link
  * may be attached only when that row belongs to the member's creator profile.

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/s/[code]/route';
+import { BASE_URL } from '@/constants/domains';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { publicClickLimiter } from '@/lib/rate-limit';
 import { detectBot, recordAnonymousBotMetric } from '@/lib/utils/bot-detection';
@@ -149,6 +150,38 @@ describe('GET /s/[code]', () => {
     vi.clearAllMocks();
     mocks.sourceLink.sourceType = 'qr';
     mocks.selectLimitMock.mockResolvedValue([mocks.sourceLink]);
+  });
+
+  it('carries the link code to our own song page, and nowhere else', async () => {
+    const open = async (link: Record<string, unknown>) => {
+      mocks.selectLimitMock.mockResolvedValue([
+        { ...mocks.sourceLink, ...link },
+      ]);
+      const response = await callRoute(
+        new NextRequest('http://localhost/s/abc123'),
+        { params: Promise.resolve({ code: 'abc123' }) }
+      );
+      return new URL(response.headers.get('location') ?? '');
+    };
+    const song = `${BASE_URL}/tim/the-deep-end`;
+
+    const reply = await open({
+      sourceType: 'comment_reply',
+      destinationUrl: song,
+    });
+    expect(reply.pathname).toBe('/tim/the-deep-end');
+    expect(reply.searchParams.get('via')).toBe('abc123');
+    expect(reply.searchParams.get('noredirect')).toBe('1');
+
+    const poster = await open({ sourceType: 'qr', destinationUrl: song });
+    expect(poster.searchParams.get('via')).toBe('abc123');
+    expect(poster.searchParams.has('noredirect')).toBe(false);
+
+    const outside = await open({
+      sourceType: 'comment_reply',
+      destinationUrl: 'https://example.com/profile',
+    });
+    expect(outside.search).toBe('');
   });
 
   it('redirects known bots without Redis or database mutations', async () => {

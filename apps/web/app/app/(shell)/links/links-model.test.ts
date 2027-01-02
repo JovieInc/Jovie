@@ -101,7 +101,7 @@ describe('summarizeUtmParams', () => {
 
 describe('buildSourceLinkRow', () => {
   it('exposes the trackable short link with scans, utm summary, and entity href', () => {
-    const row = buildSourceLinkRow(sourceLink, 'Fall Tour');
+    const row = buildSourceLinkRow(sourceLink, 'Fall Tour', 7);
 
     expect(row.jovieUrl).toMatch(/\/s\/tour-abc12345$/);
     expect(row.title).toBe('Fall tour poster');
@@ -109,9 +109,19 @@ describe('buildSourceLinkRow', () => {
     expect(row.destination).toBe('https://jov.ie/tim/album');
     expect(row.status).toBe('active');
     expect(row.clicks).toBe(42);
+    expect(row.joins).toBe(7);
     expect(row.campaign).toBe('Fall Tour');
     expect(row.utmSummary).toBe('qr_code / print / fall-tour');
     expect(row.entityHref).toBe('/app/releases/release-9/tasks');
+  });
+
+  it('shows no fan count for a page that cannot credit one yet', () => {
+    const row = buildSourceLinkRow(
+      { ...sourceLink, destinationKind: 'profile' },
+      null,
+      0
+    );
+    expect(row.joins).toBeUndefined();
   });
 
   it('marks archived links archived', () => {
