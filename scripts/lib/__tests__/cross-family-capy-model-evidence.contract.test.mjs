@@ -392,6 +392,7 @@ test('a clean named exact-head review without a conflicting declaration admits',
   const verdict = evaluateCrossFamilyLaneAdmission(namedInput);
   assert.equal(verdict.allowed, true);
   assert.equal(verdict.reason, 'cross-family-capy-native-review');
+  assert.ok('reviewerModel' in verdict);
   assert.equal(verdict.reviewerModel, 'anthropic/claude-opus-5-6');
 });
 
