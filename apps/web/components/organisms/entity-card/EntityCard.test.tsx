@@ -860,8 +860,8 @@ describe('ProfilePacCard landscape states', () => {
   });
 
   it.each([
-    ['default', 'Get Ivo alerts', 'A short email when new music is out.'],
-    ['alternate', 'The next launch, in your inbox', 'One email when Ivo'],
+    ['default', 'Get Ivo alerts', 'Join the artist’s list for new music.'],
+    ['alternate', 'Join Ivo’s list', 'Join the artist’s list for new music.'],
   ] as const)(
     'keeps the %s featured capture form stacked and hides the art while prompting',
     async (copyArm, title, body) => {

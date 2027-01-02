@@ -101,7 +101,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      native_screens: ${{ steps.route.outputs.native_screens }}
+      native_shards: ${{ steps.route.outputs.native_shards }}
       has_routes: ${{ steps.route.outputs.has_routes }}
       routes: ${{ steps.route.outputs.routes }}
     steps:
@@ -199,6 +199,7 @@ jobs:
           node --input-type=module - <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
           import { PUBLIC_HOME_CAPTURE_ROUTE, routeChangedFiles } from './.github/scripts/pr-visual-capture-surfaces.mjs';
+          import { nativeShards } from './.github/scripts/pr-visual-native-shards.mjs';
           import { withKeyScreens } from './.github/scripts/pr-visual-key-screens.mjs';
           const files = (await readFile(process.env.RUNNER_TEMP + '/changed-files.txt', 'utf8')).split('\n').filter(Boolean);
           const route = withKeyScreens(routeChangedFiles(files, { root: process.cwd() }));
@@ -224,7 +225,7 @@ jobs:
             files,
           };
           await writeFile(process.env.PR_VISUAL_OUT + '/routing.json', JSON.stringify(output, null, 2));
-          await writeFile(process.env.GITHUB_OUTPUT, `should_review=${route.shouldReview}\nhas_routes=${route.routes.length > 0}\nnative_screens=${JSON.stringify(route.nativeScreens ?? [])}\nroutes<<ROUTES\n${JSON.stringify(route.routes)}\nROUTES\n`, { flag: 'a' });
+          await writeFile(process.env.GITHUB_OUTPUT, `should_review=${route.shouldReview}\nhas_routes=${route.routes.length > 0}\nnative_shards=${JSON.stringify(nativeShards(route.nativeScreens ?? []))}\nroutes<<ROUTES\n${JSON.stringify(route.routes)}\nROUTES\n`, { flag: 'a' });
           console.log(JSON.stringify(output));
           NODE
 
@@ -248,7 +249,12 @@ jobs:
   native:
     name: Capture changed native screens (iPhone and Mac, dark)
     needs: route
-    if: ${{ !cancelled() && needs.route.result == 'success' && needs.route.outputs.native_screens != '[]' }}
+    if: ${{ !cancelled() && needs.route.result == 'success' && needs.route.outputs.native_shards != '[]' }}
+    # More pictures than one Mac can take in time go to a second one.
+    strategy:
+      fail-fast: false
+      matrix:
+        screens: ${{ fromJSON(needs.route.outputs.native_shards || '[[]]') }}
     # The optional reuse job can be skipped even when routing succeeds.
     # PR-controlled app code runs on a disposable host. Keep its build and
     # artifact transport in the caller run without dispatch credentials.
@@ -288,14 +294,14 @@ jobs:
       - name: Capture asserted XCTest screens
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_VISUAL_NATIVE_SCREENS: ${{ needs.route.outputs.native_screens }}
+          PR_VISUAL_NATIVE_SCREENS: ${{ toJSON(matrix.screens) }}
         run: |
           bash apps/ios/scripts/ensure-configuration.sh
           node .github/scripts/pr-visual-native-capture.mjs
       - name: Upload native captures
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pr-visual-ios-${{ github.event.pull_request.head.sha }}
+          name: pr-visual-native-part-${{ strategy.job-index }}-${{ github.event.pull_request.head.sha }}
           path: pr-visual-artifacts/
           if-no-files-found: error
           overwrite: true
@@ -629,8 +635,23 @@ jobs:
         if: ${{ !cancelled() && needs.native.result == 'success' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: pr-visual-native-part-*-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/native-parts
+
+      - name: Join iOS captures
+        if: ${{ !cancelled() && steps.native_download.outcome == 'success' }}
+        run: node .github/scripts/pr-visual-native-shards.mjs "$RUNNER_TEMP/native-parts" pr-visual-artifacts/ios
+
+      # The pull request comment reads the joined set by this name.
+      - name: Upload joined iOS captures
+        if: ${{ !cancelled() && steps.native_download.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
           name: pr-visual-ios-${{ github.event.pull_request.head.sha }}
-          path: pr-visual-artifacts/ios
+          path: pr-visual-artifacts/ios/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
 
       - name: Report screenshot colour lint
         if: ${{ !cancelled() && (needs.route.outputs.has_routes == 'true' || steps.native_download.outcome == 'success') }}

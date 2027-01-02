@@ -1,3 +1,5 @@
+import { STATE_FILES, STATE_SCREENS } from './pr-visual-native-states.mjs';
+
 export const NATIVE_UI_FILE =
   /^apps\/(?:ios|mac|macos)\/.*\.(?:swift|xib|storyboard)$/;
 
@@ -48,70 +50,6 @@ const PROFILE_FILES = [
 ];
 const PROFILE_TEST =
   'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser';
-
-// Offline, didn't load and turned off. Each test shows several states.
-const STATE_FILES = [
-  'App/LaunchFixtures.swift',
-  'DesignSystem/JovieBar.swift',
-  'DesignSystem/JovieEmptyState.swift',
-  'apps/ios/JovieTests/OfflineStateTests.swift',
-  'apps/ios/JovieUITests/StateVisualUITests.swift',
-];
-/** @type {[string, string[], string[]][]} */
-const STATE_SCREENS = [
-  [
-    'testOffline',
-    ['offline-inbox', 'offline-calendar', 'offline-audience', 'offline-chat'],
-    [
-      'App/RootView.swift',
-      'Audience/AudienceHighlightsView.swift',
-      'Calendar/CalendarSurfaceView.swift',
-      'Chat/ChatApprovalBar.swift',
-      'Core/Connectivity.swift',
-      'Core/MobileHomeDataStore.swift',
-      'Inbox/InboxSurfaceView.swift',
-    ],
-  ],
-  [
-    'testDidNotLoad',
-    ['failed-inbox', 'failed-audience', 'failed-page'],
-    [
-      'Audience/AudienceHighlightsView.swift',
-      'Dashboard/PublicProfileBrowserView.swift',
-      'Inbox/InboxSurfaceView.swift',
-    ],
-  ],
-  [
-    'testLock',
-    ['lock-failed', 'lock-no-passcode', 'app-cover'],
-    ['Auth/BiometricLockView.swift'],
-  ],
-  [
-    'testTalkStops',
-    ['talk-nothing', 'talk-cut-off', 'talk-offline', 'speech-off'],
-    ['AppShell/TalkOverlayView.swift'],
-  ],
-  [
-    'testCameraStops',
-    ['camera-off', 'take-not-saved'],
-    [
-      'Teleprompter/TeleprompterCameraPreview.swift',
-      'Teleprompter/TeleprompterOverlayView.swift',
-      'Teleprompter/TeleprompterStops.swift',
-      'Teleprompter/TeleprompterViewModel.swift',
-    ],
-  ],
-  [
-    'testApprovalDidNotSend',
-    ['approval-not-sent'],
-    ['Chat/ApprovalStore.swift', 'Chat/ChatApprovalBar.swift'],
-  ],
-  [
-    'testLargestText',
-    ['talk-cut-off-large-text'],
-    ['AppShell/TalkOverlayView.swift'],
-  ],
-];
 
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {

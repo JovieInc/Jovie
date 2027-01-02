@@ -156,7 +156,7 @@ export function ReleaseAlerts({
       {returned && status === 'off' ? (
         /* design: song-alerts */
         <p className='text-pretty text-sm leading-5 text-secondary-token'>
-          A short email when new music is out.
+          Join the artist’s list for new music.
         </p>
       ) : null}
       {Panel ? (

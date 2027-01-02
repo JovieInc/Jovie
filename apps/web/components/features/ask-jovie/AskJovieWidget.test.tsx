@@ -255,6 +255,11 @@ describe('AskJovieWidget', () => {
     expect(
       screen.getByText('Tell me when Test Artist releases new music')
     ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Add your email below to join Test Artist’s list for new music.'
+      )
+    ).toBeVisible();
     fireEvent.change(screen.getByPlaceholderText('Email'), {
       target: { value: 'fan@example.com' },
     });

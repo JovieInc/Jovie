@@ -105,15 +105,13 @@ export const ErrorSaveFailed: Story = {
   },
 };
 
-/** Permission denied: below Growth the switch is replaced by the Max gate. */
+/** Permission denied: no plan on sale changes this, so nothing is shown. */
 export const PermissionDeniedBelowGrowth: Story = {
   args: { isGrowth: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole('switch')).toBeNull();
-    await expect(
-      canvas.getByRole('link', { name: 'Upgrade to Max' })
-    ).toBeVisible();
+    await expect(canvas.queryByRole('link')).toBeNull();
   },
 };
 
