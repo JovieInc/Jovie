@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Capture the values passed to `eq`/`and`/`ne` so WHERE-targeting can be
 // asserted without depending on drizzle-orm's internal SQL tree shape, while
-// keeping the real implementations so query building doesn't throw. Matches
-// the established pattern in lib/library/asset-share.server.test.ts.
+// keeping the real implementations so query building doesn't throw.
 const eqCalls: unknown[][] = [];
 const andCalls: unknown[][] = [];
 const neCalls: unknown[][] = [];

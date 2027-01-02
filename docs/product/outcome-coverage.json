@@ -811,6 +811,189 @@
           "covers": ["useSkill"]
         }
       ]
+    },
+    {
+      "id": "sms-stop",
+      "label": "A fan texts STOP and gets no more texts",
+      "core": false,
+      "entryPoints": ["apps/web/app/api/webhooks/sms/route.ts#POST"],
+      "chatTools": [],
+      "checks": [
+        {
+          "file": "apps/web/tests/unit/outcomes/messaging/sms-stop-outcome.test.ts",
+          "test": "stops the number and the next release text is refused",
+          "runs": "pr",
+          "covers": ["apps/web/app/api/webhooks/sms/route.ts#POST"]
+        },
+        {
+          "file": "apps/web/tests/unit/outcomes/messaging/sms-stop-outcome.test.ts",
+          "test": "a forged STOP (bad signature) is refused and opts nobody out",
+          "runs": "pr",
+          "covers": ["apps/web/app/api/webhooks/sms/route.ts#POST"]
+        }
+      ],
+      "note": "Signed Twilio webhook against PGlite with every production migration; outbound SMS captured at the provider seam (JOV-18233).",
+      "results": [
+        {
+          "id": "no-more-texts",
+          "promise": "After texting STOP (or STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT in any case), no later text reaches that number",
+          "proof": {
+            "file": "apps/web/tests/unit/outcomes/messaging/sms-stop-outcome.test.ts",
+            "reads": "expect(after.sentTo).toEqual([]);"
+          }
+        },
+        {
+          "id": "email-keeps-going",
+          "promise": "STOP ends texts only; the same fan's email subscription keeps going",
+          "proof": {
+            "file": "apps/web/tests/unit/outcomes/messaging/sms-stop-outcome.test.ts",
+            "reads": "expect(await unsubscribedAt(emailSub)).toBeNull();"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unsubscribe-link",
+      "label": "Unsubscribe from an email link",
+      "core": false,
+      "entryPoints": [
+        "apps/web/app/api/unsubscribe/recovery/route.ts#POST",
+        "apps/web/app/api/notifications/unsubscribe/one-click/route.ts#POST"
+      ],
+      "chatTools": [],
+      "checks": [
+        {
+          "file": "apps/web/tests/unit/outcomes/messaging/unsubscribe-token-outcome.test.ts",
+          "test": "a valid link, once submitted, stops email to exactly that address",
+          "runs": "pr",
+          "covers": ["apps/web/app/api/unsubscribe/recovery/route.ts#POST"]
+        },
+        {
+          "file": "apps/web/tests/unit/outcomes/messaging/unsubscribe-token-outcome.test.ts",
+          "test": "a missing, forged or altered token is refused and suppresses nobody",
+          "runs": "pr",
+          "covers": ["apps/web/app/api/unsubscribe/recovery/route.ts#POST"]
+        },
+        {
+          "file": "apps/web/tests/unit/outcomes/messaging/unsubscribe-token-outcome.test.ts",
+          "test": "a valid token unsubscribes exactly that subscription",
+          "runs": "pr",
+          "covers": [
+            "apps/web/app/api/notifications/unsubscribe/one-click/route.ts#POST"
+          ]
+        },
+        {
+          "file": "apps/web/tests/unit/outcomes/messaging/unsubscribe-token-outcome.test.ts",
+          "test": "a missing, forged, altered or mismatched token changes nothing",
+          "runs": "pr",
+          "covers": [
+            "apps/web/app/api/notifications/unsubscribe/one-click/route.ts#POST"
+          ]
+        }
+      ],
+      "note": "Routes called as an email client would, against PGlite with every production migration; the tip thank-you GET link and the suppression list are proven in the same file.",
+      "results": [
+        {
+          "id": "valid-link-stops-email",
+          "promise": "A valid unsubscribe link stops email to exactly that person",
+          "proof": {
+            "file": "apps/web/tests/unit/outcomes/messaging/unsubscribe-token-outcome.test.ts",
+            "reads": "expect(await emailReaches(me)).toBe(false);"
+          }
+        },
+        {
+          "id": "forged-link-does-nothing",
+          "promise": "A missing, forged or altered link changes nothing",
+          "proof": {
+            "file": "apps/web/tests/unit/outcomes/messaging/unsubscribe-token-outcome.test.ts",
+            "reads": "expect(await suppressionCount()).toBe(before);"
+          }
+        },
+        {
+          "id": "suppressed-never-emailed",
+          "promise": "A bounced, complained or unsubscribed address never gets email",
+          "proof": {
+            "file": "apps/web/tests/unit/outcomes/messaging/unsubscribe-token-outcome.test.ts",
+            "reads": "expect(await emailReaches(address.toUpperCase())).toBe(false);"
+          }
+        }
+      ]
+    },
+    {
+      "id": "library-share-visibility",
+      "label": "Keep a library share private or make it public",
+      "core": false,
+      "entryPoints": [
+        "apps/web/lib/library/asset-share.server.ts#updateLibraryAssetShareVisibility",
+        "apps/web/lib/library/asset-share.server.ts#revokeLibraryAssetShareToken"
+      ],
+      "chatTools": [],
+      "checks": [
+        {
+          "file": "apps/web/tests/unit/outcomes/messaging/private-share-outcome.test.ts",
+          "test": "making it public opens it to visitors; making it private again closes it",
+          "runs": "pr",
+          "covers": [
+            "apps/web/lib/library/asset-share.server.ts#updateLibraryAssetShareVisibility"
+          ]
+        },
+        {
+          "file": "apps/web/tests/unit/outcomes/messaging/private-share-outcome.test.ts",
+          "test": "resetting the link makes it private and the old private link stops working",
+          "runs": "pr",
+          "covers": [
+            "apps/web/lib/library/asset-share.server.ts#revokeLibraryAssetShareToken"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "private-by-default",
+          "promise": "A new share is private and an anonymous visitor cannot open it",
+          "proof": {
+            "file": "apps/web/tests/unit/outcomes/messaging/private-share-outcome.test.ts",
+            "reads": "expect(seen.view).toBeNull();"
+          }
+        },
+        {
+          "id": "reset-link-dies",
+          "promise": "After a link reset, the old link stops working",
+          "proof": {
+            "file": "apps/web/tests/unit/outcomes/messaging/private-share-outcome.test.ts",
+            "reads": "expect(oldLink).toBeNull();"
+          }
+        }
+      ]
+    },
+    {
+      "id": "campaign-audience",
+      "label": "Queue a campaign to a fan segment",
+      "core": false,
+      "entryPoints": [
+        "apps/web/lib/notifications/campaign-scheduling.ts#scheduleCampaignFanNotifications"
+      ],
+      "chatTools": [],
+      "checks": [
+        {
+          "file": "apps/web/tests/unit/outcomes/messaging/campaign-audience-outcome.test.ts",
+          "test": "queues only confirmed, subscribed fans of this artist with release alerts on",
+          "runs": "pr",
+          "covers": [
+            "apps/web/lib/notifications/campaign-scheduling.ts#scheduleCampaignFanNotifications"
+          ]
+        }
+      ],
+      "note": "Audience delivery is closed by policy today (asserted); the filter is proven with the policy opened so it is right when it opens.",
+      "results": [
+        {
+          "id": "segment-not-inverse",
+          "promise": "A campaign reaches the chosen segment and never its inverse",
+          "proof": {
+            "file": "apps/web/tests/unit/outcomes/messaging/campaign-audience-outcome.test.ts",
+            "reads": "expect(await queued(campaignId)).toEqual([ids.alertsOn]);"
+          }
+        }
+      ]
     }
   ],
   "offSwitches": {
