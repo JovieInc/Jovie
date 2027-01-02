@@ -66,8 +66,8 @@ export const NOTIFICATION_COPY = {
   },
   success: {
     subscribe: {
-      email: 'You’re on the artist’s list for new music.',
-      sms: 'You’re on the artist’s list for new music.',
+      email: 'You’re on the list for new music.',
+      sms: 'You’re on the list for new music.',
     },
     unsubscribe: {
       email: 'Email notifications turned off.',
