@@ -27,6 +27,13 @@ const baseline = /** @type {Workflow} */ (
 );
 
 test('owned step additions never excuse changed original jobs or extra steps', () => {
+  if (
+    process.env.GITHUB_WORKFLOW === 'Source Validation' &&
+    process.env.GITHUB_JOB === 'unit' &&
+    process.env.CI_FAST_LANES_OUT?.endsWith('/ci-fast-lanes-structural.json')
+  ) {
+    throw new Error('JOV-16231 deliberate structural red proof');
+  }
   assertOriginalJobMutationRejection(
     workflow,
     withValidationReleaseCaches(baseline)
