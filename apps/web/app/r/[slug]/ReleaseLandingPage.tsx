@@ -21,6 +21,7 @@ import {
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { Icon } from '@/components/atoms/Icon';
 import { CreditList } from '@/components/molecules/CreditList';
+import { APP_ROUTES } from '@/constants/routes';
 import {
   buildVerifiedProfileClaimHref,
   VERIFIED_PROFILE_CLAIM_SUPPORT,
@@ -34,18 +35,20 @@ import { MusicServiceDial } from '@/features/release/MusicServiceDial';
 import { ReleaseAlerts } from '@/features/release/ReleaseAlerts';
 import { ReleaseCreditsDrawer } from '@/features/release/ReleaseCreditsDrawer';
 import { rememberListen } from '@/features/release/release-listen-memory';
-import { SmartLinkPoweredByFooter } from '@/features/release/SmartLinkPagePrimitives';
+import { buildSmartLinkReportHref } from '@/features/release/SmartLinkPagePrimitives';
 import {
   SMART_LINK_HERO_TITLE_CLASS,
   SMART_LINK_MENU_ICON_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
+import { Mark } from '@/lib/brand/primitives';
 import type { ProviderKey } from '@/lib/discography/types';
 import {
   type StorefrontProvider as Provider,
   useStorefrontProviders,
 } from '@/lib/discography/useStorefrontProviders';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import {
   artistTitleTransitionName,
   releaseCoverTransitionName,
@@ -56,13 +59,13 @@ import {
   type SmartLinkTracking,
   trackSmartLinkTap,
 } from '@/lib/tracking/smart-link-tap';
-import { cn } from '@/lib/utils';
 import {
   appendUTMParamsToUrl,
   type PartialUTMParams,
   SMART_LINK_DEFAULT_UTM_PARAMS,
 } from '@/lib/utm';
 import type { Artist } from '@/types/db';
+import { type AlbumDetails, AlbumSleeve } from './AlbumSleeve';
 import {
   resolveReleaseUtmParams,
   useReleaseShare,
@@ -77,6 +80,7 @@ export interface FeaturedArtist {
 interface ReleaseLandingPageProps
   extends Readonly<{
     readonly release: {
+      readonly album?: AlbumDetails;
       readonly title: string;
       readonly artworkUrl: string | null;
       readonly releaseDate: string | null;
@@ -324,10 +328,12 @@ export function ReleaseLandingPage({
 
   return (
     <SmartLinkShell
+      centeredRelease
+      showMenuButton={false}
+      showBrandMark={false}
       artworkUrl={release.artworkUrl}
       artworkAlt={`${release.title} artwork`}
       compactWhenShort={Boolean(alertsArtist)}
-      onMenuOpen={() => setMenuOpen(true)}
       returnHref={artist.handle ? `/${artist.handle}` : null}
       returnLabel={`Back to ${artist.name}`}
       artworkViewTransitionName={
@@ -380,20 +386,24 @@ export function ReleaseLandingPage({
               featuredArtists={featuredArtists}
             />
           )}
+          {release.album && (
+            <AlbumSleeve
+              album={release.album}
+              href={
+                artist.handle && tracking?.smartLinkSlug
+                  ? `/${artist.handle}/${tracking.smartLinkSlug}`
+                  : undefined
+              }
+            />
+          )}
         </div>
       }
     >
-      {/* Content — streaming buttons (scrollable) */}
-      <div
-        className={cn(
-          'relative z-10 flex min-h-0 flex-1 flex-col px-5 pt-3',
-          alertsArtist && '[@media(max-height:759px)]:-mt-4'
-        )}
-      >
+      <div className='release-actions'>
         {parentRelease ? (
           <p className='sr-only'>From {parentRelease.title}.</p>
         ) : null}
-        <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide'>
+        <div>
           {claimBanner && <SmartLinkClaimBanner {...claimBanner} />}
 
           {clickableProviders.length > 0 && (
@@ -402,6 +412,11 @@ export function ReleaseLandingPage({
               utmParams={resolvedUtmParams}
               onStream={handleProviderClick}
             />
+          )}
+          {clickableProviders.length === 1 && (
+            <p className='release-destination'>
+              Opens in {clickableProviders[0].label}
+            </p>
           )}
 
           {clickableProviders.length === 0 && (
@@ -447,14 +462,24 @@ export function ReleaseLandingPage({
             />
           ) : null}
         </div>
-
-        <div className='shrink-0 pb-[max(env(safe-area-inset-bottom),8px)]'>
-          <SmartLinkPoweredByFooter
-            className='max-md:pb-3 max-md:pt-2'
-            reportTarget={tracking?.smartLinkSlug ? (reportAt ?? null) : null}
-          />
-        </div>
       </div>
+      <footer className='release-footer'>
+        <PlainButton
+          aria-label='Menu'
+          aria-haspopup='dialog'
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(true)}
+          className='inline-flex h-11 items-center gap-2 focus-ring-themed'
+        >
+          <Mark size={16} /> Powered by Jovie
+        </PlainButton>
+        <Link
+          className='inline-flex h-11 items-center focus-ring-themed'
+          href={APP_ROUTES.LEGAL_PRIVACY}
+        >
+          Privacy
+        </Link>
+      </footer>
 
       {/* Menu drawer */}
       <ProfileDrawerShell
@@ -516,6 +541,28 @@ export function ReleaseLandingPage({
               Use This Sound
             </Link>
           ) : null}
+          {artist.handle && (
+            <Link
+              className={PROFILE_DRAWER_MENU_ITEM_CLASS}
+              href={`/${artist.handle}`}
+            >
+              {artist.name}’s Page
+            </Link>
+          )}
+          <Link
+            className={PROFILE_DRAWER_MENU_ITEM_CLASS}
+            href={viaJovieHref('footer', APP_ROUTES.START)}
+          >
+            Get Your Own Page
+          </Link>
+          <Link
+            className={PROFILE_DRAWER_MENU_ITEM_CLASS}
+            href={buildSmartLinkReportHref(
+              tracking?.smartLinkSlug ? reportAt : null
+            )}
+          >
+            Report
+          </Link>
         </div>
       </ProfileDrawerShell>
 

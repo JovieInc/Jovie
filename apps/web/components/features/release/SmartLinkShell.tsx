@@ -66,6 +66,7 @@ export function useSmartLinkShare(
 }
 
 type SmartLinkShellBaseProps = {
+  readonly centeredRelease?: boolean;
   readonly artworkUrl: string | null;
   readonly artworkAlt?: string;
   readonly children: React.ReactNode;
@@ -158,6 +159,7 @@ function SmartLinkHeaderRightSlot({
 }
 
 export function SmartLinkShell({
+  centeredRelease = false,
   artworkUrl,
   artworkAlt = 'Artwork',
   children,
@@ -227,7 +229,9 @@ export function SmartLinkShell({
   );
 
   return (
-    <PublicSurfaceShell className='overflow-y-auto'>
+    <PublicSurfaceShell
+      className={cn('overflow-y-auto', centeredRelease && 'release-stage')}
+    >
       {artworkUrl ? (
         <div
           className='smart-link-cover-light'
@@ -239,12 +243,23 @@ export function SmartLinkShell({
       ) : null}
       {/* No card: content sits on the page, and short screens scroll the page
           so the hero cannot collapse the service reel. */}
-      <PublicSurfaceStage frame='none' panelClassName='mx-auto md:max-h-none'>
+      <PublicSurfaceStage
+        frame='none'
+        className={centeredRelease ? 'release-stage-frame' : undefined}
+        panelClassName={cn(
+          'mx-auto md:max-h-none',
+          centeredRelease && 'release-column'
+        )}
+      >
         {/* Hero: clean square art, then title and artist in flow. No text,
             gradient or scrim ever sits on the art (DETAILS.md, no text on text). */}
         <header className='relative w-full shrink-0 pb-1'>
           <PublicSurfaceHeader
-            className='px-5 pt-[max(env(safe-area-inset-top),20px)]'
+            className={
+              centeredRelease
+                ? 'release-navigation'
+                : 'px-5 pt-[max(env(safe-area-inset-top),20px)]'
+            }
             leftSlot={
               returnHref ? (
                 <IconButton
@@ -268,11 +283,13 @@ export function SmartLinkShell({
 
           <div
             className={cn(
-              'relative px-5 pt-4',
+              centeredRelease ? 'release-cover' : 'relative px-5 pt-4',
               isBook && 'flex justify-center'
             )}
           >
-            {artworkViewTransitionName ? (
+            {centeredRelease && !artworkUrl ? (
+              <div className='release-horizon' aria-hidden='true' />
+            ) : artworkViewTransitionName ? (
               <ViewTransition
                 name={artworkViewTransitionName}
                 share='jovie-morph'
@@ -288,7 +305,9 @@ export function SmartLinkShell({
           {heroMeta ? (
             <div
               className={cn(
-                'relative z-10 px-5 pt-6 text-center',
+                centeredRelease
+                  ? 'release-heading text-center'
+                  : 'relative z-10 px-5 pt-6 text-center',
                 compactWhenShort && '[@media(max-height:759px)]:pt-4'
               )}
             >

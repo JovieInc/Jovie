@@ -22,6 +22,41 @@ function renderPage(
 }
 
 describe('ReleaseLandingPage cert floors', () => {
+  it('shows the actual album sequence and omits an unknown running time', () => {
+    renderPage({
+      release: {
+        ...WEB196_RELEASE_ARGS.release,
+        artworkUrl: null,
+        album: {
+          totalTracks: 2,
+          tracks: [
+            {
+              title: 'Glass Coast',
+              slug: 'glass',
+              trackNumber: 1,
+              durationMs: 252000,
+            },
+            {
+              title: 'Kittiwake',
+              slug: 'kite',
+              trackNumber: 2,
+              durationMs: null,
+            },
+          ],
+        },
+      },
+    });
+    expect(screen.getByText('Album, 2 songs')).toBeInTheDocument();
+    expect(screen.getByText('4:12')).toBeInTheDocument();
+    expect(screen.queryByText(/minutes/)).toBeNull();
+    expect(screen.queryByTestId('smart-link-artwork')).toBeNull();
+  });
+
+  it('names the destination when there is no service choice', () => {
+    renderPage({ providers: WEB196_RELEASE_ARGS.providers.slice(0, 1) });
+    expect(screen.getByText(/^Opens in /)).toBeVisible();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });

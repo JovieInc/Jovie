@@ -364,6 +364,7 @@ export default async function ContentSmartLinkPage({
         content={content}
         creator={creator}
         allProviders={allProviders}
+        trackList={trackList}
         soundsUrl={soundsUrl}
         downloadUrl={downloadUrl}
       />
@@ -450,6 +451,7 @@ function ContentPageBody({
   content,
   creator,
   allProviders,
+  trackList,
   soundsUrl,
   downloadUrl,
 }: Readonly<{
@@ -458,6 +460,7 @@ function ContentPageBody({
   showUnreleasedHero: boolean;
   content: Content;
   creator: Creator;
+  trackList: Awaited<ReturnType<typeof getReleaseTrackList>> | null;
   allProviders: Array<{
     key: ProviderKey;
     label: string;
@@ -534,6 +537,10 @@ function ContentPageBody({
     <ReleaseLandingPage
       alertsArtist={creator.isClaimed ? creatorToArtist(creator) : null}
       release={{
+        album:
+          content.type === 'release' && content.releaseType === 'album'
+            ? { totalTracks: content.totalTracks, tracks: trackList ?? [] }
+            : undefined,
         title: content.title,
         artworkUrl: content.artworkUrl,
         releaseDate: toISOStringOrNull(content.releaseDate),
