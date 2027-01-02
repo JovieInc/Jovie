@@ -1,5 +1,5 @@
 {
-  "toolsListHash": "3b449a88fcfe63cfd959490228de4b89cedfabede3ba1561c63ead05990ad371",
+  "toolsListHash": "439e322c92ac118cc47ca7f73d8299ae99832283aeabc4c6f46562aba4cab416",
   "tools": [
     {
       "name": "artist.search_or_import",
@@ -347,8 +347,8 @@
     },
     {
       "name": "answer_onboarding_question",
-      "title": "Record a Mom Test answer",
-      "description": "Record one onboarding Mom Test answer on the draft: lastGrowthAttempt (the artist's most recent growth attempt and how it went) or promoSpend (what they pay each month to promote their music, one of none, under_50, 50_plus). The exact question wording ships in the Jovie skill. Ask in your own voice; never lead or ask willingness-to-pay.",
+      "title": "Save an answer",
+      "description": "Save one onboarding answer on the draft: lastGrowthAttempt (the artist's most recent growth attempt and how it went) or promoSpend (what they pay each month to promote their music, one of none, under_50, 50_plus). The exact question wording ships in the Jovie skill. Ask in your own voice; don't lead the artist or ask what they would pay.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "oneOf": [
@@ -420,7 +420,7 @@
         ]
       },
       "annotations": {
-        "title": "Record a Mom Test answer",
+        "title": "Save an answer",
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
