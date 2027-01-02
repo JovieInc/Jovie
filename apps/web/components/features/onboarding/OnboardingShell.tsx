@@ -39,6 +39,7 @@ import {
 } from './OnboardingTurnstile';
 import type { OnboardingShellProps } from './onboarding-shell-types';
 import { endsInTerminalNextStep } from './onboardingChatHelpers';
+import { useOnboardingBrowserBack } from './useOnboardingBrowserBack';
 import { useOnboardingClaim } from './useOnboardingClaim';
 import './OnboardingSaveStep.css';
 import { useOnboardingTurnstileFailOpen } from './useOnboardingTurnstileFailOpen';
@@ -94,6 +95,8 @@ function SetupShell({
     (next: (() => void) | null) => setBack(() => next),
     []
   );
+  // The browser's Back goes one step back while a step has a way back (JOV-18766).
+  useOnboardingBrowserBack(back);
   const [turnstileState, setTurnstileState] =
     useState<OnboardingTurnstileState>({
       status: 'loading',
