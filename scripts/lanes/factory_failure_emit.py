@@ -12,29 +12,6 @@ from pathlib import Path
 SCHEMA = "jovie.factory-failure/v1"
 
 
-class EnrollWakeLimiter:
-    """Caps merge-queue enroll workflow dispatches within one label_backlog landing."""
-
-    __slots__ = ("limit", "used")
-
-    def __init__(self, limit: int | None):
-        self.limit = limit
-        self.used = 0
-
-    def blocked(self) -> bool:
-        return self.limit is not None and self.used >= self.limit
-
-    def dispatch(self, number: int, pr: dict, sh) -> bool | None:
-        import pr_events as pe
-
-        if pr.get("isDraft"):
-            return None
-        if self.blocked():
-            return None
-        self.used += 1
-        return pe.wake_green_enroll(number, sh)
-
-
 def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 

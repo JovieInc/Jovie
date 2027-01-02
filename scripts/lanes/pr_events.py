@@ -35,7 +35,6 @@ import cloud_lane  # noqa: E402  (JOV-10357 draft-only origin check; leaf module
 import checkout_claim, disk_guard  # noqa: E402
 import lifecycle, pr_wip, repair_order, repair_win  # noqa: E402  (pr_wip: per-producer WIP census; repair_order: fair claims)
 import stale_enroll_labels  # noqa: E402
-from factory_failure_emit import EnrollWakeLimiter  # noqa: E402
 from label_episodes import RELAY_RED_LABELLER, head_first_seen, label_episode, label_episode_applier  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -1372,13 +1371,13 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
         if add_label(number, kind, sh):
             added.append((number, kind))
     # A green head behind a stale lane-fix-red gets no further event (#25157), so wake enroll.
-    enroll_limiter = EnrollWakeLimiter(SWEEP_ENROLL_WAKES)
+    enroll_cap = {"limit": SWEEP_ENROLL_WAKES, "used": 0}
     cleared_red_this_pass: set[int] = set()
     for pr in prs:
         number = pr.get("number")
         if not isinstance(number, int):
             continue
-        if not pr.get("isDraft") and enroll_limiter.blocked():
+        if not pr.get("isDraft") and enroll_cap["used"] >= enroll_cap["limit"]:
             stale_enroll_labels.report_candidates(number, pr, "wake-cap")
             continue  # past the cap the label stays, so every clear keeps its wake
         enroll_wake = False
@@ -1390,18 +1389,16 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
             added.append((number, "cleared-poison"))
             enroll_wake = enroll_wake or not pr.get("isDraft")
         if enroll_wake:
-            woke = enroll_limiter.dispatch(number, pr, sh)
-            if woke is True:
-                added.append((number, "enroll-wake"))
-            elif woke is False:
-                added.append((number, "enroll-wake-failed"))
+            if enroll_cap["used"] < enroll_cap["limit"]:
+                enroll_cap["used"] += 1
+                added.append((number, "enroll-wake" if wake_green_enroll(number, sh) else "enroll-wake-failed"))
     now = time.time()
     added.extend(
         stale_enroll_labels.scan_lane_fix_red_stalls(
-            prs, now, sh, skip_numbers=cleared_red_this_pass, enroll_limiter=enroll_limiter
+            prs, now, sh, skip_numbers=cleared_red_this_pass, enroll_cap=enroll_cap
         )
     )
-    added.extend(stale_enroll_labels.sweep_dirty_rebase(prs, now, sh, enroll_limiter=enroll_limiter))
+    added.extend(stale_enroll_labels.sweep_dirty_rebase(prs, now, sh, enroll_cap=enroll_cap))
     return added
 
 
