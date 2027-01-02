@@ -153,7 +153,7 @@ export function buildFixture(id: FixtureId, now: Date): EvalFixture {
       facts: [
         'Harbor Static (@harborstatic), profile jov.ie/harborstatic. Bio: "Indie rock four-piece from Leeds." Genres: indie rock, post-punk.',
         '4,100 Spotify followers, popularity 22/100, 610 profile views, 3 tip clicks, 0 tips.',
-        'Latest release: single "Low Tide Choir", released about 128 days ago (popularity 14). Before that: EP "Signal Fires", about 301 days ago.',
+        'Latest release: single "Low Tide Choir", released about 128 days ago (popularity 14). Before that: EP "Signal Fires" (5 tracks), about 301 days ago.',
         'No upcoming release scheduled.',
       ],
       insights: {
