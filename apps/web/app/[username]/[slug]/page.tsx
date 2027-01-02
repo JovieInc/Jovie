@@ -39,7 +39,8 @@ import {
 } from '@/lib/discography/config';
 import { applyPlaylistContext } from '@/lib/discography/playlist-context';
 import { resolveSmartLinkArtistByline } from '@/lib/discography/release-credits';
-import { determineReleasePhase } from '@/lib/discography/release-phase';
+import { phaseForRelease } from '@/lib/discography/release-phase';
+import { releaseZone } from '@/lib/discography/release-time';
 import { findRedirectByOldSlug } from '@/lib/discography/slug';
 import type { MusicVideoMetadata, ProviderKey } from '@/lib/discography/types';
 import { isVideoProviderKey } from '@/lib/discography/video-providers';
@@ -288,10 +289,7 @@ export default async function ContentSmartLinkPage({
     trackList
   );
 
-  const releasePhase = determineReleasePhase(
-    content.releaseDate,
-    content.revealDate
-  );
+  const releasePhase = phaseForRelease(content);
   const isUnreleased = releasePhase !== 'released';
 
   // Check if the creator's plan allows unreleased content features
@@ -396,6 +394,7 @@ function renderMysteryPhase(
   return (
     <MysteryReleasePage
       revealDate={new Date(content.revealDate)}
+      releaseTimeZone={releaseZone(content.releaseTimeZone)}
       artist={artist}
       minimal={!showUnreleasedHero}
     />
@@ -503,6 +502,7 @@ function ContentPageBody({
           slug: content.slug,
           title: content.title,
           artworkUrl: content.artworkUrl,
+          releaseTimeZone: releaseZone(content.releaseTimeZone),
           releaseDate: content.releaseDate!,
         }}
         artist={artist}
@@ -517,6 +517,7 @@ function ContentPageBody({
           slug: content.slug,
           title: content.title,
           artworkUrl: content.artworkUrl,
+          releaseTimeZone: releaseZone(content.releaseTimeZone),
           releaseDate: toISOStringOrNull(content.releaseDate)!,
         }}
         artist={artist}
@@ -717,10 +718,7 @@ export async function generateMetadata({
       ? `${BASE_URL}/${creator.usernameNormalized}/${content.releaseSlug}/${content.slug}`
       : `${BASE_URL}/${creator.usernameNormalized}/${content.slug}`;
 
-  const metadataPhase = determineReleasePhase(
-    content.releaseDate,
-    content.revealDate
-  );
+  const metadataPhase = phaseForRelease(content);
   const isUnreleased = metadataPhase !== 'released';
   const isMystery = metadataPhase === 'mystery';
 

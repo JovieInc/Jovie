@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { releaseInstant } from '@/lib/discography/release-time';
 import {
   ORDINARY_RUN_PUBLICATION_ALLOWED_SQL,
   SIGNUP_WALK_SCOPE_SQL,
@@ -36,7 +37,11 @@ export const getSignupWalkCountdown = cache(
     const row = await fetchContentBySlug(creator.id, slug);
     if (row?.type !== 'release' || row.slug !== slug) return null;
     const content = rehydrateContent(row);
-    if (!content.releaseDate || content.releaseDate.getTime() <= Date.now())
+    if (
+      !content.releaseDate ||
+      releaseInstant(content.releaseDate, content.releaseTimeZone).getTime() <=
+        Date.now()
+    )
       return null;
     return { creator, content };
   }

@@ -26,7 +26,7 @@ vi.mock('@/components/atoms/SwipeToReveal', () => ({
   ),
 }));
 
-vi.mock('@/lib/library/asset-share/client-mutations', () => ({
+vi.mock('@/lib/library/asset-share/share-mutation', () => ({
   requestLibraryAssetShareMutation: async () => ({
     assetId: 'release-1',
     openToEveryone: false,

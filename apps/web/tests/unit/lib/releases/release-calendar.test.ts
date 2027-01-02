@@ -38,9 +38,9 @@ const song: ReleaseWithProviders = {
   providerLinks: [],
 };
 
-function work(status = song.status) {
+function work(status = song.status, metadata = song.metadata) {
   const model = mapReleaseToViewModel(
-    { ...song, status },
+    { ...song, status, metadata },
     buildProviderLabels(),
     'artist',
     'example'
@@ -68,9 +68,21 @@ describe('release calendar', () => {
   ])('uses the same UTC day at %s', (now, label, status) => {
     vi.useFakeTimers({ now: new Date(now) });
     expect(dropDateMeta(day).label).toBe(label);
+    const utc = { releaseTimeZone: 'UTC' };
+    expect(work('released', utc).status).toBe(status);
+    expect(work('scheduled', utc).status).toBe(status);
+    expect(work('draft', utc).status).toBe('draft');
+  });
+  it.each([
+    ['2036-12-01T00:00:00Z', 'scheduled'],
+    ['2036-12-01T04:59:59Z', 'scheduled'],
+    ['2036-12-01T05:00:00Z', 'released'],
+  ])('defaults Work to New York midnight at %s', (now, status) => {
+    vi.useFakeTimers({ now: new Date(now) });
     expect(work().status).toBe(status);
     expect(work('scheduled').status).toBe(status);
     expect(work('draft').status).toBe('draft');
+    expect(formatLibraryReleaseDate(work().releaseDate)).toBe('Dec 1');
   });
   it('keeps Jan 1 on the same profile shelf year for ISO and calendar dates', () => {
     for (const date of ['2037-01-01', '2037-01-01T00:00:00Z'])

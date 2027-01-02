@@ -4,6 +4,7 @@ import { memo, type ReactNode, useMemo } from 'react';
 import type { ProfileRenderMode } from '@/features/profile/contracts';
 import type { ProfilePrimaryActionCardRelease } from '@/features/profile/ProfilePrimaryActionCard';
 import { useReleaseAwareNow } from '@/hooks/useReleaseAwareNow';
+import { releaseInstant } from '@/lib/discography/release-time';
 import type { PublicMerchCard } from '@/lib/merch/types';
 import { getProfileReleaseVisibility } from '@/lib/profile/release-visibility';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
@@ -59,7 +60,11 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
   pacArtPriority = false,
   renderTrailing,
 }: Readonly<ProfileHomeRailProps>) {
-  const now = useReleaseAwareNow(latestRelease?.releaseDate);
+  const now = useReleaseAwareNow(
+    latestRelease?.releaseDate
+      ? releaseInstant(latestRelease.releaseDate, latestRelease.releaseTimeZone)
+      : null
+  );
   const releaseVisibility = useMemo(
     () =>
       getProfileReleaseVisibility(latestRelease, profileSettings, now, {
@@ -79,13 +84,19 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
         artworkUrl: latestRelease.artworkUrl,
         previewUrl: catalogMatch?.previewUrl ?? null,
         releaseType: latestRelease.releaseType,
+        releaseTimeZone: latestRelease.releaseTimeZone,
         releaseDate: latestRelease.releaseDate,
       };
     }
     const linkable = releases.filter(release => release.slug !== '');
     const newest =
       linkable.find(
-        release => !isShelfReleaseUpcoming(release.releaseDate, now)
+        release =>
+          !isShelfReleaseUpcoming(
+            release.releaseDate,
+            now,
+            release.releaseTimeZone
+          )
       ) ?? linkable[0];
     if (!newest) return null;
     return {
@@ -94,6 +105,7 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
       artworkUrl: newest.artworkUrl,
       previewUrl: newest.previewUrl ?? null,
       releaseType: newest.releaseType,
+      releaseTimeZone: newest.releaseTimeZone,
       releaseDate: newest.releaseDate,
     };
   }, [latestRelease, now, releases, releaseVisibility?.show]);

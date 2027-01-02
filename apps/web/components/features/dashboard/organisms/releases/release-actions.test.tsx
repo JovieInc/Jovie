@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { convertToCommonDropdownItems } from '@/components/organisms/table';
 import type { ReleaseViewModel } from '@/lib/discography/types';
@@ -9,6 +12,16 @@ import {
 } from './release-actions';
 
 describe('shared release action capabilities', () => {
+  it('copies a path without importing midnight eligibility', () => {
+    const source = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), 'release-actions.tsx'),
+      'utf8'
+    );
+    expect(source).toMatch(/from '@\/lib\/library\/item-path'/);
+    expect(source).toMatch(/from '@\/lib\/library\/request-release-copy'/);
+    expect(source).not.toMatch(/from '@\/lib\/library\/item-link'/);
+    expect(source).not.toMatch(/from '@\/lib\/library\/artist-copy'/);
+  });
   it('stops a blocked copy before a share request', async () => {
     const visitorBlocker = {
       message: 'Page private. Add a cover',

@@ -15,6 +15,7 @@ import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { fanReleaseNotifications } from '@/lib/db/schema/dsp-enrichment';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import type { ReleaseSourceType } from '@/lib/discography/queries';
+import { releaseInstantSelection } from '@/lib/discography/release-time-sql';
 import { getReleaseDayNotificationEmail } from '@/lib/email/release-day-email';
 import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
@@ -214,7 +215,7 @@ async function batchFetchReleases(releaseIds: string[]) {
       releaseType: discogReleases.releaseType,
       slug: discogReleases.slug,
       artworkUrl: discogReleases.artworkUrl,
-      releaseDate: discogReleases.releaseDate,
+      releaseDate: releaseInstantSelection(),
       sourceType: discogReleases.sourceType,
     })
     .from(discogReleases)

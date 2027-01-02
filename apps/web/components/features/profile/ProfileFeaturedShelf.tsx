@@ -11,6 +11,8 @@ import {
   formatShelfReleaseMeta,
   isLongShelfTitle,
   isShelfReleaseUpcoming,
+  SHELF_LISTEN_CTA,
+  SHELF_UPCOMING_CTA,
   shelfReleaseDay,
 } from './profile-featured-shelf-copy';
 
@@ -21,6 +23,7 @@ export interface ProfileFeaturedShelfRelease {
   readonly slug: string;
   readonly artworkUrl: string | null;
   readonly releaseType?: string | null;
+  readonly releaseTimeZone?: string;
   readonly releaseDate?: Date | string | null;
 }
 
@@ -42,8 +45,14 @@ export function ProfileFeaturedShelf({
   renderMode = 'interactive',
   artPriority = false,
 }: Readonly<ProfileFeaturedShelfProps>) {
-  const now = useReleaseAwareNow(shelfReleaseDay(release.releaseDate));
-  const upcoming = isShelfReleaseUpcoming(release.releaseDate, now);
+  const now = useReleaseAwareNow(
+    shelfReleaseDay(release.releaseDate, release.releaseTimeZone)
+  );
+  const upcoming = isShelfReleaseUpcoming(
+    release.releaseDate,
+    now,
+    release.releaseTimeZone
+  );
   const [artFailed, setArtFailed] = useState(false);
   const artRef = useRef<HTMLImageElement | null>(null);
   const artworkUrl = release.artworkUrl?.trim() ? release.artworkUrl : null;
@@ -125,7 +134,7 @@ export function ProfileFeaturedShelf({
           className='profile-featured-shelf-listen'
           data-testid='profile-featured-shelf-listen'
         >
-          {upcoming ? 'Get Alerts' : 'Listen'}
+          {upcoming ? SHELF_UPCOMING_CTA : SHELF_LISTEN_CTA}
         </ProfileExampleLink>
       </div>
     </section>

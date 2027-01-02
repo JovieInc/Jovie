@@ -2222,6 +2222,7 @@ export async function createRelease(formData: {
   title: string;
   releaseType: 'single' | 'ep' | 'album' | 'compilation' | 'live';
   releaseDate?: string | null;
+  releaseTimeZone?: string;
   revealDate?: string | null;
   genres?: string[];
   isExplicit?: boolean;
@@ -2248,6 +2249,7 @@ export async function createRelease(formData: {
     releaseType: formData.releaseType,
     releaseDate: formData.releaseDate,
     revealDate: formData.revealDate,
+    releaseTimeZone: formData.releaseTimeZone,
     genres: formData.genres,
     isExplicit: formData.isExplicit,
   });

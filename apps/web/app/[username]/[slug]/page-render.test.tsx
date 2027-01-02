@@ -263,6 +263,7 @@ describe('release rendering by publication phase', () => {
     expect(mocks.mystery).toHaveBeenCalledWith(
       {
         revealDate: new Date('2099-01-01'),
+        releaseTimeZone: 'America/New_York',
         artist: {
           id: 'creator-1',
           name: 'Owner',

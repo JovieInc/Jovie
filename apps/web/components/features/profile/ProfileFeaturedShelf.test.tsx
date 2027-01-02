@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileFeaturedShelf } from './ProfileFeaturedShelf';
 import { ProfileIllustration } from './ProfileIllustration';
+import {
+  SHELF_LISTEN_CTA,
+  SHELF_UPCOMING_CTA,
+} from './profile-featured-shelf-copy';
 
 const RELEASE = {
   title: 'Night Ferry',
@@ -24,10 +28,31 @@ describe('ProfileFeaturedShelf', () => {
     );
     expect(screen.getByText('Listen').closest('a')).toBeNull();
   });
+  it('switches the shelf at midnight in the saved zone', ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ now: new Date('2027-01-08T07:59Z') });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    render(
+      <ProfileFeaturedShelf
+        artistHandle='artist'
+        release={{
+          ...RELEASE,
+          releaseDate: '2027-01-08',
+          releaseTimeZone: 'America/Los_Angeles',
+        }}
+      />
+    );
+    expect(
+      screen.getByRole('link', { name: SHELF_UPCOMING_CTA })
+    ).toBeVisible();
+  });
   it.each([
-    ['tomorrow', '2026-12-26T00:00:00Z', 'Get Alerts'],
-    ['today', '2026-12-25T23:59:00Z', 'Listen'],
-    ['undated', null, 'Listen'],
+    ['tomorrow', '2026-12-26T00:00:00Z', SHELF_UPCOMING_CTA],
+    ['today', '2026-12-25T23:59:00Z', SHELF_LISTEN_CTA],
+    ['undated', null, SHELF_LISTEN_CTA],
   ] as const)('opens the release page for %s', (_, releaseDate, label) => {
     vi.useFakeTimers();
     try {
@@ -58,10 +83,9 @@ describe('ProfileFeaturedShelf', () => {
     expect(screen.getByTestId('profile-featured-shelf-meta')).toHaveTextContent(
       'Single, January 1'
     );
-    expect(screen.getByRole('link', { name: 'Listen' })).toHaveAttribute(
-      'href',
-      '/artist/night-ferry'
-    );
+    expect(
+      screen.getByRole('link', { name: SHELF_LISTEN_CTA })
+    ).toHaveAttribute('href', '/artist/night-ferry');
     const cover = screen.getByTestId('profile-featured-shelf-cover');
     expect(cover).toBeVisible();
     expect(cover.querySelector('img')).toHaveAttribute('width', '120');

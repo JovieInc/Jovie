@@ -6,8 +6,8 @@ import type { ContextMenuItemType } from '@/components/organisms/table';
 import { buildCopyMenuItems } from '@/features/ui/CopyableField';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import { getDspDisplayName, requireDspDisplayName } from '@/lib/dsp-registry';
-import { requestReleaseCopy } from '@/lib/library/artist-copy';
-import { resolveItemLink } from '@/lib/library/item-link';
+import { resolveItemLink } from '@/lib/library/item-path';
+import { requestReleaseCopy } from '@/lib/library/request-release-copy';
 import {
   getTrackedShareIcon,
   groupTrackedPresetsBySource,

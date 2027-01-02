@@ -17,6 +17,7 @@ export type ProfileSurfaceLatestRelease = {
   readonly slug: string;
   readonly artworkUrl: string | null;
   readonly releaseDate: Date | string | null;
+  readonly releaseTimeZone?: string;
   readonly revealDate?: Date | string | null;
   readonly releaseType: string;
 };

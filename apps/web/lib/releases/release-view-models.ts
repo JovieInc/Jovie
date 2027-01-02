@@ -1,5 +1,6 @@
 import type { ReleaseWithProviders } from '@/lib/discography/queries';
 import { catalogReleaseStatus } from '@/lib/discography/release-phase';
+import { releaseZone } from '@/lib/discography/release-time';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import { buildSmartLinkPath } from '@/lib/discography/utils';
 import { VIDEO_PROVIDER_KEYS } from '@/lib/discography/video-providers';
@@ -42,7 +43,13 @@ export function mapReleaseToViewModel(
     title: release.title,
     artistNames: release.artistNames,
     releaseDate,
-    status: catalogReleaseStatus(release.status, releaseDate),
+    releaseTimeZone: releaseZone(release.metadata?.releaseTimeZone),
+    status: catalogReleaseStatus(
+      release.status,
+      releaseDate,
+      undefined,
+      releaseZone(release.metadata?.releaseTimeZone)
+    ),
     sourceType:
       release.sourceType === 'manual' ||
       release.sourceType === 'admin' ||

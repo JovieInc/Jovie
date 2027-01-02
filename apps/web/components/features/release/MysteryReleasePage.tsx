@@ -19,6 +19,7 @@ import { ReleaseCountdown } from './ReleaseCountdown';
 import { ReleaseNotificationsProvider } from './ReleaseNotificationsProvider';
 
 interface MysteryReleasePageProps {
+  readonly releaseTimeZone?: string;
   readonly revealDate: Date;
   readonly artist: {
     readonly id: string;
@@ -47,6 +48,7 @@ function mapToArtistType(artist: MysteryReleasePageProps['artist']): Artist {
 }
 
 export function MysteryReleasePage({
+  releaseTimeZone,
   revealDate,
   artist,
   minimal = false,
@@ -75,7 +77,11 @@ export function MysteryReleasePage({
         {/* Countdown + CTA */}
         {!minimal && (
           <div className='mt-5 space-y-4' data-testid='release-countdown'>
-            <ReleaseCountdown releaseDate={revealDate} label='Reveals In' />
+            <ReleaseCountdown
+              releaseTimeZone={releaseTimeZone}
+              releaseDate={revealDate}
+              label='Reveals In'
+            />
 
             <ProfileInlineNotificationsCTA
               artist={artistData}

@@ -22,6 +22,7 @@ import { users } from '@/lib/db/schema/auth';
 import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { fanReleaseNotifications } from '@/lib/db/schema/dsp-enrichment';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import * as releaseTime from '@/lib/discography/release-time-sql';
 import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
@@ -257,6 +258,7 @@ export async function scheduleReleaseNotifications(): Promise<{
     ? ({ policyBlocked: policy, canaryOnly: true } as const)
     : {};
   const now = new Date();
+  const launch = releaseTime.releaseInstantSql();
   const windowStart = new Date(now.getTime() - SCHEDULING_LOOKBACK_MS);
   const windowEnd = new Date(now.getTime() + SCHEDULING_LOOKAHEAD_MS);
 
@@ -265,24 +267,21 @@ export async function scheduleReleaseNotifications(): Promise<{
       id: discogReleases.id,
       creatorProfileId: discogReleases.creatorProfileId,
       title: discogReleases.title,
-      releaseDate: discogReleases.releaseDate,
+      releaseDate: releaseTime.releaseInstantSelection(),
       sourceType: discogReleases.sourceType,
     })
     .from(discogReleases)
     .where(
       and(
         or(
-          and(
-            gte(discogReleases.releaseDate, windowStart),
-            lte(discogReleases.releaseDate, windowEnd)
-          ),
+          and(gte(launch, windowStart), lte(launch, windowEnd)),
           and(
             gte(discogReleases.createdAt, windowStart),
             gte(
-              discogReleases.releaseDate,
+              launch,
               new Date(now.getTime() - NEWLY_DISCOVERED_MAX_RELEASE_AGE_MS)
             ),
-            lte(discogReleases.releaseDate, windowEnd)
+            lte(launch, windowEnd)
           )
         ),
         canaryScope

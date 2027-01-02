@@ -352,7 +352,7 @@ vi.mock('@/components/organisms/release-sidebar', () => ({
     ) : null,
 }));
 
-vi.mock('@/lib/library/artist-copy', () => ({
+vi.mock('@/lib/library/request-release-copy', () => ({
   requestReleaseCopy: vi.fn(),
 }));
 
@@ -754,7 +754,9 @@ describe('ShellReleasesView', () => {
   });
 
   it('exposes production row actions for edit and smart-link copy', async () => {
-    const { requestReleaseCopy } = await import('@/lib/library/artist-copy');
+    const { requestReleaseCopy } = await import(
+      '@/lib/library/request-release-copy'
+    );
     const user = userEvent.setup();
     const copied = 'https://jov.ie/artist/lost-in-the-light?key=fixture';
     vi.mocked(requestReleaseCopy).mockResolvedValueOnce(copied);
