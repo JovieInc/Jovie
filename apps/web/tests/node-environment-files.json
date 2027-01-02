@@ -102,6 +102,8 @@
   "lib/acquisition/youtube-closed-loop.test.ts",
   "lib/actions/fleet/",
   "lib/activation/",
+  "lib/activity/jovie-work-record.test.ts",
+  "lib/activity/jovie-work-result.test.ts",
   "lib/activity/load-jovie-work-feed.test.ts",
   "lib/admin/capability-lifecycle.test.ts",
   "lib/admin/contact-lookup.test.ts",

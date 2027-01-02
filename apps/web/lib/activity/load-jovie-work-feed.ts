@@ -30,7 +30,7 @@ import { merchFulfillmentJobs, merchOrders } from '@/lib/db/schema/merch';
 import { metadataSubmissionRequests } from '@/lib/db/schema/metadata-submissions';
 import type { ActivityRange } from '@/lib/validation/schemas/dashboard/activity';
 
-const RANGE_MS_MAP: Record<ActivityRange, number> = {
+export const RANGE_MS_MAP: Record<ActivityRange, number> = {
   '7d': 7 * 24 * 60 * 60 * 1000,
   '30d': 30 * 24 * 60 * 60 * 1000,
   '90d': 90 * 24 * 60 * 60 * 1000,

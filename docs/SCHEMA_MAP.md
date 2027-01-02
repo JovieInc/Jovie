@@ -30,6 +30,7 @@ All schema files live in `apps/web/lib/db/schema/`. Import tables and types from
 |-------------|--------|---------------|
 | `connector-write-receipts.ts` | `connectorWriteReceipts` | Append-only profile write/rollback proposal, approval, start and outcome evidence; tenant-scoped, no cascading FKs; unique proposal phase and destination rate window |
 | `connectors.ts` | `connectorAccounts`, `connectorSyncStates`, `externalObjects`, `webhookDeliveries`, `contextFacts`, `agentRuns`, `suggestedActions`, `workflowRuns` | `connectorAccounts.userId` → `users`; `connectorSyncStates.connectorAccountId` → `connectorAccounts`; `contextFacts.userId` → `users`; `suggestedActions.agentRunId` → `agentRuns` |
+| `jovie-work-records.ts` | `jovieWorkRecords` | `creatorProfileId` → `creatorProfiles`; append-only why, before, after and result per Jovie Work item, one row per revision; `approvalItemId` points at `approvalQueueItems` and who said yes is read from `approvalQueueEvents` |
 
 Token read/write must go through `apps/web/lib/connectors/token-vault.ts` — never write `encryptedAccessToken`/`encryptedRefreshToken` directly.
 

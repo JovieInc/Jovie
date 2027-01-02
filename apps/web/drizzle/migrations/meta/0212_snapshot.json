@@ -1,6 +1,6 @@
 {
-  "id": "0c26bb77-5b5d-4c51-8194-77c07624d2da",
-  "prevId": "1b11ef9e-3d24-4a82-952f-e2434a45229a",
+  "id": "2a9f35a2-8298-4e3b-a3b7-a71c28750de6",
+  "prevId": "27b2a389-b330-4608-8a03-cfe15613c599",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -13989,6 +13989,18 @@
         "spotify_id": {
           "name": "spotify_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spotify_release_sync_attempted_at": {
+          "name": "spotify_release_sync_attempted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spotify_release_synced_at": {
+          "name": "spotify_release_synced_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -31548,6 +31560,82 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.playlist_drafts": {
+      "name": "playlist_drafts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "encrypted_token": {
+          "name": "encrypted_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "playlist_id": {
+          "name": "playlist_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "curator": {
+          "name": "curator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "disabled_at": {
+          "name": "disabled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "playlist_drafts_token_digest_unique": {
+          "name": "playlist_drafts_token_digest_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_digest"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.pre_save_tokens": {
       "name": "pre_save_tokens",
       "schema": "",
@@ -43786,124 +43874,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.merch_rights_checks": {
-      "name": "merch_rights_checks",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creator_profile_id": {
-          "name": "creator_profile_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_key": {
-          "name": "source_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_type": {
-          "name": "source_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_text": {
-          "name": "source_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provenance_title": {
-          "name": "provenance_title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attestation_version": {
-          "name": "attestation_version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attestation_text": {
-          "name": "attestation_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "confirmed_by_clerk_user_id": {
-          "name": "confirmed_by_clerk_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "confirmed_at": {
-          "name": "confirmed_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "merch_rights_checks_active_source_unique": {
-          "name": "merch_rights_checks_active_source_unique",
-          "columns": [
-            {
-              "expression": "creator_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "source_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"merch_rights_checks\".\"revoked_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "merch_rights_checks_creator_profile_id_creator_profiles_id_fk": {
-          "name": "merch_rights_checks_creator_profile_id_creator_profiles_id_fk",
-          "tableFrom": "merch_rights_checks",
-          "tableTo": "creator_profiles",
-          "columnsFrom": [
-            "creator_profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.creator_video_placement_imports": {
       "name": "creator_video_placement_imports",
       "schema": "",
@@ -44390,6 +44360,124 @@
         }
       },
       "isRLSEnabled": true
+    },
+    "public.merch_rights_checks": {
+      "name": "merch_rights_checks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "creator_profile_id": {
+          "name": "creator_profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_key": {
+          "name": "source_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_type": {
+          "name": "source_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_text": {
+          "name": "source_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provenance_title": {
+          "name": "provenance_title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attestation_version": {
+          "name": "attestation_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attestation_text": {
+          "name": "attestation_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confirmed_by_clerk_user_id": {
+          "name": "confirmed_by_clerk_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confirmed_at": {
+          "name": "confirmed_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "merch_rights_checks_active_source_unique": {
+          "name": "merch_rights_checks_active_source_unique",
+          "columns": [
+            {
+              "expression": "creator_profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"merch_rights_checks\".\"revoked_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "merch_rights_checks_creator_profile_id_creator_profiles_id_fk": {
+          "name": "merch_rights_checks_creator_profile_id_creator_profiles_id_fk",
+          "tableFrom": "merch_rights_checks",
+          "tableTo": "creator_profiles",
+          "columnsFrom": [
+            "creator_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     },
     "public.referral_codes": {
       "name": "referral_codes",
@@ -45935,6 +46023,172 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "public.jovie_work_records": {
+      "name": "jovie_work_records",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "creator_profile_id": {
+          "name": "creator_profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step_status": {
+          "name": "step_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "why": {
+          "name": "why",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "approval_item_id": {
+          "name": "approval_item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "before": {
+          "name": "before",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "after": {
+          "name": "after",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "measure_due_at": {
+          "name": "measure_due_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "win_proof": {
+          "name": "win_proof",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "jovie_work_records_revision_unique": {
+          "name": "jovie_work_records_revision_unique",
+          "columns": [
+            {
+              "expression": "creator_profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "work_item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "revision",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "jovie_work_records_creator_profile_id_creator_profiles_id_fk": {
+          "name": "jovie_work_records_creator_profile_id_creator_profiles_id_fk",
+          "tableFrom": "jovie_work_records",
+          "tableTo": "creator_profiles",
+          "columnsFrom": [
+            "creator_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "jovie_work_records_revision_check": {
+          "name": "jovie_work_records_revision_check",
+          "value": "\"jovie_work_records\".\"revision\" > 0"
+        },
+        "jovie_work_records_step_status_check": {
+          "name": "jovie_work_records_step_status_check",
+          "value": "\"jovie_work_records\".\"step_status\" IN ('done', 'failed', 'blocked')"
+        },
+        "jovie_work_records_result_check": {
+          "name": "jovie_work_records_result_check",
+          "value": "\"jovie_work_records\".\"result\" IN ('win', 'changed', 'no_change', 'worse', 'waiting', 'cant_tell')"
+        },
+        "jovie_work_records_measured_check": {
+          "name": "jovie_work_records_measured_check",
+          "value": "\"jovie_work_records\".\"result\" IN ('waiting', 'cant_tell') OR (\"jovie_work_records\".\"step_status\" = 'done' AND \"jovie_work_records\".\"before\" IS NOT NULL AND \"jovie_work_records\".\"after\" IS NOT NULL)"
+        },
+        "jovie_work_records_waiting_check": {
+          "name": "jovie_work_records_waiting_check",
+          "value": "\"jovie_work_records\".\"result\" <> 'waiting' OR \"jovie_work_records\".\"measure_due_at\" IS NOT NULL"
+        },
+        "jovie_work_records_win_check": {
+          "name": "jovie_work_records_win_check",
+          "value": "\"jovie_work_records\".\"result\" <> 'win' OR \"jovie_work_records\".\"win_proof\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": true
     },
     "public.kept_shot_kit_versions": {
       "name": "kept_shot_kit_versions",
