@@ -32,6 +32,7 @@ import {
   recordOnboardingUpgradeOfferEvent,
 } from '@/lib/onboarding/upgrade-offer';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
+import { subscriptionSeller } from '@/lib/stripe/seller';
 import { OnboardingCheckoutClient } from './OnboardingCheckoutClient';
 
 /**
@@ -318,6 +319,7 @@ export default async function OnboardingCheckoutPage({
       initialNow={Date.now()}
       trialDaysRemaining={trialDaysRemaining}
       preview={preview}
+      soldByLink={subscriptionSeller() === 'link'}
     />
   );
 }

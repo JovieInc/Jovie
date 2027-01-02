@@ -105,18 +105,12 @@ describe('SettingsNotificationsSection certificate', () => {
     expect(screen.getByRole('switch', SWITCH)).toBeDisabled();
   });
 
-  it('shows the Max upgrade gate instead of the switch below Growth', async () => {
-    const user = userEvent.setup();
+  it('offers no switch and no upgrade when no plan on sale changes it', () => {
     const { container } = renderSection(false);
 
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    const upgrade = screen.getByRole('link', { name: 'Upgrade to Max' });
-    await user.click(upgrade);
-    expect(track).toHaveBeenCalledWith('upgrade_nudge_clicked', {
-      feature: 'Double opt-in confirmation',
-      plan_required: 'Max',
-    });
-    await expectNoA11yViolations(container);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/Max|Verification/);
   });
 
   it('renders inside an RTL document', async () => {

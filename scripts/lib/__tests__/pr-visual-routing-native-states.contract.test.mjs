@@ -8,12 +8,12 @@ const states = Object.entries(nativeVisualSurfaces).filter(([, surface]) =>
   surface.test?.startsWith('StateVisualUITests/')
 );
 
-test('every offline, failed and blocked state has its own capture', () => {
+test('every offline, failed and paying state has its own capture', () => {
   const source = readFileSync(
     'apps/ios/JovieUITests/StateVisualUITests.swift',
     'utf8'
   );
-  assert.equal(states.length, 18);
+  assert.equal(states.length, 29);
   for (const [name, { attachment, test: owner }] of states) {
     assert.ok(source.includes(`"${attachment.slice(10)}"`), name);
     assert.ok(source.includes(`func ${owner.split('/')[1]}()`), name);
@@ -27,5 +27,5 @@ test('a shared state piece captures every state, a screen only its own', () => {
   for (const [name] of states) assert.ok(shared.includes(name), name);
   const lock = screens('Features/Auth/BiometricLockView');
   assert.ok(lock.includes('ios-app-cover'));
-  assert.ok(!lock.includes('ios-offline-inbox'));
+  assert.ok(!lock.includes('ios-plan-free'));
 });

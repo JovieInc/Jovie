@@ -1684,9 +1684,9 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
         uses: ./.github/actions/setup-node-pnpm
         with:
-          # The other measured Ready pole uses the same validated full tree.
-          # Remaining parity lanes keep their existing frozen install path.
-          prefer_prepared_workspace: ${{ matrix.shard == 'contracts' && 'true' || 'false' }}
+          # Contracts and remaining reuse the same validated full tree on an
+          # exact hosted cache hit. A miss or rejected proof still frozen-installs.
+          prefer_prepared_workspace: ${{ (matrix.shard == 'contracts' || matrix.parity_group == 'remaining') && 'true' || 'false' }}
           # Aff multi-shard PRs restore for decision path only; do not save the
           # ~559 MB tree on every shard (hosted #27458: ~16s save + egress).
           # Main/merge_group producers remain the seeders.
@@ -1760,10 +1760,19 @@ jobs:
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: git restore --source="$HEAD_SHA" --staged --worktree -- .github/actions
-      - name: Setup Node.js and pnpm on the merged tree
+      # Remaining already restored and installed this tree before the merge.
+      # Re-restoring the ~624 MB cache after an unchanged lockfile paid 36s on
+      # run 53081886374. Keep the installed tree only when the same receipt,
+      # web-tool, and patched-dependency proofs used by contracts still pass.
+      - name: Reuse prepared workspace on the merged tree
+        id: merged-workspace
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        run: node scripts/ci/reuse-merged-prepared-workspace.mjs
+      - name: Setup Node.js and pnpm on the merged tree
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true' && steps.merged-workspace.outputs.reuse != 'true'
         uses: ./.github/actions/setup-node-pnpm
         with:
+          prefer_prepared_workspace: ${{ matrix.parity_group == 'remaining' && 'true' || 'false' }}
           save_package_cache: 'false'
       - name: Setup Playwright on the merged tree
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'

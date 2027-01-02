@@ -6,8 +6,9 @@ import {
   type YouTubeLinkPlan,
 } from './link-inspect';
 
+/** `videos.update` takes this scope. `youtube.upload` only covers new uploads. */
 export const YOUTUBE_LINK_WRITE_SCOPE =
-  'https://www.googleapis.com/auth/youtube.upload';
+  'https://www.googleapis.com/auth/youtube.force-ssl';
 export const YOUTUBE_LINK_APPLY_SCOPE = 'single-item-description-link' as const;
 
 export type YouTubeLinkOpStatus =
@@ -226,8 +227,20 @@ export async function applyYouTubeLink(input: {
   readonly store: YouTubeLinkApplyStore;
   readonly now?: Date;
   readonly approvedBy?: string;
+  /** Defaults to adding or refreshing one Jovie link. A swap passes its own. */
+  readonly planFor?: (description: string) => YouTubeLinkPlan;
 }): Promise<YouTubeLinkApplyResult> {
   const now = input.now ?? new Date();
+  const planFor =
+    input.planFor ??
+    ((description: string) =>
+      inspectYouTubeLink({
+        description,
+        expectedUrl: input.expectedUrl,
+        videoUrl: input.videoUrl,
+        destinationUrl: input.destinationUrl,
+        extraHosts: input.extraHosts,
+      }));
   if (input.auth.state !== 'ok') return { ok: false, error: 'revoked-auth' };
   if (!input.auth.scopes.includes(YOUTUBE_LINK_WRITE_SCOPE)) {
     return { ok: false, error: 'insufficient-permissions' };
@@ -265,11 +278,7 @@ export async function applyYouTubeLink(input: {
       ok: true,
       status: 'verified',
       operation: existing,
-      plan: inspectYouTubeLink({
-        description: live.snippet.description,
-        expectedUrl: input.expectedUrl,
-        videoUrl: input.videoUrl,
-      }),
+      plan: planFor(live.snippet.description),
     };
   }
   if (
@@ -280,14 +289,7 @@ export async function applyYouTubeLink(input: {
   ) {
     return { ok: false, error: 'stale-approval' };
   }
-  const inspectInput = {
-    description: live.snippet.description,
-    expectedUrl: input.expectedUrl,
-    videoUrl: input.videoUrl,
-    destinationUrl: input.destinationUrl,
-    extraHosts: input.extraHosts,
-  };
-  const plan = inspectYouTubeLink(inspectInput);
+  const plan = planFor(live.snippet.description);
   if (
     plan.blockedReason === 'redirect-loop' ||
     plan.blockedReason === 'description-too-long'
@@ -350,10 +352,7 @@ export async function applyYouTubeLink(input: {
     }
     return { ok: false, error: written.error, plan, operation: failed };
   }
-  const verifiedPlan = inspectYouTubeLink({
-    ...inspectInput,
-    description: written.live.snippet.description,
-  });
+  const verifiedPlan = planFor(written.live.snippet.description);
   if (verifiedPlan.status !== 'verified') {
     const failed = await save('failed', 'destination-unverified');
     return {

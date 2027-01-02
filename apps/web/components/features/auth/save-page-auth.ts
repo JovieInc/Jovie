@@ -34,7 +34,10 @@ export function useSessionRetry(waiting: boolean) {
   return { expired, retry };
 }
 
-export function prefersEmailInSetup(userAgent: string) {
-  const browser = detectInAppBrowser(userAgent);
-  return browser === 'instagram' || browser === 'tiktok';
+/**
+ * Google refuses sign-in inside an app's own browser, so a visitor who opened
+ * our link in Instagram, TikTok or Facebook would reach an error page.
+ */
+export function googleRefusesBrowser(userAgent: string) {
+  return detectInAppBrowser(userAgent) !== null;
 }
