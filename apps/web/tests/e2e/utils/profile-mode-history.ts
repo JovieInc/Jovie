@@ -35,6 +35,54 @@ export async function certifyProfileModeHistory(
   const nav = desktop
     ? surface.getByRole('navigation', { name: 'Profile Navigation' })
     : page.getByTestId('profile-bottom-nav');
+  const bar = surface.locator('.profile-tab-strip__nav');
+  const expectMusicDock = async () => {
+    await expect(surface).toHaveAttribute('data-dock', 'true');
+    const width = page.viewportSize()?.width ?? 0;
+    const banner = page.getByTestId('profile-shell-banner');
+    let dockY = 0;
+    if (handle === 'unfazed') {
+      await expect(banner).toBeInViewport({ ratio: 1 });
+      await expect(banner.getByTestId('claim-banner-copy')).toBeVisible();
+      await expect(banner.getByTestId('claim-banner-cta')).toBeVisible();
+      const box = await banner.boundingBox();
+      if (!box) throw new Error('Missing unclaimed profile banner');
+      expect(box.y).toBe(0);
+      expect(box.height).toBeGreaterThan(0);
+      dockY = box.y + box.height;
+    } else if (handle === 'tim') {
+      await expect(banner).toBeHidden();
+    } else {
+      throw new Error(`Missing Music dock banner expectation for ${handle}`);
+    }
+    await expect
+      .poll(() => bar.boundingBox(), { message: 'Music tabs must dock on top' })
+      .toEqual({ x: 0, y: dockY, width, height: 56 });
+    await expect(bar).toBeInViewport({ ratio: 1 });
+    const artist = surface.getByTestId('profile-compact-artist');
+    await expect(artist).toHaveCSS('opacity', '1');
+    await expect(artist).toBeInViewport({ ratio: 1 });
+    let edge = await artist.evaluate(el => el.getBoundingClientRect().right);
+    const labels = [
+      'Home',
+      'Music',
+      ...(events === 'offered' ? ['Events'] : []),
+      'About',
+      'Menu',
+    ];
+    for (const name of labels) {
+      const button = bar.getByRole('button', { name, exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await button.click({ trial: true, timeout: 5_000 });
+      const hit = await button.boundingBox();
+      if (!hit) throw new Error(`${name} has no visible hit target`);
+      expect(hit, name).toMatchObject({ y: dockY + 4, height: 48 });
+      expect(hit.width, name).toBeGreaterThanOrEqual(44);
+      expect(hit.x, name).toBeGreaterThanOrEqual(edge);
+      edge = hit.x + hit.width;
+      expect(edge, name).toBeLessThanOrEqual(width);
+    }
+  };
   // Wide destinations have hrefs, including the keyboard and modified-click
   // behavior of links. Compact mode controls are buttons in the dock.
   const destination = (label: string) =>
@@ -100,6 +148,7 @@ export async function certifyProfileModeHistory(
     );
     await expect(surface).toHaveAttribute('data-mode', mode);
     await expect(destination(label)).toHaveAttribute('aria-current', 'page');
+    if (!desktop && mode === 'listen') await expectMusicDock();
     await observe(stage);
   };
   try {
@@ -124,6 +173,7 @@ export async function certifyProfileModeHistory(
     await ready();
     await aligned(entryMode, entryLabel);
     const navBox = await nav.boundingBox();
+    const barBox = musicOpensFolded ? await bar.boundingBox() : null;
     await capture(`direct-${entryMode}.png`);
     stage = 'home';
     await destination('Home').click({
@@ -145,7 +195,7 @@ export async function certifyProfileModeHistory(
       const width = page.viewportSize()?.width;
       const docked = { y: 0, width };
       const boxes = JSON.stringify({ navBox, homeNavBox });
-      expect(navBox, `Music tabs must dock on top: ${boxes}`).toMatchObject(
+      expect(barBox, `Music tabs must dock on top: ${boxes}`).toMatchObject(
         docked
       );
       expect(homeNavBox?.y, `Home must undock: ${boxes}`).toBeGreaterThan(
