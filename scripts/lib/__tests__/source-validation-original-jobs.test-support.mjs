@@ -109,7 +109,7 @@ const MERGED_TREE_SETUP = 'Setup Node.js and pnpm on the merged tree';
 const MERGED_TREE_REUSE_IF =
   " && steps.merged-workspace.outputs.reuse != 'true'";
 const MERGED_TREE_PREFER =
-  "${{ matrix.parity_group == 'remaining' && 'true' || 'false' }}";
+  "${{ matrix.parity_group == 'structural' && 'true' || 'false' }}";
 
 /** @param {Step} step */
 function normalizeMergedTreeSetup(step) {
@@ -369,6 +369,36 @@ export function assertOriginalJobsRetained(current, baseline) {
         const original = { ...kept[0].env };
         delete original.CI_FAST_SKIP_LANE_IDS;
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
+        continue;
+      }
+      if (
+        id === 'unit' &&
+        QUEUE_TWIN_STEPS.includes(name) &&
+        added[0].if?.includes("matrix.parity_group == 'structural'")
+      ) {
+        const moved = value =>
+          value?.replace(
+            "matrix.parity_group == 'remaining'",
+            "matrix.parity_group == 'structural'"
+          );
+        assert.deepEqual(
+          added.map(normalizeMergedTreeSetup),
+          kept
+            .map(step => ({
+              ...step,
+              if: moved(step.if),
+              ...(step.with?.prefer_prepared_workspace && {
+                with: {
+                  ...step.with,
+                  prefer_prepared_workspace: moved(
+                    step.with.prefer_prepared_workspace
+                  ),
+                },
+              }),
+            }))
+            .map(normalizeMergedTreeSetup),
+          `${id}: ${name}`
+        );
         continue;
       }
       if (storybookSelectorRetained(id, name, added[0], kept[0])) continue;

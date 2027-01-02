@@ -39,6 +39,7 @@ import {
   UNIT_WEB,
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizePinnedBase } from './source-validation-pinned-base.test-support.mjs';
+import { normalizeProofHandoff } from './source-validation-proof-handoff.test-support.mjs';
 import {
   expandUnitGuardCartesianMatrix,
   normalizeUnitReuseGuardProof,
@@ -103,6 +104,7 @@ const SOURCE_PARTITIONS = new Map(
  */
 export function normalizeParallelMigration(workflow, options = {}) {
   const result = withoutGitReads(workflow);
+  normalizeProofHandoff(result);
   /** @type {boolean} */
   let unitUsesSplitSourceLanes = false;
   normalizeContractParallelism(
@@ -250,6 +252,16 @@ export function normalizeParallelMigration(workflow, options = {}) {
             parity_shard: shard,
           }))
         ),
+        ...(unit.strategy?.matrix?.include?.some(
+          row => row.parity_group === 'structural'
+        )
+          ? Array.from({ length: 8 }, (_, index) => ({
+              shard: `structural-${index + 1}/8`,
+              role: 'parity',
+              parity_group: 'structural',
+              parity_shard: `${index + 1}/8`,
+            }))
+          : []),
         { shard: 'contracts', role: 'parity' },
         ...(unit.strategy?.matrix?.include?.some(
           row => row.parity_group === 'evals'

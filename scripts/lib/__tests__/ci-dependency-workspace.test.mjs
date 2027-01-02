@@ -262,7 +262,7 @@ describe('prepared Source Validation dependency reuse', () => {
             expression(step.with.prefer_prepared_workspace, { matrix })
           ).toBe(
             mergedTreeSetup
-              ? matrix.parity_group === 'remaining'
+              ? matrix.parity_group === 'structural'
                 ? 'true'
                 : 'false'
               : matrix.lane === 'control-contracts' ||

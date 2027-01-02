@@ -16,6 +16,7 @@ import { load } from 'js-yaml';
 import { deriveSteps } from '../../preflight.mjs';
 import { requiredContexts } from '../queue-parity.mjs';
 import { assertOriginalJobsRetained } from './source-validation-original-jobs.test-support.mjs';
+import { UNIT_HANDOFF } from './source-validation-proof-handoff.test-support.mjs';
 import {
   readSourceValidationBase,
   withValidationReleaseCaches,
@@ -441,7 +442,15 @@ test('only label events use the exact-head proof path in every source job', () =
     const job = workflow.jobs[id];
     const index = job.steps.findIndex(step => step.id === 'reuse');
     assert.ok(index >= 0, id);
-    const reuse = job.steps[index];
+    let reuse = job.steps[index];
+    if (id === 'unit') {
+      // source-base runs the same lookup once and hands every row its answer.
+      assert.deepEqual(reuse, UNIT_HANDOFF);
+      assert.equal(job.needs, 'source-base');
+      reuse = workflow.jobs['source-base'].steps.find(
+        step => step.id === 'reuse'
+      );
+    }
     assert.equal(reuse.name, 'Reuse exact-head proof for a metadata-only edit');
     assert.equal(reuse.if, metadataIf);
     assert.match(

@@ -26,6 +26,7 @@ import {
 import { assertAffTipPackAdmissionStep } from './source-validation-aff-tip-pack.test-support.mjs';
 import { READY_GATE } from './source-validation-pinned-base.test-support.mjs';
 import { assertPrivacyListAdmissionStep } from './source-validation-privacy-lists.test-support.mjs';
+import { normalizeProofHandoff } from './source-validation-proof-handoff.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 
@@ -734,7 +735,7 @@ test('a red, foreign, or unreadable predecessor runs the full source contract', 
   }
 });
 test('reuse skips every proof step except body-dependent and exact-head evidence', () => {
-  const workflow = sourceValidationWorkflow();
+  const workflow = normalizeProofHandoff(sourceValidationWorkflow());
   const gate = "steps.reuse.outputs.reuse != 'true'";
   const [client, prime, runtime, reuseStep] = workflow.jobs.deterministic.steps;
   assert.equal(client.with.ref, '${{ github.event.pull_request.base.sha }}');
@@ -770,9 +771,8 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
     assert.deepEqual(jobRuntime, runtime, job);
     assert.equal(first.id, 'reuse', job);
     assert.ok(workflow.jobs[job].permissions.actions === 'read', job);
-    // Coverage/unit lanes and the trusted Dependabot handoff narrow further;
-    // none may run on a reused metadata-only edit. Check every handoff case
-    // rather than accepting an arbitrary condition after the reuse predicate.
+    // Coverage/unit lanes and the trusted Dependabot handoff narrow further, but
+    // none may run on a reused metadata-only edit: check every case exactly.
     for (const step of rest) {
       if (job === 'coverage') {
         const buildProofs = [

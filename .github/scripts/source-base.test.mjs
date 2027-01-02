@@ -372,13 +372,18 @@ test('every worker, guard receipt and reuse decision share the resolver output',
   assert.equal(proof.name, `Bind merged guard proof to base ${sourceBase}`);
   assert.equal(proof.env.TRUSTED_BASE, sourceBase);
   assert.match(proof.if, /trusted_ref == needs\.source-base\.outputs\.sha/);
-  const reuse = unit.steps.find(step => step.id === 'reuse');
+  const source = workflow.jobs['source-base'];
+  const reuse = source.steps.find(step => step.id === 'reuse');
   assert.equal(unit.env.SOURCE_REUSE_BASE_SHA, sourceBase);
+  assert.equal(source.outputs.reuse, '${{ steps.reuse.outputs.reuse }}');
   assert.equal(
     reuse.env.BASE_SHA,
-    "${{ github.job != 'unit' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}"
+    "${{ github.job != 'source-base' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}"
   );
-  assert.equal(reuse.env.REQUIRE_LIVE_BASE, "${{ github.job == 'unit' }}");
+  assert.equal(
+    reuse.env.REQUIRE_LIVE_BASE,
+    "${{ github.job == 'source-base' }}"
+  );
   assert.match(reuse.run, /ls-remote.*refs\/heads\/\$BASE_REF/);
   assert.match(reuse.run, /"\$live_base" == "\$BASE_SHA"/);
 });
@@ -387,8 +392,11 @@ test('only unit and parity metadata reuse references the required live-base depe
   const sharedReuse = workflow.jobs.deterministic.steps.find(
     step => step.id === 'reuse'
   );
-  const unitReuse = unit.steps.find(step => step.id === 'reuse');
-  assert.deepEqual(unitReuse, sharedReuse);
+  const source = workflow.jobs['source-base'];
+  assert.deepEqual(
+    source.steps.find(step => step.id === 'reuse'),
+    sharedReuse
+  );
   assert.deepEqual(unit.env, { SOURCE_REUSE_BASE_SHA: sourceBase });
   const workers = unit.strategy.matrix.include;
   assert.equal(
@@ -399,21 +407,11 @@ test('only unit and parity metadata reuse references the required live-base depe
     workers.filter(worker => worker.role === 'source-contracts').length,
     8
   );
-  assert.equal(workers.filter(worker => worker.role === 'parity').length, 10);
-  for (const worker of workers) {
-    assert.equal(
-      reuseBase('unit', 'b'.repeat(40), worker),
-      'b'.repeat(40),
-      worker.shard
-    );
-    assert.equal(
-      unitReuse.env.REQUIRE_LIVE_BASE,
-      "${{ github.job == 'unit' }}"
-    );
-  }
+  assert.equal(workers.filter(worker => worker.role === 'parity').length, 18);
+  assert.equal(reuseBase('source-base', 'b'.repeat(40)), 'b'.repeat(40));
   for (const [id, job] of Object.entries(workflow.jobs)) {
     const reuse = job.steps?.find(step => step.id === 'reuse');
-    if (!reuse || id === 'unit') continue;
+    if (!reuse || id === 'unit' || id === 'source-base') continue;
     assert.equal(job.needs, 'source-base', id);
     assert.deepEqual(reuse, sharedReuse, id);
     assert.equal(job.env?.SOURCE_REUSE_BASE_SHA, undefined, id);
@@ -422,7 +420,7 @@ test('only unit and parity metadata reuse references the required live-base depe
   }
 });
 
-function reuseBase(jobId, resolved, matrix = {}) {
+function reuseBase(jobId, resolved) {
   const job = workflow.jobs[jobId];
   const context = {
     github: {
@@ -430,14 +428,18 @@ function reuseBase(jobId, resolved, matrix = {}) {
       event: { pull_request: { base: { sha: 'a'.repeat(40) } } },
     },
     needs: { 'source-base': { outputs: { sha: resolved } } },
+    steps: { resolve: { outputs: { sha: resolved } } },
     env: {},
-    matrix,
+    matrix: {},
   };
+  const bind = job.steps.find(
+    step => step.name === 'Bind the unit proof lookup to the resolved base'
+  );
   context.env = Object.fromEntries(
-    Object.entries(job.env ?? {}).map(([key, value]) => [
-      key,
-      expression(value, context),
-    ])
+    Object.entries({
+      ...job.env,
+      ...(bind && { SOURCE_REUSE_BASE_SHA: bind.env.LIVE_BASE }),
+    }).map(([key, value]) => [key, expression(value, context)])
   );
   return (
     expression(
@@ -449,7 +451,7 @@ function reuseBase(jobId, resolved, matrix = {}) {
 
 test('empty or missing resolved unit base never reuses a stale event-base proof', () => {
   for (const resolved of ['', undefined]) {
-    const baseSha = reuseBase('unit', resolved);
+    const baseSha = reuseBase('source-base', resolved);
     assert.equal(baseSha, '');
     const result = runProofReuse({
       runs: [proofRun(400, 'success')],

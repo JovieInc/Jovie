@@ -20,7 +20,7 @@ const source = read('.github/workflows/source-validation.yml');
 const ci = read('.github/workflows/ci.yml');
 const unit = source.jobs.unit;
 const rows = unit.strategy.matrix.include.filter(
-  row => row.parity_group === 'remaining'
+  row => row.parity_group === 'structural'
 );
 const step = name => {
   const found = unit.steps.find(entry => entry.name === name);
@@ -34,11 +34,11 @@ const JUDGE = "Judge the merged tree's actions";
 const RESTORE = "Put the branch's own actions back before cleanup";
 const ACTION = '.github/actions/setup-playwright/action.yml';
 
-test('each structural parity row runs the queue shard it mirrors', () => {
+test('source fans out the queue structural command pool without changing its filters', () => {
   const queue = ci.jobs['ci-fast-remaining-shards'];
   assert.deepEqual(
     rows.map(row => row.parity_shard),
-    queue.strategy.matrix.shard.map(shard => `${shard}/3`)
+    Array.from({ length: 8 }, (_, index) => `${index + 1}/8`)
   );
   assert.equal(queue.env.CI_FAST_STRUCTURAL_SHARD, '${{ matrix.shard }}/3');
   const run = step(RUN);
@@ -60,12 +60,15 @@ test('each structural parity row runs the queue shard it mirrors', () => {
   assert.match(run.run, /:scripts\/lib\/product-lane-classifier\.mjs/);
 });
 
-test('the exact-head remaining twin runs before the merge, structural after it', () => {
+test('the exact-head remaining twin and merged structural shards both gate PR Ready', () => {
   const index = name => unit.steps.findIndex(entry => entry.name === name);
   const twin = index('Run remaining lane parity');
   const merge = index(MERGE);
   assert.ok(twin >= 0 && merge > twin);
   assert.equal(unit.steps[twin].env.CI_FAST_SKIP_STRUCTURAL, 'true');
+  assert.match(unit.steps[twin].if, /matrix\.parity_group == 'remaining'/);
+  assert.match(step(MERGE).if, /matrix\.parity_group == 'structural'/);
+  assert.ok(source.jobs.ready.needs.includes('unit'));
   const own = unit.steps
     .map((entry, at) => ({ entry, at }))
     .filter(({ entry }) =>
@@ -74,7 +77,7 @@ test('the exact-head remaining twin runs before the merge, structural after it',
   assert.equal(own.length, 9);
   for (const { entry, at } of own) {
     assert.ok(at > merge, entry.name);
-    assert.match(String(entry.if), /matrix\.parity_group == 'remaining'/);
+    assert.match(String(entry.if), /matrix\.parity_group == 'structural'/);
   }
   // Scripts-only diffs skip the twin but not the structural lane.
   assert.doesNotMatch(String(step(MERGE).if), /outputs\.remaining/);

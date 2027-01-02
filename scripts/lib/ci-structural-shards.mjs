@@ -1,3 +1,8 @@
+import {
+  estimateStructuralCommandMs,
+  packByDuration,
+} from './ci-structural-duration-pack.mjs';
+
 /**
  * ci-fast (structural lanes) runs as four matrix legs on separate runners
  * (Wave 2): each leg runs a pair of pytest shards into
@@ -257,7 +262,10 @@ export function selectStructuralShard(parts, spec) {
       `CI_FAST_STRUCTURAL_SHARD must be "k/n" with 1 <= k <= n; got ${JSON.stringify(spec)}`
     );
   }
-  const pool = total === 3 ? balanceScriptContracts(parts) : parts;
+  const pool =
+    total === 3 || total === 8 ? balanceScriptContracts(parts) : parts;
+  if (total === 8)
+    return packByDuration(pool, total, estimateStructuralCommandMs)[index - 1];
   return pool.filter((_, position) => position % total === index - 1);
 }
 
