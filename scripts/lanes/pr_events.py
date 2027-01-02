@@ -1347,7 +1347,8 @@ def backlog_targets(prs: list[dict], disabled: set[str], kinds=("conflict", "gre
 
 def list_open(sh=run) -> list[dict]:
     listed = sh(["gh", "pr", "list", "--repo", REPO, "--state", "open", "--limit", "300", "--json",
-                 "number,headRefName,headRefOid,isDraft,mergeable,mergeStateStatus,isCrossRepository,labels"], timeout=180)
+                 "number,headRefName,headRefOid,isDraft,mergeable,mergeStateStatus,isCrossRepository,"
+                 "isInMergeQueue,labels"], timeout=180)
     return json.loads(listed.stdout or "[]") if listed.returncode == 0 else []
 
 
@@ -1370,24 +1371,34 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
         if add_label(number, kind, sh):
             added.append((number, kind))
     # A green head behind a stale lane-fix-red gets no further event (#25157), so wake enroll.
-    wakes = 0
+    enroll_cap = {"limit": SWEEP_ENROLL_WAKES, "used": 0}
+    cleared_red_this_pass: set[int] = set()
     for pr in prs:
         number = pr.get("number")
         if not isinstance(number, int):
             continue
-        if not pr.get("isDraft") and wakes >= SWEEP_ENROLL_WAKES:
+        if not pr.get("isDraft") and enroll_cap["used"] >= enroll_cap["limit"]:
             stale_enroll_labels.report_candidates(number, pr, "wake-cap")
             continue  # past the cap the label stays, so every clear keeps its wake
         enroll_wake = False
         if clear_stale_lane_fix_red(number, pr, sh):
             added.append((number, "cleared-red"))
+            cleared_red_this_pass.add(number)
             enroll_wake = not pr.get("isDraft")
         if clear_stale_queue_poison(number, pr, time.time(), sh):
             added.append((number, "cleared-poison"))
             enroll_wake = enroll_wake or not pr.get("isDraft")
         if enroll_wake:
-            wakes += 1
-            added.append((number, "enroll-wake" if wake_green_enroll(number, sh) else "enroll-wake-failed"))
+            if enroll_cap["used"] < enroll_cap["limit"]:
+                enroll_cap["used"] += 1
+                added.append((number, "enroll-wake" if wake_green_enroll(number, sh) else "enroll-wake-failed"))
+    now = time.time()
+    added.extend(
+        stale_enroll_labels.scan_lane_fix_red_stalls(
+            prs, now, sh, skip_numbers=cleared_red_this_pass, enroll_cap=enroll_cap
+        )
+    )
+    added.extend(stale_enroll_labels.sweep_dirty_rebase(prs, now, sh, enroll_cap=enroll_cap))
     return added
 
 
