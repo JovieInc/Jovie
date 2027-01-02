@@ -364,6 +364,37 @@ test('two conflicting Reviewer-model lines in a named review hold', async () => 
   assert.equal(verdict.reason, 'same-family');
 });
 
+for (const [label, statement] of [
+  [
+    'attestation',
+    '<!-- cross-family-review/v1 {"reviewerModel":"openai/gpt-6.3-astra"} -->',
+  ],
+  [
+    'skill-pack receipt',
+    '<!-- skill-pack-agent-review/v1 {"reviewer":"openai/gpt-6.3-astra"} -->',
+  ],
+  [
+    'standalone unavailable-model line',
+    'Reviewed by OpenAI model, exact ID unavailable',
+  ],
+]) {
+  test(`a named exact-head review with a conflicting ${label} holds`, () => {
+    const verdict = evaluateCrossFamilyLaneAdmission({
+      ...namedInput,
+      reviews: [{ ...namedReview, body: `${namedReview.body}\n${statement}` }],
+    });
+    assert.equal(verdict.allowed, false);
+    assert.equal(verdict.reason, 'same-family');
+  });
+}
+
+test('a clean named exact-head review without a conflicting declaration admits', () => {
+  const verdict = evaluateCrossFamilyLaneAdmission(namedInput);
+  assert.equal(verdict.allowed, true);
+  assert.equal(verdict.reason, 'cross-family-capy-native-review');
+  assert.equal(verdict.reviewerModel, 'anthropic/claude-opus-5-6');
+});
+
 for (const [label, statement, reason] of [
   ['a same-family inline statement', sameFamily, 'same-family'],
   [
