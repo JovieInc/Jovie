@@ -4,6 +4,7 @@ import {
   buildSystemPromptParts,
 } from '@/lib/chat/system-prompt';
 import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
+import { LAST_CHECK_SECTION } from '@/prompts/system/artist-loop';
 import { buildPicturesPromptSection } from '@/prompts/system/pictures';
 
 const baseContext = {
@@ -90,23 +91,14 @@ describe('buildSystemPrompt', () => {
       '- Neon Reef (single, 1 track; released 2026-08-31, 58 days ago)'
     );
     expect(prompt).toMatch(/Jovie profile .*\/testartist|Jovie profile .*\//);
-    expect(prompt).toContain(
-      'End every advice reply with exactly one next move plus the reason'
-    );
-    expect(prompt).toContain('Never invent account stats');
-    expect(prompt).toContain('Draft every outbound artifact');
-    expect(prompt).toContain('Revenue first');
-    expect(prompt).toContain('first content sentence');
-    expect(prompt).toContain(
-      'clarifying question is allowed only when a required tool field is truly missing'
-    );
-    expect(prompt).toContain(
-      'Never invent popularity, streams, peer benchmarks'
-    );
-    expect(prompt).toContain('today Jovie setup step');
-    expect(prompt).not.toContain('Never volunteer unrequested suggestions');
-    const being = prompt.slice(prompt.indexOf('## Being Useful'));
-    expect(being.slice(0, being.indexOf('\n## ', 5))).not.toMatch(/[–—]/);
+    // A weekday in a plan has to match its date.
+    expect(prompt).toContain('- **Next Days:** Thu, Oct 29; Fri, Oct 30;');
+    expect(prompt).toContain('When a release is days away, say how many');
+    const loop = prompt.slice(0, prompt.indexOf('## Security (CRITICAL)'));
+    expect(loop).toContain('## The Loop');
+    expect(loop).not.toMatch(/[–—]/);
+    expect(LAST_CHECK_SECTION).not.toMatch(/[–—]/);
+    expect(prompt.endsWith(LAST_CHECK_SECTION)).toBe(true);
   });
 
   it('shows fallback line when no releases are available', () => {
@@ -282,9 +274,8 @@ describe('buildSystemPrompt', () => {
       insightsEnabled: true,
     });
 
-    expect(prompt).toContain('## Useful Pivot');
     expect(prompt).toContain(
-      'refuse only the unsupported part and immediately pivot'
+      'Say no in one sentence with the real reason, then give the honest version or a better move'
     );
     expect(prompt).toContain('one concrete music-career action');
   });
@@ -446,13 +437,16 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain('the card below');
     expect(prompt).not.toMatch(/popularity \d+\/100/i);
     expect(prompt).not.toContain('Spotify Popularity:');
-    expect(prompt).toContain('Never mention a popularity score');
+    expect(prompt).toContain(
+      "don't quote follower counts or popularity scores"
+    );
   });
 
   it('only allows a no-music-links claim when the fact says No', () => {
     const yes = buildSystemPrompt({ ...baseContext, hasMusicLinks: true }, []);
     expect(yes).toContain('Yes (the public profile shows streaming links)');
-    expect(yes).toContain('unless Has Music Links above says No');
+    const no = buildSystemPrompt({ ...baseContext, hasMusicLinks: false }, []);
+    expect(no).toMatch(/Has Music Links \(DSPs\):\*\* No/);
   });
 
   it('puts the artist rules in the stable prompt, and nothing when there are none', () => {

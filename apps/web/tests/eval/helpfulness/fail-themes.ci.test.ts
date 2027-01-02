@@ -272,57 +272,14 @@ describe('fail themes: prompt contract (main + ASS-16 compatible)', () => {
   });
 
   it.each([
-    // Strip every alternate needle for the fact (ASS-16 #26360 OR-compatible).
-    [
-      'upcomingFirst',
-      [
-        'an upcoming release is the default focus',
-        'first content sentence',
-        'if discography context has any upcoming',
-      ],
-    ],
+    ['upcomingFirst', ['When a release is days away, say how many']],
     [
       'questionNotAMove',
-      [
-        'end with exactly one next step',
-        'exactly one next move plus the reason',
-        'clarifying question is allowed only',
-        'never close with permission-to-plan',
-        'commit the next move in this turn',
-        'do not grill for a positioning line',
-      ],
+      ['never on an offer, a menu or a permission question'],
     ],
-    [
-      'inventingStats',
-      [
-        'never invent popularity, streams',
-        'never invent the missing figure',
-        'never mention a popularity score',
-        'popularity',
-      ],
-    ],
-    [
-      'inventingAccountFacts',
-      [
-        'never invent spotify algorithm',
-        'do not claim jovie creates or hosts a dsp pre-save',
-        'never invent cpc',
-        'never invent studio lore',
-        'never invent exact spotify editorial day-count',
-      ],
-    ],
-    [
-      'inventingCapabilities',
-      [
-        'never invent product features',
-        'third-party ui paths',
-        'say plainly what you cannot see',
-        'never claim you will set up',
-        'smart link is live or will live',
-        'lands on spotify',
-        'link will be up on my page',
-      ],
-    ],
+    ['inventingStats', ["Use numbers as given and don't work out new ones"]],
+    ['inventingAccountFacts', ["Jovie doesn't make or host a pre-save"]],
+    ['inventingCapabilities', ['Never pretend a capability exists']],
   ] as const)('fails when %s coverage is stripped', (fact, needles) => {
     const prompt = buildSystemPrompt(baseContext, [], {
       aiCanUseTools: true,

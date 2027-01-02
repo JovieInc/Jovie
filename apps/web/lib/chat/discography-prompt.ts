@@ -36,6 +36,18 @@ export function formatPromptDate(date: Date): string {
   return `${date.toISOString().slice(0, 10)} (${weekday(date)})`;
 }
 
+/** The next two weeks, so a weekday in a plan never lands on a wrong date. */
+export function formatNextDays(now: Date): string {
+  return Array.from({ length: 13 }, (_, index) =>
+    new Date(now.getTime() + (index + 1) * DAY_MS).toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    })
+  ).join('; ');
+}
+
 /**
  * Upcoming vs released, relative to today. Without this the model treats a
  * single due Friday as already out (helpfulness eval, 2026-10-28).

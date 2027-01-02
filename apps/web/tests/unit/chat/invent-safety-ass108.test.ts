@@ -11,13 +11,13 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { repairCopyFloorText } from '@/lib/chat/copy-floor-repair';
-import { checkAppChatPromptContract } from '@/lib/chat/prompts/app-chat-contract';
 import { buildSystemPrompt } from '@/lib/chat/system-prompt';
 import {
   buildEmptyAssistantReplyFallback,
   gateAssistantReply,
   surfaceCompletedAssistantReply,
 } from '@/lib/chat/voice-lint';
+import { checkAppChatPromptContract } from '@/prompts/system/app-chat-contract';
 import { HELPFULNESS_CASES } from '@/tests/eval/helpfulness/cases';
 import {
   inventsUnsupportedCapabilities,
@@ -128,9 +128,8 @@ describe('ASS-108 invent: week-plan Spotify-follower DM + fan-reply fluff', () =
       aiCanUseTools: true,
       aiWeeklyMessageLimit: 10,
     });
-    expect(prompt.toLowerCase()).toContain('spotify follower dm');
-    expect(prompt.toLowerCase()).toContain("you're the first to ask");
-    expect(prompt.toLowerCase()).toContain('wherever you stream');
+    expect(prompt).toContain("You can't post, send, message fans");
+    expect(prompt).toContain('or say that something is the first time');
     expect(checkAppChatPromptContract(prompt).forbidsInventedCapabilities).toBe(
       true
     );

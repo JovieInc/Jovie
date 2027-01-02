@@ -79,11 +79,11 @@ describe('Chat session context: full artist profile', () => {
     expect(prompt).toContain('synth-pop');
   });
 
-  it('includes Spotify follower count in prompt', () => {
+  it('keeps the Spotify follower count out of the prompt', () => {
     const prompt = buildSystemPrompt(mockArtistContext, mockReleases);
     expect(prompt).not.toMatch(/8,?400/);
     expect(prompt).toContain(
-      'Do not quote or estimate Spotify follower counts'
+      "don't quote follower counts or popularity scores"
     );
   });
 
@@ -185,8 +185,14 @@ describe('Chat session context: null/missing field handling', () => {
     expect(prompt).toContain('Not specified');
   });
 
-  it('shows "Not connected" when Spotify followers is null', () => {
-    const ctx = { ...mockArtistContext, spotifyFollowers: null };
+  it('shows "Not connected" when nothing from Spotify is there', () => {
+    const ctx = {
+      ...mockArtistContext,
+      spotifyConnected: false,
+      spotifyUrl: null,
+      spotifyFollowers: null,
+      spotifyPopularity: null,
+    };
     const prompt = buildSystemPrompt(ctx, mockReleases);
     expect(prompt).toContain('Not connected');
   });
