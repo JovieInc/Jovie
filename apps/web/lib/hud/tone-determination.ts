@@ -1,4 +1,8 @@
-import type { HudDeploymentState, HudDeployments } from '@/types/hud';
+import type {
+  HudDeploymentState,
+  HudDeployments,
+  HudMetrics,
+} from '@/types/hud';
 
 /**
  * Visual tone indicators for HUD status pills.
@@ -50,6 +54,24 @@ export function getDeploymentLabel(deployments: HudDeployments): string {
     return `Deploy: ${labels[deployments.current.status]}`;
   }
   return 'Deploy: unknown';
+}
+
+export function getAiOpsTone(aiOps: HudMetrics['aiOps']): HudTone {
+  if (aiOps.counts.failed > 0 || aiOps.counts.blocked > 0) return 'bad';
+  if (aiOps.counts.stale > 0 || aiOps.availability === 'partial') {
+    return 'warning';
+  }
+  if (aiOps.availability === 'available') return 'good';
+  return 'neutral';
+}
+
+export function getAiOpsLabel(aiOps: HudMetrics['aiOps']): string {
+  if (aiOps.counts.failed > 0) return 'Failed';
+  if (aiOps.counts.blocked > 0) return 'Blocked';
+  if (aiOps.counts.stale > 0) return 'Stale';
+  if (aiOps.counts.running > 0) return 'Running';
+  if (aiOps.dispatch.available) return 'Ready';
+  return 'Not configured';
 }
 
 /**

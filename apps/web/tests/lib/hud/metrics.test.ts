@@ -304,6 +304,28 @@ describe('getHudMetrics', () => {
     );
   });
 
+  it('never sends finances to the kiosk link, and still does to admins', async () => {
+    mockGetHudDeployments.mockResolvedValue({
+      availability: 'not_configured',
+      current: null,
+      recent: [],
+    });
+
+    const kiosk = await getHudMetrics('kiosk');
+    expect(kiosk.overview).toMatchObject({
+      mrrUsd: 0,
+      balanceUsd: 0,
+      burnRateUsd: 0,
+      runwayMonths: null,
+      financialDataAvailable: false,
+    });
+    expect(kiosk.factory?.captains.state).toBe('not_configured');
+
+    const admin = await getHudMetrics('admin');
+    expect(admin.overview.mrrUsd).toBe(1000);
+    expect(admin.overview.balanceUsd).toBe(10000);
+  });
+
   it('buildDegradedHudMetrics exposes timeout context in source trust metadata', () => {
     const metrics = buildDegradedHudMetrics('admin', {
       context: 'GitHub workflow runs',

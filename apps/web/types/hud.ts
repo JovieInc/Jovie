@@ -1,4 +1,5 @@
 import type { AgentRunArtifact } from '@/lib/agent-os/artifact';
+import type { FactoryReadings } from '@/lib/hud/factory-band/contract';
 import type { HermesAiOpsSummary } from '@/types/ai-ops';
 
 export type HudAccessMode = 'admin' | 'kiosk';
@@ -130,5 +131,7 @@ export interface HudMetrics {
   sources: Record<HudMetricSourceKey, HudMetricSourceTrust>;
   /** Company-memory health; absent when GBRAIN_HEALTH_URL is not configured. */
   gbrain?: HudGbrainHealth;
+  /** Factory band readings; absent in the bare fallback payload. */
+  factory?: FactoryReadings;
   generatedAtIso: string;
 }

@@ -77,6 +77,14 @@ describe('HudFullscreenControl', () => {
     expect(screen.getByRole('button', { name: 'Fullscreen' })).toBeVisible();
   });
 
+  it('expands the whole page where there is no app shell', async () => {
+    render(<HudFullscreenControl />);
+    fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
+
+    await vi.waitFor(() => expect(requestFullscreen).toHaveBeenCalledOnce());
+    expect(requestFullscreen.mock.instances[0]).toBe(document.documentElement);
+  });
+
   it('keeps the legacy packaged close control on canonical /hud', () => {
     render(<HudFullscreenControl action='close' />);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));

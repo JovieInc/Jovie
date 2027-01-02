@@ -99,6 +99,22 @@ export function composeHudForPresentation(
   return HUD_COMPOSED_SECTIONS;
 }
 
+/** Finances, customer records and decision cards stay off a screen others can see. */
+const WALL_HIDDEN_SECTION_IDS: ReadonlySet<HudSectionId> = new Set([
+  'action-required',
+  'cash-mrr',
+  'bottleneck',
+  'morning-walk',
+  'drilldowns',
+]);
+
+/** The same composition and order, minus what a wall display must not show. */
+export function sectionsForWall(
+  sections: readonly HudComposedSection[]
+): readonly HudComposedSection[] {
+  return sections.filter(entry => !WALL_HIDDEN_SECTION_IDS.has(entry.id));
+}
+
 export function getHudNeedBand(
   sections: readonly HudComposedSection[]
 ): readonly HudComposedSection[] {

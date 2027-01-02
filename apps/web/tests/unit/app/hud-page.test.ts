@@ -296,6 +296,25 @@ describe('/hud page auth', () => {
     );
   });
 
+  it.each([
+    [{ fs: '1' }, true],
+    [{}, false],
+  ])(
+    'with %j tells the dashboard whether it is the wall view',
+    async (params, wall) => {
+      getCurrentAdminPageAccessMock.mockResolvedValue({
+        isAuthenticated: true,
+        hasAdminRole: true,
+        userId: 'admin_1',
+      });
+      const result = await HudPage({ searchParams: Promise.resolve(params) });
+      expect(findElementByName(result, 'HudDashboardClient')?.props?.wall).toBe(
+        wall
+      );
+      expect(getFounderFunnelDataMock).toHaveBeenCalledTimes(wall ? 0 : 1);
+    }
+  );
+
   it('keeps the packaged Mac query on the same shell dashboard', async () => {
     getCurrentAdminPageAccessMock.mockResolvedValue({
       isAuthenticated: true,

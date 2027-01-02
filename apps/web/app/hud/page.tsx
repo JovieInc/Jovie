@@ -49,6 +49,7 @@ export default async function HudPage({
 
   const tokenAuth = kioskToken ? await authorizeHud(kioskToken) : null;
   const tokenOk = tokenAuth?.ok === true && tokenAuth.mode === 'kiosk';
+  const wall = tokenOk || firstString(params.fs) === '1';
 
   if (!tokenOk) {
     const adminAccess = await getCurrentAdminPageAccess();
@@ -60,16 +61,17 @@ export default async function HudPage({
 
   const [metrics, funnel, goldenPath] = await Promise.all([
     getHudMetrics(tokenOk ? 'kiosk' : 'admin'),
-    tokenOk
+    wall
       ? Promise.resolve(null)
       : getFounderFunnelData('30d').catch(() => null),
-    tokenOk ? Promise.resolve(null) : loadGoldenPathFunnel(),
+    wall ? Promise.resolve(null) : loadGoldenPathFunnel(),
   ]);
   const dashboard = (
     <HudDashboardClient
       initialMetrics={metrics}
       density={tokenOk ? 'kiosk' : 'shell'}
       presentationMode={tokenOk ? 'token' : 'shell'}
+      wall={wall}
       kioskToken={tokenOk ? kioskToken : null}
       // The token view's "Scan to view" QR encodes this absolute kiosk link.
       // Without it the panel has nothing to encode (JOV-12383).
