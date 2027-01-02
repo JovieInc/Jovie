@@ -1,7 +1,7 @@
 {
   "id": "ios.chat-workflow",
   "platform": "ios",
-  "owner": "ios-chat",
+  "owner": "ios-chat-workflow",
   "sources": [
     "apps/ios/Jovie/Features/Chat/ComposerWorkflowSheet.swift",
     "apps/ios/Jovie/Features/Chat/ChatComposerBar.swift"
