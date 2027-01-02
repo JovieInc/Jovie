@@ -141,6 +141,22 @@ describe('CalendarPageClient', () => {
     vi.useRealTimers();
   });
 
+  it('keeps today distinct from the selected tile in the spaced month grid', () => {
+    renderCalendar();
+    const grid = screen.getByTestId('calendar-month-grid');
+    expect(grid).toHaveClass('gap-1');
+    expect(screen.getByTestId('calendar-weekday-grid')).toHaveClass('gap-1');
+    const today = within(grid).getByRole('button', { current: 'date' });
+    expect(today).toHaveTextContent('16');
+    const releaseDay = within(grid).getByRole('button', {
+      name: /17 May Release/,
+    });
+    fireEvent.click(releaseDay);
+    expect(releaseDay).toHaveAttribute('aria-pressed', 'true');
+    expect(today).toHaveAttribute('aria-pressed', 'false');
+    expect(today).toHaveAttribute('aria-current', 'date');
+  });
+
   it('reads calendar releases from the canonical release matrix query', () => {
     renderCalendar();
 
