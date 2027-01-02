@@ -1,0 +1,28 @@
+{
+  "schema": "jovie.ci-nix-test-selection-ratchet/v1",
+  "issue": "JOV-18682",
+  "updatedAt": "2027-01-02T04:00:00.000Z",
+  "comment": "Shrink-only ceilings for pilot fixture scenarios. Lower maxFreshTestJobs only when the content-addressed planner genuinely improves; never raise.",
+  "fixtures": {
+    "docs-only-jov-12618": {
+      "description": "apps/web/AGENTS.md + docs/REVIEW_BAR.md (merge group #25544 class)",
+      "maxFreshTestJobs": 0,
+      "minSkipFraction": 0.9
+    },
+    "comment-only-typescript": {
+      "description": "Single-line comment edit in a TS file; must not rerun test jobs",
+      "maxFreshTestJobs": 0,
+      "minSkipFraction": 0.9
+    },
+    "unchanged-noop": {
+      "description": "No diff vs base; expect ≥90% jobs skipped via identical input digests",
+      "maxFreshTestJobs": 0,
+      "minSkipFraction": 0.9
+    },
+    "web-lib-touch": {
+      "description": "apps/web/lib utility change; only web-touching jobs may be fresh",
+      "maxFreshTestJobs": 8,
+      "minSkipFraction": 0.3
+    }
+  }
+}
