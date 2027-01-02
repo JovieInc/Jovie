@@ -7,7 +7,7 @@ import {
   classifyBlueNote,
   factoryFailureFingerprint,
   MAX_BLUE_AUTO_STEERS,
-} from './capy-blue-note.mts';
+} from './captain-watchdog.mts';
 import { askTextFromMessages, mergeRoster } from './captain-watchdog-run.mts';
 
 const fixtures = JSON.parse(
