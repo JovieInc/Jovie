@@ -110,7 +110,7 @@ test('green enroll holds jovie-bot ci-pin PRs without exact-head capy-ai review'
   assert.ok(!result.mutations.some(row => row.oid || row.jump));
   assert.ok(
     result.mutations.some(row => row.disableAutoMerge),
-    result.mutations
+    JSON.stringify(result.mutations)
   );
   assert.ok(
     result.notices.some(line =>
@@ -132,6 +132,31 @@ test('green enroll dequeues a native-auto-merged ci-pin PR that lacks exact-head
         pullRequest: { number: 1, labels: { nodes: [] } },
       },
     ],
+  });
+  assert.ok(result.mutations.some(row => row.dequeue));
+  assert.ok(result.mutations.some(row => row.disableAutoMerge));
+  assert.ok(!result.mutations.some(row => row.oid || row.jump));
+  assert.ok(
+    result.notices.some(line =>
+      /DEQUEUED #1@[a-f0-9]{40}: no-valid-cross-family-review/.test(line)
+    ),
+    result.notices.join('\n')
+  );
+});
+
+test('green enroll dequeues a queued ci-pin PR that compounding_jump would otherwise re-jump', async () => {
+  const result = await fixture({
+    overrides: { 1: { ...pinBumpSnapshot, isInMergeQueue: true } },
+    queueEntries: [
+      {
+        id: 'MQE_1',
+        state: 'QUEUED',
+        position: 1,
+        enqueuedAt: '2027-01-01T22:41:09Z',
+        pullRequest: { number: 1, labels: { nodes: [] } },
+      },
+    ],
+    env: { COMPOUNDING_JUMP: 'true' },
   });
   assert.ok(result.mutations.some(row => row.dequeue));
   assert.ok(result.mutations.some(row => row.disableAutoMerge));

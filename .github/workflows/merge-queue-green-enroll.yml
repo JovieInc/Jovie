@@ -1058,10 +1058,10 @@ jobs:
                   // Correct the receipt so every downstream read of the flag
                   // (eligibility, reenqueue planning) sees the live truth.
                   pr = { ...pr, isInMergeQueue: false };
-                } else if (!compoundingRejump) {
+                } else {
                   // Native auto-merge can queue a bot/ci-pin PR the moment
-                  // required checks go green, before this job's hold. Dequeue
-                  // and disarm auto-merge unless exact-head Capy is clean.
+                  // required checks go green, before this job's hold. A
+                  // compounding re-jump must not skip that gate.
                   const queuedAdmission = await evaluatePrCrossFamilyAdmission(pr);
                   if (!queuedAdmission.allowed) {
                     await dequeueQueuedPr(pr);
@@ -1070,8 +1070,10 @@ jobs:
                     receipt(pr, 'held', queuedAdmission.reason);
                     continue;
                   }
-                  receipt(pr, 'skip', 'already-enqueued:position-preserved');
-                  continue;
+                  if (!compoundingRejump) {
+                    receipt(pr, 'skip', 'already-enqueued:position-preserved');
+                    continue;
+                  }
                 }
               }
               if (!compoundingRejump && !eligible(pr)) {
@@ -1579,9 +1581,14 @@ jobs:
                   ));
                 }
               } catch (error) {
-                if (enqueueAttempted && failure.action === 'retry-once' && failurePolicy.enqueueWasRejected(error)) {
+                if (failure.action === 'retry-once' &&
+                    (!enqueueAttempted || failurePolicy.enqueueWasRejected(error))) {
                   await writeRetry(failurePolicy.retryReleasedDescription(failure.latest));
-                  core.notice(`RELEASED rejected enqueue reservation for #${pr.number}@${pr.headRefOid}`);
+                  core.notice(
+                    enqueueAttempted
+                      ? `RELEASED rejected enqueue reservation for #${pr.number}@${pr.headRefOid}`
+                      : `RELEASED unused retry reservation for #${pr.number}@${pr.headRefOid}`
+                  );
                 }
                 core.warning(`#${pr.number} not enqueued: ${error.message}`);
                 receipt(pr, 'error', String(error.message).slice(0, 200));

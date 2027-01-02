@@ -40,6 +40,33 @@ test('JOV-18677: a stacked PR is never enqueued while the native link remains', 
   assert.match(locked.warnings[1], /#1 not enqueued: .*still linked/);
 });
 
+test('JOV-18677: failed unlink releases an unused retry reservation', async () => {
+  const locked = await fixture({
+    stackNumber: 42,
+    unstackStatus: 422,
+    statuses: [
+      {
+        context: 'jovie-queue-failure-hold/v1',
+        state: 'success',
+        creator: { login: 'jovie-bot[bot]', type: 'Bot' },
+        description: 'class=transient-infrastructure;n=1;run=123;try=1',
+        target_url: 'https://github.com/JovieInc/Jovie/actions/runs/123',
+      },
+    ],
+  });
+  assert.deepEqual(locked.mutations, []);
+  assert.ok(
+    locked.statusWrites.some(
+      item => item.description === 'released:run=123;try=1'
+    )
+  );
+  assert.ok(
+    locked.notices.some(line =>
+      /RELEASED unused retry reservation for #1@/.test(line)
+    )
+  );
+});
+
 test('JOV-17568: children stay out until they are ready on main', async () => {
   for (const child of [
     { isDraft: true, baseRefName: 'feat/root' },
