@@ -239,7 +239,7 @@ test('blue-note steer sends while a thread is waiting', async () => {
     kind: 'blue_routine',
     action: 'steer',
     reason: 'routine',
-    message: 'Watchdog blue-note steer',
+    message: 'Capy blue-note steer',
     line: '',
   };
   const { calls, effects } = recorder({ 'JOVI-9': 'waiting' });
