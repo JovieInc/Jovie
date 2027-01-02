@@ -3,6 +3,7 @@ import {
   formatFundingOpportunityMetadata,
   parseFundingOpportunity,
 } from './funding-opportunity';
+import { resolveSuggestedActionDispatch } from './suggested-action-dispatch';
 import { FUNDING_OPPORTUNITY_KIND } from './suggested-action-kinds';
 
 const verifiedPayload = {
@@ -26,6 +27,27 @@ const verifiedPayload = {
   externalSendApproved: false,
   submissionApprovalId: null,
 } as const;
+
+describe('funding opportunity approval', () => {
+  it('records a decision only, even with a conflicting signal label', () => {
+    expect(
+      resolveSuggestedActionDispatch({
+        kind: FUNDING_OPPORTUNITY_KIND,
+        signalType: 'brand_deal',
+        payload: verifiedPayload,
+      })
+    ).toEqual({ mode: 'decision-only', family: 'funding' });
+  });
+
+  it('fails closed for outbound-approved funding payloads', () => {
+    expect(
+      resolveSuggestedActionDispatch({
+        kind: FUNDING_OPPORTUNITY_KIND,
+        payload: { ...verifiedPayload, externalSendApproved: true },
+      })
+    ).toEqual({ mode: 'invalid', error: 'funding-opportunity-unverified' });
+  });
+});
 
 describe('parseFundingOpportunity', () => {
   it('parses verified funding opportunities', () => {

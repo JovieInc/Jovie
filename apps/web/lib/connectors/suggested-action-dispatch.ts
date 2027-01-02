@@ -100,6 +100,12 @@ export function resolveSuggestedActionDispatch(input: {
       : { mode: 'invalid', error: 'invalid-profile-action' };
   }
 
+  if (input.kind === FUNDING_OPPORTUNITY_KIND) {
+    return parseFundingOpportunity(input.kind, input.payload)
+      ? { mode: 'decision-only', family: 'funding' }
+      : { mode: 'invalid', error: 'funding-opportunity-unverified' };
+  }
+
   if (
     input.kind === BRAND_DEAL_OPPORTUNITY_KIND ||
     input.signalType === 'brand_deal'
@@ -107,15 +113,6 @@ export function resolveSuggestedActionDispatch(input: {
     return parseBrandDealOpportunity(input.kind, input.payload)
       ? { mode: 'decision-only', family: 'brand-deal' }
       : { mode: 'invalid', error: 'brand-deal-evidence-unverified' };
-  }
-
-  if (
-    input.kind === FUNDING_OPPORTUNITY_KIND ||
-    input.signalType === 'funding'
-  ) {
-    return parseFundingOpportunity(input.kind, input.payload)
-      ? { mode: 'decision-only', family: 'funding' }
-      : { mode: 'invalid', error: 'funding-opportunity-unverified' };
   }
 
   if (input.kind === CALENDAR_CREATE_EVENT_KIND) {
