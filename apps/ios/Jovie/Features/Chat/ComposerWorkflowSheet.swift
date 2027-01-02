@@ -93,10 +93,12 @@ struct ComposerWorkflowSheet: View {
 
   private var content: some View {
     VStack(alignment: .leading, spacing: JovieSpacing.large) {
-      Capsule()
-        .fill(JovieColor.borderDefault)
-        .frame(width: 36, height: 4)
-        .frame(maxWidth: .infinity)
+      if UIDevice.current.userInterfaceIdiom != .phone {
+        Capsule()
+          .fill(JovieColor.borderDefault)
+          .frame(width: 36, height: 4)
+          .frame(maxWidth: .infinity)
+      }
 
       Text("Start a workflow")
         .font(JovieFont.body(size: 15, weight: .semibold))
@@ -116,7 +118,7 @@ struct ComposerWorkflowSheet: View {
       }
     }
     .padding(.horizontal, JovieSpacing.xLarge)
-    .padding(.top, JovieSpacing.medium)
+    .padding(.top, UIDevice.current.userInterfaceIdiom == .phone ? JovieSpacing.xLarge : JovieSpacing.medium)
     .padding(.bottom, JovieSpacing.xLarge)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(JovieColor.surface0)

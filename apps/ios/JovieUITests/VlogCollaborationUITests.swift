@@ -32,10 +32,16 @@ final class VlogCollaborationUITests: XCTestCase {
     app.buttons["Open workflow sheet"].tap()
     let last = app.buttons["Lyric video"]
     XCTAssertTrue(last.waitForExistence(timeout: 5))
-    if landscape { app.buttons["Make merch"].swipeUp() }
+    if landscape {
+      capture("workflow-landscape-top")
+      app.buttons["Make merch"].swipeUp()
+    }
     capture(landscape ? "workflow-landscape" : "workflow-portrait")
     if !landscape {
       let header = app.staticTexts["Start a workflow"]
+      let sheet = app.scrollViews.containing(.staticText, identifier: "Start a workflow").firstMatch
+      XCTAssertEqual(app.buttons.matching(identifier: "Sheet Grabber").count, 1)
+      XCTAssertLessThanOrEqual(header.frame.minY - sheet.frame.minY, 24, "No second handle above the title")
       XCTAssertTrue(header.isHittable)
       XCTAssertLessThan(header.frame.maxY, app.buttons["Make merch"].frame.minY)
     }
