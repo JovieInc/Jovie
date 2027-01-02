@@ -3,6 +3,7 @@ export const HERO_VARIANT_NAMES = [
   'left-content',
   'left-buttons',
   'centered-homepage',
+  'centered-stage',
   'npm-copy',
   'f-layout-desktop-screenshot',
   'mobile-390',
@@ -11,11 +12,42 @@ export const HERO_VARIANT_NAMES = [
 export type HeroVariantName = (typeof HERO_VARIANT_NAMES)[number];
 export type DesktopHeroVariantName = Exclude<HeroVariantName, 'mobile-390'>;
 
-export interface HeroVariantContract {
-  readonly variant: HeroVariantName;
+const CENTERED_STAGE_PICTURES = {
+  '/product/command-palette': {
+    issue: 'JOV-18227',
+    file: 'set-2.jpg',
+    panel: 'Search',
+  },
+  '/product/link-analytics': {
+    issue: 'JOV-18226',
+    file: 'set-1.jpg',
+    panel: 'Link analytics',
+  },
+  '/pay': {
+    issue: 'JOV-18226',
+    file: 'pay-crowd-computer.png',
+    panel: 'Pay',
+  },
+  '/artist-notifications': {
+    issue: 'JOV-18226',
+    file: 'set-1.jpg',
+    panel: 'Notifications',
+  },
+} as const;
+
+type PenHeroVariantContract = {
+  readonly variant: Exclude<HeroVariantName, 'centered-stage'>;
   readonly penId: string;
   readonly useWhen: string;
-}
+};
+
+export type HeroVariantContract =
+  | PenHeroVariantContract
+  | {
+      readonly variant: 'centered-stage';
+      readonly pictures: typeof CENTERED_STAGE_PICTURES;
+      readonly useWhen: string;
+    };
 
 /** Ordered only for stable snapshots; selection is driven by the typed use case. */
 export const HERO_DECISION_TABLE = [
@@ -40,6 +72,11 @@ export const HERO_DECISION_TABLE = [
     useWhen: 'homepage only',
   },
   {
+    variant: 'centered-stage',
+    pictures: CENTERED_STAGE_PICTURES,
+    useWhen: 'approved product page with the product below centered copy',
+  },
+  {
     variant: 'npm-copy',
     penId: 'KhYER',
     useWhen: 'developer audience with a copy-command action',
@@ -57,8 +94,11 @@ export const HERO_DECISION_TABLE = [
 ] as const satisfies readonly HeroVariantContract[];
 
 export const HERO_PEN_ID_BY_VARIANT = Object.fromEntries(
-  HERO_DECISION_TABLE.map(contract => [contract.variant, contract.penId])
-) as Readonly<Record<HeroVariantName, string>>;
+  HERO_DECISION_TABLE.map(contract => [
+    contract.variant,
+    'penId' in contract ? contract.penId : null,
+  ])
+) as Readonly<Record<HeroVariantName, string | null>>;
 
 export const MARKETING_HEADER_DECISION = {
   penId: 'eoUUU',
@@ -86,6 +126,10 @@ export type HeroDecisionInput =
       readonly sourceVariant: DesktopHeroVariantName;
     };
 
+type RouteHeroDecisionInput =
+  | HeroDecisionInput
+  | { readonly useCase: 'centered-product' };
+
 function contractFor(variant: HeroVariantName): HeroVariantContract {
   const contract = HERO_DECISION_TABLE.find(item => item.variant === variant);
   if (!contract) throw new Error(`Missing locked hero contract for ${variant}`);
@@ -93,7 +137,16 @@ function contractFor(variant: HeroVariantName): HeroVariantContract {
 }
 
 export function selectHeroDecision(
-  input: HeroDecisionInput
+  input: HeroDecisionInput,
+  pathname?: string
+): PenHeroVariantContract;
+export function selectHeroDecision(
+  input: RouteHeroDecisionInput,
+  pathname: string
+): HeroVariantContract;
+export function selectHeroDecision(
+  input: RouteHeroDecisionInput,
+  pathname?: string
 ): HeroVariantContract {
   switch (input.useCase) {
     case 'claim-conversion':
@@ -104,6 +157,13 @@ export function selectHeroDecision(
       return contractFor('left-buttons');
     case 'homepage':
       return contractFor('centered-homepage');
+    case 'centered-product':
+      if (!pathname || !Object.hasOwn(CENTERED_STAGE_PICTURES, pathname)) {
+        throw new Error(
+          'The centered-stage hero requires an approved picture for this route.'
+        );
+      }
+      return contractFor('centered-stage');
     case 'copy-command':
       return contractFor('npm-copy');
     case 'aha-capture':
@@ -117,9 +177,9 @@ export function selectHeroDecision(
 }
 
 /**
- * Code side of each locked Pen variant. `sectionVariantId` is the hero
+ * Code side of each locked variant. `sectionVariantId` is the hero
  * variant id in `MARKETING_SECTIONS` (sections.ts) that route manifests bind;
- * null means the code has no variant for this Pen hero yet and a section
+ * null means the code has no variant for this hero yet and a section
  * request (plan §1c) must build it before a route may select it.
  */
 export interface HeroCodeBinding {
@@ -153,6 +213,11 @@ export const HERO_CODE_BINDING_BY_VARIANT = {
     implementation:
       "content mode align='center' on / only (JOV-5085 name search)",
   },
+  'centered-stage': {
+    component: 'components/marketing/MarketingHero',
+    sectionVariantId: 'centered-stage',
+    implementation: 'centered copy above one product stage',
+  },
   'npm-copy': {
     component: 'components/marketing/MarketingHero',
     sectionVariantId: null,
@@ -171,12 +236,11 @@ export const HERO_CODE_BINDING_BY_VARIANT = {
 } as const satisfies Readonly<Record<HeroVariantName, HeroCodeBinding>>;
 
 /**
- * Code hero variants with no locked N8WMP counterpart. Routes bound to these
+ * Code hero variants with no locked counterpart. Routes bound to these
  * converge on a locked variant; the list only shrinks.
  */
 export const UNLOCKED_HERO_CODE_VARIANTS = [
   // centered-handle-claim retired from unlocked (unused in route manifest).
-  'centered-stage',
   'centered-none',
   // Freed when split-link-claim locked to left-phone (JOV-14242). /pay and
   // /product still bind this until they converge on the locked claim hero.
@@ -196,14 +260,14 @@ export function heroVariantForCodeVariant(
 export type HeroRouteMismatch =
   /** The manifest hero binding carries no variant id. */
   | 'unbound'
-  /** Bound to a code variant with no locked Pen counterpart. */
+  /** Bound to a code variant with no locked counterpart. */
   | 'unlocked-code-variant'
   /** Bound to a locked variant other than the one the table selects. */
   | 'wrong-variant';
 
 export interface HeroRouteIntent {
   readonly url: string;
-  readonly input: HeroDecisionInput;
+  readonly input: RouteHeroDecisionInput;
   readonly why: string;
 }
 
@@ -350,7 +414,7 @@ export function auditHeroRoutes(
     const observed = observedCodeVariant
       ? heroVariantForCodeVariant(observedCodeVariant)
       : null;
-    const expected = selectHeroDecision(intent.input).variant;
+    const expected = selectHeroDecision(intent.input, intent.url).variant;
     let mismatch: HeroRouteMismatch | null = null;
     if (!observedCodeVariant) mismatch = 'unbound';
     else if (!observed) mismatch = 'unlocked-code-variant';
@@ -409,7 +473,9 @@ export function auditRecordHeroes(
 ): readonly HeroRecordAuditRow[] {
   return records.map(record => {
     const intent = heroIntentForPathname(record.url, intents);
-    const expected = intent ? selectHeroDecision(intent.input).variant : null;
+    const expected = intent
+      ? selectHeroDecision(intent.input, record.url).variant
+      : null;
     let mismatch: HeroRecordAuditRow['mismatch'] = null;
     if (!expected) mismatch = 'unbound';
     else if (record.heroVariant !== expected) mismatch = 'wrong-variant';
