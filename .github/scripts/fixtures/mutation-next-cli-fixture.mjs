@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -13,10 +15,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { recordEvidenceAttempt } from '../../../scripts/lib/mutation-sweep-attempt.mjs';
+import { main } from '../mutation-next-target-cli.mjs';
+import { fakeFetch } from './mutation-next-cli-fetch.mjs';
+import { storedZip as zip } from './stored-zip.mjs';
 
-const CLI = fileURLToPath(
-  new URL('../mutation-next-target-cli.mjs', import.meta.url)
-);
+// JOV-18423: the CLI runs in this process against a per-case repository copy,
+// with the same environment, PATH, exit code, GITHUB_OUTPUT and stdout a
+// spawned `node mutation-next-target-cli.mjs <mode>` would see. Only node's
+// start-up and the fixture's own git/python setup processes are gone.
 const FILE = 'packages/ui/atoms/form.tsx';
 const BASE = 'repos/JovieInc/Jovie';
 const SHA = 'a'.repeat(40);
@@ -26,66 +32,132 @@ const write = (path, value) => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(value)}\n`);
 };
-function command(binary, args, cwd) {
-  const result = spawnSync(binary, args, {
-    cwd,
+const which = binary =>
+  execFileSync('sh', ['-c', `command -v ${binary}`], {
     encoding: 'utf8',
-    env: {
-      ...process.env,
-      GIT_AUTHOR_DATE: '2026-11-16T14:00:00Z',
-      GIT_COMMITTER_DATE: '2026-11-16T14:00:00Z',
-    },
+  }).trim();
+
+const REQUEST = Object.freeze({
+  requestId: 'jov-12636-form-next',
+  file: FILE,
+  maxFiles: 1,
+  predecessor: Object.freeze({
+    runId: '400',
+    runAttempt: '1',
+    sha: SHA,
+    cacheKey: 'mutation-sweep-portable-v2-400-1',
+    artifactName: 'mutation-sweep-400',
+  }),
+});
+
+// One committed repository per process; every case gets a byte copy, so the
+// tested SHA and tracked files match the per-case `git init` it replaces.
+let template;
+function repositoryTemplate() {
+  if (template) return template;
+  const root = mkdtempSync(join(tmpdir(), 'mutation-next-cli-template-'));
+  process.once('exit', () => rmSync(root, { recursive: true, force: true }));
+  const bin = join(root, 'bin');
+  mkdirSync(bin, { recursive: true });
+  for (const binary of ['git', 'python3'])
+    symlinkSync(which(binary), join(bin, binary));
+  const repo = join(root, 'repo');
+  write(join(repo, '.github/mutation-next-targets.json'), {
+    schema: 'jovie.mutation-next-targets/v1',
+    requests: [REQUEST],
   });
-  assert.equal(result.status, 0, result.stderr);
-  return result.stdout.trim();
+  mkdirSync(dirname(join(repo, FILE)), { recursive: true });
+  writeFileSync(join(repo, FILE), 'export const fixture = "Form → receipt";\n');
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd: repo,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GIT_AUTHOR_DATE: '2026-11-16T14:00:00Z',
+        GIT_COMMITTER_DATE: '2026-11-16T14:00:00Z',
+      },
+    }).trim();
+  git('init', '-b', 'main', '--quiet');
+  git('add', '.github/mutation-next-targets.json', FILE);
+  git(
+    '-c',
+    'user.name=Fixture',
+    '-c',
+    'user.email=fixture@example.invalid',
+    'commit',
+    '--quiet',
+    '-m',
+    'Fixture'
+  );
+  template = { bin, repo, testedSha: git('rev-parse', 'HEAD') };
+  return template;
 }
+
+const HANDOFF = 'Mutation handoff: ';
+const CLI = fileURLToPath(
+  new URL('../mutation-next-target-cli.mjs', import.meta.url)
+);
+const PRELOAD = fileURLToPath(
+  new URL('./mutation-next-cli-fetch.mjs', import.meta.url)
+);
+
+/** Run one CLI mode in-process with exactly the child's environment. */
+async function invoke(cwd, env, routes, callsPath, mode) {
+  const savedEnv = { ...process.env };
+  const savedCwd = process.cwd();
+  const savedFetch = globalThis.fetch;
+  const savedOut = process.stdout.write;
+  const savedErr = process.stderr.write;
+  const savedExitCode = process.exitCode;
+  let stdout = '';
+  let stderr = '';
+  process.stdout.write = function (chunk, ...rest) {
+    const text = String(chunk);
+    if (text.startsWith(HANDOFF)) {
+      stdout += text;
+      return true;
+    }
+    return savedOut.call(this, chunk, ...rest);
+  };
+  process.stderr.write = chunk => {
+    stderr += String(chunk);
+    return true;
+  };
+  for (const key of Object.keys(process.env)) delete process.env[key];
+  Object.assign(process.env, env);
+  globalThis.fetch = fakeFetch(() => routes, callsPath);
+  process.chdir(cwd);
+  let status;
+  try {
+    status = await main(mode);
+  } catch (error) {
+    // An escape from main() is an uncaught error: node exits 1.
+    stderr += `${error?.stack ?? error}\n`;
+    status = 1;
+  } finally {
+    process.chdir(savedCwd);
+    globalThis.fetch = savedFetch;
+    for (const key of Object.keys(process.env)) delete process.env[key];
+    Object.assign(process.env, savedEnv);
+    process.stdout.write = savedOut;
+    process.stderr.write = savedErr;
+    process.exitCode = savedExitCode;
+  }
+  return { status, stdout, stderr };
+}
+
 function fixture() {
+  const shared = repositoryTemplate();
   const cwd = mkdtempSync(join(tmpdir(), 'mutation-next-cli-'));
+  cpSync(shared.repo, cwd, { recursive: true });
   const stateDir = join(cwd, '.cache/jovie-mutation');
   const runner = join(cwd, 'runner');
   const routes = {};
-  const routesPath = join(cwd, 'routes.json');
   const callsPath = join(cwd, 'calls.jsonl');
   const output = join(cwd, 'output');
-  mkdirSync(join(cwd, 'bin'), { recursive: true });
-  for (const binary of ['git', 'python3']) {
-    symlinkSync(command('which', [binary], cwd), join(cwd, 'bin', binary));
-  }
-  const request = {
-    requestId: 'jov-12636-form-next',
-    file: FILE,
-    maxFiles: 1,
-    predecessor: {
-      runId: '400',
-      runAttempt: '1',
-      sha: SHA,
-      cacheKey: 'mutation-sweep-portable-v2-400-1',
-      artifactName: 'mutation-sweep-400',
-    },
-  };
-  write(join(cwd, '.github/mutation-next-targets.json'), {
-    schema: 'jovie.mutation-next-targets/v1',
-    requests: [request],
-  });
-  mkdirSync(dirname(join(cwd, FILE)), { recursive: true });
-  writeFileSync(join(cwd, FILE), 'export const fixture = "Form → receipt";\n');
-  command('git', ['init', '-b', 'main', '--quiet'], cwd);
-  command('git', ['add', '.github/mutation-next-targets.json', FILE], cwd);
-  command(
-    'git',
-    [
-      '-c',
-      'user.name=Fixture',
-      '-c',
-      'user.email=fixture@example.invalid',
-      'commit',
-      '--quiet',
-      '-m',
-      'Fixture',
-    ],
-    cwd
-  );
-  const testedSha = command('git', ['rev-parse', 'HEAD'], cwd);
+  const request = structuredClone(REQUEST);
+  const testedSha = shared.testedSha;
   const state = {
     schemaVersion: 1,
     modules: {},
@@ -99,27 +171,17 @@ function fixture() {
   let artifactId = 1000;
   function artifact(name, runId, sha, files) {
     const id = artifactId++;
-    const zip = join(cwd, `${id}.zip`);
-    const members = join(cwd, `${id}.json`);
-    write(members, files);
-    command(
-      'python3',
-      [
-        '-c',
-        'import json,sys,zipfile\nwith zipfile.ZipFile(sys.argv[2],"w") as z:\n for n,v in json.load(open(sys.argv[1])).items():z.writestr(zipfile.ZipInfo(n,(2026,1,1,0,0,0)),v.encode())',
-        members,
-        zip,
-      ],
-      cwd
-    );
+    const bytes = zip(files);
     const metadata = {
       id,
       name,
       expired: false,
-      digest: `sha256:${hash(readFileSync(zip))}`,
+      digest: `sha256:${hash(bytes)}`,
       workflow_run: { id: Number(runId), head_sha: sha },
     };
-    routes[`${BASE}/actions/artifacts/${id}/zip`] = { binary: zip };
+    routes[`${BASE}/actions/artifacts/${id}/zip`] = {
+      binary: bytes.toString('base64'),
+    };
     return metadata;
   }
   function listing(name, entries) {
@@ -209,27 +271,44 @@ function fixture() {
   listing(`mutation-next-claim-${request.requestId}`, []);
   const predecessorArtifact = publication(request.predecessor, state);
   let invocation = 0;
-  function run(mode, extra = {}) {
-    write(routesPath, routes);
+  const childEnv = () => ({
+    PATH: shared.bin,
+    RUNNER_TEMP: runner,
+    GITHUB_OUTPUT: output,
+    JOVIE_API_STATE_DIR: join(cwd, 'api-state'),
+    JOVIE_GITHUB_CREDENTIAL: `fixture-${invocation++}`,
+    GITHUB_REPOSITORY: 'JovieInc/Jovie',
+    GITHUB_REF: 'refs/heads/main',
+    GITHUB_RUN_ID: '500',
+    GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_SHA: testedSha,
+    GH_TOKEN: 'fixture-token',
+  });
+  async function run(mode, extra = {}) {
     writeFileSync(output, '');
+    const result = await invoke(
+      cwd,
+      { ...childEnv(), ...extra },
+      routes,
+      callsPath,
+      mode
+    );
+    return { ...result, output: readFileSync(output, 'utf8') };
+  }
+  // The shipped entry point, spawned exactly as before: proves the in-process
+  // runs above see what `node mutation-next-target-cli.mjs <mode>` sees.
+  function spawnRun(mode, extra = {}) {
+    writeFileSync(output, '');
+    const routesPath = join(cwd, 'routes.json');
+    writeFileSync(routesPath, JSON.stringify(routes));
     const result = spawnSync(
       process.execPath,
-      ['--import', fileURLToPath(import.meta.url), CLI, mode],
+      ['--import', PRELOAD, CLI, mode],
       {
         cwd,
         encoding: 'utf8',
         env: {
-          PATH: join(cwd, 'bin'),
-          RUNNER_TEMP: runner,
-          GITHUB_OUTPUT: output,
-          JOVIE_API_STATE_DIR: join(cwd, 'api-state'),
-          JOVIE_GITHUB_CREDENTIAL: `fixture-${invocation++}`,
-          GITHUB_REPOSITORY: 'JovieInc/Jovie',
-          GITHUB_REF: 'refs/heads/main',
-          GITHUB_RUN_ID: '500',
-          GITHUB_RUN_ATTEMPT: '1',
-          GITHUB_SHA: testedSha,
-          GH_TOKEN: 'fixture-token',
+          ...childEnv(),
           MUTATION_NEXT_FAKE_FETCH: '1',
           FAKE_GH_ROUTES: routesPath,
           FAKE_GH_CALLS: callsPath,
@@ -300,9 +379,49 @@ function fixture() {
     writeFileSync(join(stateDir, 'sweep-state.json.runs.jsonl'), history);
     return history;
   }
+  /** The current run's own publication coordinates (run 500, attempt 1). */
+  const current = (overrides = {}) => ({
+    runId: '500',
+    runAttempt: '1',
+    sha: testedSha,
+    cacheKey: 'mutation-sweep-portable-v2-500-1',
+    artifactName: 'mutation-sweep-500',
+    ...overrides,
+  });
+  /** Select, claim, verify, begin, score and finish one measurement. */
+  async function measure() {
+    assert.match((await run('select')).output, /selected=true/u);
+    const claim = publishClaim();
+    assert.equal((await run('verify-claim')).status, 0);
+    assert.equal((await run('begin')).status, 0);
+    const history = score(claim);
+    assert.equal((await run('finish')).status, 0);
+    const result = read(join(stateDir, 'next-target-result.json'));
+    return { claim, history, result };
+  }
+  /** Live producer inventory: only run 500 is in progress. */
+  function producerInventory() {
+    for (const status of ['in_progress', 'pending', 'queued'])
+      set(
+        `${BASE}/actions/workflows/mutation-diff.yml/runs?status=${status}&branch=main&per_page=100`,
+        {
+          total_count: status === 'in_progress' ? 1 : 0,
+          workflow_runs: status === 'in_progress' ? [{ id: 500, status }] : [],
+        }
+      );
+  }
+  const calls = () =>
+    existsSync(callsPath)
+      ? readFileSync(callsPath, 'utf8')
+          .trim()
+          .split('\n')
+          .filter(Boolean)
+          .map(line => JSON.parse(line))
+      : [];
   return {
     cwd,
     callsPath,
+    calls,
     stateDir,
     runner,
     routes,
@@ -311,53 +430,16 @@ function fixture() {
     testedSha,
     predecessorArtifact,
     run,
+    spawnRun,
+    current,
+    measure,
+    producerInventory,
     artifact,
     listing,
     publication,
     publishClaim,
     score,
     close: () => rmSync(cwd, { recursive: true, force: true }),
-  };
-}
-
-// Child-only preload: no route falls through to the real network.
-if (process.env.MUTATION_NEXT_FAKE_FETCH === '1') {
-  globalThis.fetch = async (input, options = {}) => {
-    const url = new URL(input instanceof Request ? input.url : input);
-    assert.equal(url.origin, 'https://api.github.com');
-    const path = `${url.pathname.slice(1)}${url.search}`;
-    const method =
-      options.method ?? (input instanceof Request ? input.method : 'GET');
-    const headers = new Headers(
-      options.headers ?? (input instanceof Request ? input.headers : undefined)
-    );
-    assert.equal(headers.get('authorization'), 'Bearer fixture-token');
-    if (method === 'POST') {
-      const payload = JSON.parse(String(options.body));
-      assert.equal(payload.return_run_details, true);
-      assert.equal(payload.ref, 'main');
-      assert.equal(payload.inputs.mode, 'sweep');
-    }
-    writeFileSync(
-      process.env.FAKE_GH_CALLS,
-      `${JSON.stringify([method, path])}\n`,
-      { flag: 'a' }
-    );
-    const route = read(process.env.FAKE_GH_ROUTES)[path];
-    assert.ok(route, `Unexpected fake GitHub route ${path}`);
-    if (route.error) throw new TypeError(route.error);
-    return new Response(
-      route.binary ? readFileSync(route.binary) : JSON.stringify(route.json),
-      {
-        status: 200,
-        headers: {
-          'x-ratelimit-limit': '5000',
-          'x-ratelimit-remaining': '4900',
-          'x-ratelimit-reset': '4102444800',
-          'content-type': route.binary ? 'application/zip' : 'application/json',
-        },
-      }
-    );
   };
 }
 
