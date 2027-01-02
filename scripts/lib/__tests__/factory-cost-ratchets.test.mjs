@@ -5,21 +5,28 @@ import {
   costMetricSeeds,
   costRedFlag,
   lockCostLevel,
+  publicCostMetricsViolations,
   shrinkOnlyCeiling,
 } from '../factory-cost-ratchets.mjs';
 import {
   COST_METRIC_IDS,
-  checkRegistry,
   emitRegistry,
   loadRegistry,
 } from '../factory-ratchet-registry.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const fixturePrivate = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/jovie-private'
+);
+process.env.JOVIE_PRIVATE_DIR = fixturePrivate;
 
 describe('factory cost ratchets', () => {
+  it('rejects vendor spend committed in the public metrics file', () => {
+    expect(publicCostMetricsViolations(repoRoot)).toEqual([]);
+  });
   it('registers Vercel, Neon, CI minutes, and model/API with budgets and projections', () => {
-    const registry = loadRegistry(repoRoot);
-    const costs = registry.entries.filter(entry => entry.kind === 'cost');
+    const costs = costMetricSeeds(repoRoot, '2026-12-31T09:42:00.000Z');
     expect(costs.map(entry => entry.id)).toEqual([...COST_METRIC_IDS]);
     const vercel = costs.find(entry => entry.id === 'cost-vercel-team');
     const neon = costs.find(entry => entry.id === 'cost-neon-org');
@@ -53,7 +60,6 @@ describe('factory cost ratchets', () => {
     expect(blob?.forecast.projected).toBe(1064850);
     expect(dailyUsd?.current).toBe(3.37);
     expect(dailyUsd?.forecast.projected).toBe(5.47);
-    expect(checkRegistry(repoRoot)).toEqual([]);
   });
 
   it('flags over budget or projected over and halves the higher figure', () => {
@@ -107,7 +113,14 @@ describe('factory cost ratchets', () => {
 
   it('emits cost metrics for the board without rewriting named forecasts', () => {
     const registry = loadRegistry(repoRoot);
-    const emit = emitRegistry(registry, repoRoot);
+    const withSpend = {
+      ...registry,
+      entries: [
+        ...registry.entries.filter(entry => entry.kind !== 'cost'),
+        ...costMetricSeeds(repoRoot, registry.updatedAt),
+      ],
+    };
+    const emit = emitRegistry(withSpend, repoRoot);
     expect(emit.costMetrics.map(entry => entry.id)).toEqual([
       ...COST_METRIC_IDS,
     ]);

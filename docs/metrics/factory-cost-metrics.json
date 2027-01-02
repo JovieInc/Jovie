@@ -1,34 +1,32 @@
 {
   "schema": "jovie.factory-cost-metrics/v1",
   "at": "2026-12-31T09:42:00.000Z",
-  "comment": "Cost ratchet snapshot. Spend caps stay as set. Unknown is null, never zero. Swarm held. Daily: jovie prod CDN count; team FOCUS Blob ops; CDN+obs USD. PT Dec 30.",
+  "comment": "Public factory cost schema and unit-free utilization ratios. Vendor spend snapshots live in JovieInc/Ops jovie-private/metrics/factory-cost-metrics.snapshot.json (captain=Fleet). See docs/operations/FACTORY_COST_METRICS.md.",
+  "privateSnapshot": {
+    "repository": "JovieInc/Ops",
+    "path": "jovie-private/metrics/factory-cost-metrics.snapshot.json",
+    "owner": "captain=Fleet"
+  },
   "vercel": {
     "teamId": "team_bpNDbti6srVLYPKdmQLu4UgT",
     "unit": "usd",
     "budgetUsd": 250,
     "budgetSource": "ops/registry/spend.json#vercel-team-usage cap; live auto-pause cap stays $250",
-    "billedUsd": 129.08,
     "cycleStart": "2026-12-14",
     "cycleEnd": "2027-01-13",
     "elapsedDays": 17,
     "remainingDays": 13,
-    "last7DailyUsd": [15.85, 17.8, 12.02, 14.26, 4.97, 6.88, 5.93],
-    "source": "Vercel FOCUS billed cost. Dec 14-29 from the 11:55 AM PT breakdown ($123.15). Dec 30 PT day refreshed at 11:32 PM PT: $5.93.",
-    "linearIssue": "JOV-18534",
-    "cutTargetUsd": 136.7
+    "linearIssue": "JOV-18534"
   },
   "neon": {
     "orgId": "org-soft-darkness-40519110",
     "unit": "usd",
     "budgetUsd": 70,
     "budgetSource": "Neon organization spending limit, read-only",
-    "spentUsd": 69.51,
     "observedAt": "2026-12-31T07:02:45.000Z",
     "periodStart": "2026-12-01T00:00:00.000Z",
     "periodEnd": "2027-01-01T00:00:00.000Z",
-    "source": "Neon get_organization_spending_limit. Limit status off; notifications only. Cap not changed.",
-    "linearIssue": "JOV-18535",
-    "cutTargetUsd": 35.56
+    "linearIssue": "JOV-18535"
   },
   "ciMinutes": {
     "unit": "minutes",
@@ -43,26 +41,13 @@
     "unit": "usd",
     "budgetUsd": 100,
     "budgetSource": "Standing $100/UTC-month AI Gateway budget. Cap not changed.",
-    "spentUsd": 163.19,
     "periodStart": "2026-12-01T00:00:00.000Z",
     "periodEnd": "2027-01-01T00:00:00.000Z",
-    "last7DailyUsd": [
-      0.69949129, 1.68071206, 2.19950778, 1.513335756, 1.647505408, 1.866363722,
-      1.23007912
-    ],
-    "source": "Vercel AI Gateway usage, team team_bpNDbti6srVLYPKdmQLu4UgT, Dec 1 00:00 UTC through 2026-12-31T07:32:07Z. Other direct model/API keys have no live read and are not treated as zero.",
-    "linearIssue": "JOV-18536",
-    "cutTargetUsd": 82.13
+    "linearIssue": "JOV-18536"
   },
-  "prodCdnRequests": 498579,
-  "prodCdnRequestsLast7": "1066434,1232349,515478,694509,143601,455819,498579",
-  "summerBlobOps": 358363,
-  "summerBlobOpsLast7": "1577414,1855650,1584036,1421487,374310,282690,358363",
-  "cdnObservabilityUsd": 3.37,
-  "cdnObservabilityUsdLast7": "8.2397,9.5677,5.873,7.0071,1.629,2.6071,3.3669",
-  "dailyLockedCeilings": {
-    "prodCdnRequests": 498579,
-    "summerBlobOps": 358363,
-    "cdnObservabilityUsd": 3.37
+  "ratios": {
+    "prodCdnRequestsToCeiling": 1,
+    "summerBlobOpsToCeiling": 1,
+    "cdnObservabilityUsdToCeiling": 1
   }
 }

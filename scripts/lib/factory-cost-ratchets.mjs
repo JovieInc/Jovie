@@ -1,8 +1,15 @@
 /** Cost ratchets (CAMT-90). */
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 export const COST_METRICS_PATH = 'docs/metrics/factory-cost-metrics.json';
+/** Vendor spend snapshots: JovieInc/Ops `jovie-private/` (captain=Fleet). */
+export const COST_METRICS_PRIVATE_REL =
+  'metrics/factory-cost-metrics.snapshot.json';
+
+const VENDOR_SPEND_PUBLIC_KEY_RE =
+  /\b(?:billedUsd|spentUsd|cutTargetUsd|last7DailyUsd|cdnObservabilityUsd|cdnObservabilityUsdLast7|prodCdnRequestsLast7|summerBlobOpsLast7)\b/;
 export const COST_METRIC_IDS = Object.freeze([
   'cost-vercel-team',
   'cost-neon-org',
@@ -17,6 +24,101 @@ const DAY_MS = 86_400_000;
 
 function readJson(repoRoot, path) {
   return JSON.parse(readFileSync(join(repoRoot, path), 'utf8'));
+}
+
+export function resolvePrivateCostMetricsDir() {
+  return (
+    process.env.JOVIE_PRIVATE_DIR || join(homedir(), 'Ops', 'jovie-private')
+  );
+}
+
+export function resolvePrivateCostMetricsPath() {
+  return join(resolvePrivateCostMetricsDir(), COST_METRICS_PRIVATE_REL);
+}
+
+function mergeObjects(base = {}, overlay = {}) {
+  return { ...base, ...overlay };
+}
+
+/** Public schema and unit-free ratios; vendor snapshots from private Ops checkout. */
+export function loadCostMetricsSnapshot(repoRoot) {
+  const pub = existsSync(join(repoRoot, COST_METRICS_PATH))
+    ? readJson(repoRoot, COST_METRICS_PATH)
+    : {};
+  const privPath = resolvePrivateCostMetricsPath();
+  let priv = {};
+  if (existsSync(privPath)) {
+    try {
+      priv = JSON.parse(readFileSync(privPath, 'utf8'));
+    } catch {
+      priv = {};
+    }
+  }
+  return {
+    ...pub,
+    ...priv,
+    vercel: mergeObjects(pub.vercel, priv.vercel),
+    neon: mergeObjects(pub.neon, priv.neon),
+    ciMinutes: mergeObjects(pub.ciMinutes, priv.ciMinutes),
+    modelApi: mergeObjects(pub.modelApi, priv.modelApi),
+    dailyLockedCeilings: mergeObjects(
+      pub.dailyLockedCeilings,
+      priv.dailyLockedCeilings
+    ),
+    ratios: mergeObjects(pub.ratios, priv.ratios),
+    at: priv.at ?? pub.at,
+    prodCdnRequests: priv.prodCdnRequests ?? pub.prodCdnRequests ?? null,
+    prodCdnRequestsLast7:
+      priv.prodCdnRequestsLast7 ?? pub.prodCdnRequestsLast7 ?? null,
+    summerBlobOps: priv.summerBlobOps ?? pub.summerBlobOps ?? null,
+    summerBlobOpsLast7:
+      priv.summerBlobOpsLast7 ?? pub.summerBlobOpsLast7 ?? null,
+    cdnObservabilityUsd:
+      priv.cdnObservabilityUsd ?? pub.cdnObservabilityUsd ?? null,
+    cdnObservabilityUsdLast7:
+      priv.cdnObservabilityUsdLast7 ?? pub.cdnObservabilityUsdLast7 ?? null,
+  };
+}
+
+/** Fail when vendor spend snapshots are still committed in the public tree. */
+export function costRegistryCheckErrors(repoRoot, registry) {
+  const errors = [...publicCostMetricsViolations(repoRoot)];
+  try {
+    errors.push(
+      ...dailyCeilingDrift(registry, loadCostMetricsSnapshot(repoRoot))
+    );
+  } catch {}
+  return errors;
+}
+
+export function publicCostMetricsViolations(repoRoot) {
+  const path = join(repoRoot, COST_METRICS_PATH);
+  if (!existsSync(path)) return [];
+  let raw;
+  try {
+    raw = readFileSync(path, 'utf8');
+  } catch {
+    return [`${COST_METRICS_PATH} is unreadable`];
+  }
+  if (VENDOR_SPEND_PUBLIC_KEY_RE.test(raw)) {
+    return [
+      `${COST_METRICS_PATH} must not contain vendor spend snapshots; move values to JovieInc/Ops ${COST_METRICS_PRIVATE_REL} and keep schema plus unit-free ratios here`,
+    ];
+  }
+  const doc = JSON.parse(raw);
+  for (const key of [
+    'prodCdnRequests',
+    'summerBlobOps',
+    'cdnObservabilityUsd',
+    'dailyLockedCeilings',
+  ]) {
+    if (doc[key] !== undefined && doc[key] !== null) {
+      return [
+        `${COST_METRICS_PATH} must not publish absolute cost levels (${key}); use private snapshot and public ratios`,
+      ];
+    }
+  }
+  return [];
 }
 
 function money(value) {
@@ -164,9 +266,7 @@ function baseEntry(fields) {
 }
 
 export function costMetricSeeds(repoRoot, nowIso, registry = null) {
-  const snap = existsSync(join(repoRoot, COST_METRICS_PATH))
-    ? readJson(repoRoot, COST_METRICS_PATH)
-    : {};
+  const snap = loadCostMetricsSnapshot(repoRoot);
   const at = snap.at ?? nowIso;
   const vercel = snap.vercel ?? {};
   const neon = snap.neon ?? {};
