@@ -1581,8 +1581,11 @@ jobs:
                   ));
                 }
               } catch (error) {
+                const unlinkHold = /native stack \d+ still linked|unlinked but PR no longer eligible/.test(
+                  error.message ?? ''
+                );
                 if (failure.action === 'retry-once' &&
-                    (!enqueueAttempted || failurePolicy.enqueueWasRejected(error))) {
+                    (unlinkHold || (enqueueAttempted && failurePolicy.enqueueWasRejected(error)))) {
                   await writeRetry(failurePolicy.retryReleasedDescription(failure.latest));
                   core.notice(
                     enqueueAttempted
