@@ -418,6 +418,61 @@ body:has(.profile-viewport):not(:has(.profile-viewport--embedded)) {
   }
 }
 
+.profile-viewport.profile-viewport--desktop-surface:not(
+  .profile-viewport--embedded
+) {
+  height: 100dvh;
+  overflow: clip;
+
+  & .public-profile-layout-frame {
+    padding: 0;
+    height: 100%;
+    align-items: stretch;
+  }
+
+  @media (width < 1180px) {
+    & .public-profile-layout-frame {
+      max-width: none;
+    }
+
+    & .public-profile-layout-compact-slot {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+  }
+
+  & .public-profile-compact-shell,
+  & .public-profile-layout-desktop-shell,
+  & .profile-desktop-surface,
+  & [data-testid="profile-desktop-banner"] {
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  & [data-testid="profile-desktop-banner"] {
+    height: auto;
+  }
+
+  & .public-profile-layout-desktop-shell {
+    width: 100vw;
+    min-height: 0;
+    flex: 1 1 0;
+  }
+
+  & .profile-content-scroll-region,
+  & [data-testid="profile-desktop-content-scroll"] {
+    scrollbar-width: thin;
+
+    &::-webkit-scrollbar {
+      display: block;
+    }
+  }
+}
+
 /* HUD kiosk page — token-only TV/wallboard rendering. Scrolls on the document
    so the bottom cards (AI ops, Default status hero) are reachable. Only applied
    when the kiosk-mode <main> is the dominant surface; admin/shell renderings

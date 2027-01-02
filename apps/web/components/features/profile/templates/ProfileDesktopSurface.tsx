@@ -1006,12 +1006,14 @@ export function ProfileDesktopSurface({
 
         <div className='relative flex min-h-0 flex-1 flex-col overflow-hidden'>
           <div className='pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-bg-base/20' />
-          <div
+          <section
             // The document scrolls at desktop widths (globals.css md+ unlock),
             // so this pane must chain overscroll to the page — `overscroll-contain`
             // trapped the wheel at the pane's edges (JOV-7412).
             className='relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-auto [touch-action:pan-y] [will-change:scroll-position] p-5 pt-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
             data-testid='profile-desktop-content-scroll'
+            aria-label={`${artist.name} profile content`}
+            tabIndex={overlaysEnabled ? 0 : undefined}
           >
             <div
               className='mx-auto flex w-full min-w-0 max-w-(--profile-desktop-content-max) flex-none flex-col gap-4'
@@ -1032,7 +1034,7 @@ export function ProfileDesktopSurface({
                 </div>
               ) : null}
             </div>
-          </div>
+          </section>
         </div>
 
         {canGetUpdates &&
