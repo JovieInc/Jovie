@@ -67,6 +67,25 @@ describe('connectionChatDraft', () => {
     expect(text).toBe('Help me with my Instagram (instagram.com/timwhite).');
   });
 
+  it('says my Spotify when the row carries the artist name', () => {
+    const { text } = splitLeadingEntityMentions(
+      connectionChatDraft(
+        surface({
+          id: 'surface-spotify',
+          kind: 'streaming',
+          platform: 'spotify',
+          label: 'Tim White',
+          handle: null,
+          url: 'https://open.spotify.com/artist/0000000000000000000000',
+        } as never),
+        data
+      )
+    );
+    expect(text).toBe(
+      'Help me with my Spotify (open.spotify.com/artist/0000000000000000000000).'
+    );
+  });
+
   it('falls back to the handle when the row has no public link', () => {
     const row: ProfileWorkspaceRow = {
       rowType: 'connector',

@@ -32,6 +32,7 @@ vi.mock('@/lib/domain/profile', () => ({
     appUserId: string;
     profileId: string;
     updates: Record<string, unknown>;
+    expectedVersion?: number;
   }) => {
     await hoisted.updateMock().set(input).where();
     return { ok: true, profile: {} };
@@ -112,6 +113,9 @@ describe('POST /api/chat/confirm-edit', () => {
       userId: 'user_abc',
       displayName: 'Old Name',
       bio: 'Old bio',
+      username: 'oldname',
+      isPublic: false,
+      profileEditVersion: 7,
     });
   });
 
@@ -233,6 +237,7 @@ describe('POST /api/chat/confirm-edit', () => {
       success: true,
       field: 'displayName',
       newValue: 'New Name',
+      isPublic: false,
     });
 
     // Saved through the shared domain function, with the caller's identity
@@ -242,6 +247,7 @@ describe('POST /api/chat/confirm-edit', () => {
       appUserId: 'user_abc',
       profileId: '550e8400-e29b-41d4-a716-446655440000',
       updates: { displayName: 'New Name' },
+      expectedVersion: 7,
     });
   });
 
@@ -260,6 +266,7 @@ describe('POST /api/chat/confirm-edit', () => {
       success: true,
       field: 'bio',
       newValue: 'My updated bio text',
+      isPublic: false,
     });
   });
 
@@ -278,6 +285,7 @@ describe('POST /api/chat/confirm-edit', () => {
       success: true,
       field: 'bio',
       newValue: 'A & B <live>',
+      isPublic: false,
     });
   });
 
@@ -359,5 +367,117 @@ describe('POST /api/chat/confirm-edit', () => {
     expect(res.status).toBe(500);
     const body = await res.json();
     expect(body.error).toBe('Failed to apply edit');
+  });
+
+  describe('saving a draft written earlier', () => {
+    const profileId = '550e8400-e29b-41d4-a716-446655440000';
+
+    it('saves when the current value is still the one on the card', async () => {
+      const res = await POST(
+        makeRequest({
+          profileId,
+          field: 'bio',
+          newValue: 'New bio',
+          expectedValue: 'Old bio',
+        })
+      );
+
+      expect(res.status).toBe(200);
+      expect(hoisted.updateMock).toHaveBeenCalledOnce();
+    });
+
+    it('never overwrites a newer edit the artist has not seen', async () => {
+      const res = await POST(
+        makeRequest({
+          profileId,
+          field: 'bio',
+          newValue: 'New bio',
+          expectedValue: 'The bio when the draft was written',
+        })
+      );
+
+      expect(res.status).toBe(409);
+      await expect(res.json()).resolves.toMatchObject({
+        code: 'STALE_PROPOSAL',
+        currentValue: 'Old bio',
+      });
+      expect(hoisted.updateMock).not.toHaveBeenCalled();
+      expect(hoisted.insertMock).not.toHaveBeenCalled();
+    });
+
+    it('treats an empty bio and no bio as the same current value', async () => {
+      hoisted.findFirstMock.mockResolvedValue({
+        id: profileId,
+        userId: 'user_abc',
+        displayName: null,
+        bio: '',
+        username: 'oldname',
+      });
+
+      const res = await POST(
+        makeRequest({
+          profileId,
+          field: 'bio',
+          newValue: 'New bio',
+          expectedValue: null,
+        })
+      );
+
+      expect(res.status).toBe(200);
+    });
+
+    it('accepts the handle as the current name when none is set', async () => {
+      hoisted.findFirstMock.mockResolvedValue({
+        id: profileId,
+        userId: 'user_abc',
+        displayName: null,
+        bio: null,
+        username: 'oldname',
+      });
+
+      const res = await POST(
+        makeRequest({
+          profileId,
+          field: 'displayName',
+          newValue: 'New Name',
+          expectedValue: 'oldname',
+        })
+      );
+
+      expect(res.status).toBe(200);
+    });
+
+    it('answers a retry with the receipt and no second edit or audit row', async () => {
+      const res = await POST(
+        makeRequest({
+          profileId,
+          field: 'bio',
+          newValue: 'Old bio',
+          expectedValue: 'The bio when the draft was written',
+        })
+      );
+
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({
+        success: true,
+        field: 'bio',
+        newValue: 'Old bio',
+        isPublic: false,
+      });
+      expect(hoisted.updateMock).not.toHaveBeenCalled();
+      expect(hoisted.insertMock).not.toHaveBeenCalled();
+    });
+
+    it('reports a saved edit as saved when only the audit row fails', async () => {
+      hoisted.insertValuesMock.mockRejectedValueOnce(new Error('audit down'));
+
+      const res = await POST(
+        makeRequest({ profileId, field: 'bio', newValue: 'New bio' })
+      );
+
+      expect(hoisted.updateMock).toHaveBeenCalledOnce();
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toMatchObject({ success: true });
+    });
   });
 });

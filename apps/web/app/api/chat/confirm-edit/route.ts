@@ -21,6 +21,8 @@ const confirmEditSchema = chatToolSchema({
   profileId: z.string().uuid(),
   field: z.enum(['displayName', 'bio']),
   newValue: z.string(),
+  /** The value the artist saw as current on the card, for the stale check. */
+  expectedValue: z.string().nullable().optional(),
   conversationId: z.string().uuid().optional(),
   messageId: z.string().uuid().optional(),
 });
@@ -60,8 +62,14 @@ export async function POST(req: Request) {
     );
   }
 
-  const { profileId, field, newValue, conversationId, messageId } =
-    parseResult.data;
+  const {
+    profileId,
+    field,
+    newValue,
+    expectedValue,
+    conversationId,
+    messageId,
+  } = parseResult.data;
 
   if (field === 'bio' && isMalformedUntrustedSourceFence(newValue)) {
     return NextResponse.json(
@@ -79,6 +87,9 @@ export async function POST(req: Request) {
         userId: true,
         displayName: true,
         bio: true,
+        username: true,
+        isPublic: true,
+        profileEditVersion: true,
       },
     });
 
@@ -101,6 +112,39 @@ export async function POST(req: Request) {
 
     // Get the old value for audit logging
     const oldValue = profile[field];
+    // An artist without a display name reads their handle on the card.
+    const shownValue =
+      field === 'displayName' ? (oldValue ?? profile.username) : oldValue;
+
+    // A retry, or the same card on another device: it is already saved, so
+    // return the receipt without a second edit or audit row.
+    if ((oldValue ?? '') === sanitizedValue) {
+      return NextResponse.json(
+        {
+          success: true,
+          field,
+          newValue: sanitizedValue,
+          isPublic: profile.isPublic === true,
+        },
+        { headers: NO_CACHE_HEADERS }
+      );
+    }
+
+    // The value changed after this draft was written. Never overwrite a newer
+    // edit the artist has not seen: hand it back for a fresh decision.
+    if (
+      expectedValue !== undefined &&
+      (expectedValue ?? '') !== (shownValue ?? '')
+    ) {
+      return NextResponse.json(
+        {
+          error: 'This changed after the draft was written',
+          code: 'STALE_PROPOSAL',
+          currentValue: shownValue,
+        },
+        { status: 409, headers: NO_CACHE_HEADERS }
+      );
+    }
 
     // Apply the update through the same domain function as the settings form:
     // field validation, profileEditVersion bump, Clerk name sync, caches.
@@ -108,6 +152,8 @@ export async function POST(req: Request) {
       appUserId: userId,
       profileId,
       updates: { [field]: sanitizedValue },
+      // Closes the gap between the read above and this write.
+      expectedVersion: profile.profileEditVersion ?? 1,
     });
     if (!applied.ok) return applied.response;
 
@@ -115,24 +161,36 @@ export async function POST(req: Request) {
     const ipAddress = getClientIP(req);
     const userAgent = req.headers.get('user-agent');
 
-    await db.insert(chatAuditLog).values({
-      userId,
-      creatorProfileId: profileId,
-      conversationId: conversationId ?? null,
-      messageId: messageId ?? null,
-      action: 'profile_edit',
-      field,
-      previousValue: JSON.stringify(oldValue),
-      newValue: JSON.stringify(sanitizedValue),
-      ipAddress: ipAddress ?? null,
-      userAgent: userAgent ?? null,
-    });
+    // The edit is live by now. A failed audit row is ours to repair and must
+    // not tell the artist the save failed.
+    try {
+      await db.insert(chatAuditLog).values({
+        userId,
+        creatorProfileId: profileId,
+        conversationId: conversationId ?? null,
+        messageId: messageId ?? null,
+        action: 'profile_edit',
+        field,
+        previousValue: JSON.stringify(oldValue),
+        newValue: JSON.stringify(sanitizedValue),
+        ipAddress: ipAddress ?? null,
+        userAgent: userAgent ?? null,
+      });
+    } catch (error) {
+      logger.error('[confirm-edit] Edit saved, audit row failed:', error);
+      Sentry.captureException(error, {
+        tags: { feature: 'ai-chat', operation: 'confirm-edit-audit' },
+        extra: { userId, profileId, field, conversationId, messageId },
+      });
+    }
 
     return NextResponse.json(
       {
         success: true,
         field,
         newValue: sanitizedValue,
+        // A rename can take a page private, so report the saved row.
+        isPublic: (applied.profile.isPublic ?? profile.isPublic) === true,
       },
       { headers: NO_CACHE_HEADERS }
     );

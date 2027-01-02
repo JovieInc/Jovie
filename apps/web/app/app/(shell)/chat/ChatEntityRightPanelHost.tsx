@@ -51,7 +51,11 @@ import {
 import { ErrorBoundary } from '@/components/providers/ErrorBoundary';
 import { buildReleaseTasksRoute } from '@/constants/routes';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
-import { resolveChatRailContextLabel } from '@/lib/chat/context-label';
+import {
+  type ProfileContextFacts,
+  profileContextMeta,
+  resolveChatRailContextLabel,
+} from '@/lib/chat/context-label';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import { visitorReleasePath } from '@/lib/profile/visitor-link';
 import { usePlanGate } from '@/lib/queries';
@@ -86,12 +90,11 @@ interface ChatEntityRightPanelHostProps {
   readonly threadTitle?: string | null;
 }
 
-export interface ChatProfileContextSummary {
+export interface ChatProfileContextSummary extends ProfileContextFacts {
   readonly id: string;
   readonly displayName?: string | null;
   readonly username?: string | null;
   readonly avatarUrl?: string | null;
-  readonly completionPercentage?: number | null;
   readonly hasMusicLinks?: boolean | null;
   readonly hasSocialLinks?: boolean | null;
 }
@@ -207,16 +210,10 @@ function ChatProfileContextCard({
     profile?.displayName?.trim() ||
     profile?.username?.trim() ||
     resolveChatRailContextLabel('profile', target.label);
-  const completion =
-    typeof profile?.completionPercentage === 'number'
-      ? Math.round(profile.completionPercentage)
-      : null;
-  const meta =
-    completion !== null
-      ? `${completion}% Complete`
-      : profile?.hasMusicLinks
-        ? 'Music Connected'
-        : 'Profile Context';
+  const meta = profileContextMeta(
+    profile,
+    profile?.hasMusicLinks ? 'Music Connected' : 'Profile Context'
+  );
 
   return (
     <div
@@ -1124,10 +1121,14 @@ export function ChatEntityRightPanelHost({
   }, [close, openPreviewPanel]);
 
   const panel = useMemo(() => {
+    // The preview is this artist; a card for them would keep the column open.
+    const cardTargets = contextTargets.filter(
+      card => !enablePreviewPanel || card.kind !== 'profile'
+    );
     const contextCards =
-      enableChatEntityPanels && profileId && contextTargets.length > 0 ? (
+      enableChatEntityPanels && profileId && cardTargets.length > 0 ? (
         <ChatRailContextCards
-          targets={contextTargets}
+          targets={cardTargets}
           profileContext={profileContext}
           profileId={profileId}
           profileSpotifyArtistId={profileSpotifyArtistId}

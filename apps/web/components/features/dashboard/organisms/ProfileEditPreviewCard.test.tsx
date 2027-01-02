@@ -16,6 +16,8 @@ vi.mock('@/lib/queries/useConfirmChatEditMutation', () => ({
     mutate: mockMutate,
     ...mutationState,
   }),
+  staleProposalValue: (error: { stale?: unknown } | null) =>
+    error?.stale ?? null,
 }));
 
 vi.mock('sonner', () => ({
@@ -42,6 +44,7 @@ describe('ProfileEditPreviewCard', () => {
   beforeEach(() => {
     mockMutate.mockReset();
     mutationState = { isPending: false };
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -66,7 +69,7 @@ describe('ProfileEditPreviewCard', () => {
       sourceUrl: 'https://www.example.com/press',
     });
 
-    expect(screen.getByText('Not set')).toBeInTheDocument();
+    expect(screen.getByText('No genres yet.')).toBeInTheDocument();
     expect(screen.getByText('None')).toBeInTheDocument();
     expect(screen.getByText('Matched from your press kit')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'example.com' })).toHaveAttribute(
@@ -86,21 +89,22 @@ describe('ProfileEditPreviewCard', () => {
     mutationState = { isPending: true };
     const { container } = renderCard();
 
-    expect(screen.getByRole('button', { name: /applying/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /cancel/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /saving/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /discard/i })).toBeDisabled();
     await expectNoA11yViolations(container);
   });
 
-  it('applies the edit through the mutation on Apply', () => {
+  it('applies the edit through the mutation on Save', () => {
     renderCard();
 
-    fireEvent.click(screen.getByRole('button', { name: /apply/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^save/i }));
 
     expect(mockMutate).toHaveBeenCalledWith(
       {
         profileId: 'profile-123',
         field: 'displayName',
         newValue: 'New Name',
+        expectedValue: 'Old Name',
       },
       expect.objectContaining({ onSuccess: expect.any(Function) })
     );
@@ -121,13 +125,14 @@ describe('ProfileEditPreviewCard', () => {
       screen.getByText('Safe </untrusted-source> source text')
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /apply/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^save/i }));
 
     expect(mockMutate).toHaveBeenCalledWith(
       {
         profileId: 'profile-123',
         field: 'bio',
         newValue: fencedBio,
+        expectedValue: 'Old bio',
       },
       expect.objectContaining({ onSuccess: expect.any(Function) })
     );
@@ -149,30 +154,30 @@ describe('ProfileEditPreviewCard', () => {
     );
     expect(container.textContent).not.toContain('&lt;');
     expect(mockMutate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /apply/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^save/i }));
     expect(mockMutate).toHaveBeenCalledWith(
       expect.objectContaining({ newValue: fencedBio }),
       expect.anything()
     );
   });
 
-  it('transitions to the applied state after a successful mutation', async () => {
+  it('transitions to the saved state after a successful mutation', async () => {
     mockMutate.mockImplementation((_input, options) => {
       options?.onSuccess?.();
     });
 
     const { container } = renderCard();
 
-    fireEvent.click(screen.getByRole('button', { name: /apply/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^save/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/updated/i)).toBeInTheDocument();
+      expect(screen.getByText('Name Saved')).toBeInTheDocument();
     });
-    expect(screen.queryByRole('button', { name: /apply/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^save/i })).toBeNull();
     await expectNoA11yViolations(container);
   });
 
-  it('transitions to the cancelled state on Cancel', async () => {
+  it('transitions to the discarded state on Discard', async () => {
     const onCancel = vi.fn();
     const { container } = fastRender(
       <ProfileEditPreviewCard
@@ -182,10 +187,10 @@ describe('ProfileEditPreviewCard', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    fireEvent.click(screen.getByRole('button', { name: /discard/i }));
 
-    expect(screen.getByText('Cancelled')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /apply/i })).toBeNull();
+    expect(screen.getByText('Draft Discarded')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^save/i })).toBeNull();
     expect(onCancel).toHaveBeenCalledOnce();
     expect(mockMutate).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);

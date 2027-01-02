@@ -274,7 +274,7 @@ const COPY_RULE_WORDS: Record<FixProposal['copyRule'], string> = {
 /** twitter is not a registry provider; product copy still says X. */
 const LOCAL_PLATFORM_NAMES = new Map<string, string>([['twitter', 'X']]);
 
-function platformName(platform: string): string {
+export function platformName(platform: string): string {
   return (
     getDspDisplayName(platform) ??
     LOCAL_PLATFORM_NAMES.get(platform) ??
@@ -298,7 +298,8 @@ function readableUrl(url: string | null | undefined): string | null {
 }
 
 function describeTarget(platform: string, target?: FixTarget): string {
-  const name = target?.label?.trim() || platformName(platform);
+  // "My Spotify", not the artist's own name back at them; the link says which.
+  const name = platformName(platform);
   const link = readableUrl(target?.url);
   return link ? `${name} (${link})` : name;
 }

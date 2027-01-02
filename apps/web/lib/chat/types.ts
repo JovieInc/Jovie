@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { EnforcedArtistRule } from '@/lib/artist-rules/gate';
+import type { ProfileVisibility } from '@/lib/profile/profile-visibility';
 import type { CanvasStatus } from '@/lib/services/canvas/types';
 import { PROFILE_BIO_MAX_LENGTH } from '@/lib/validation/schemas/dashboard/profile';
 
@@ -36,6 +37,9 @@ export const artistContextSchema = z.object({
 export type ArtistContext = z.infer<typeof artistContextSchema> & {
   readonly spotifyConnected?: boolean;
   readonly artistRules?: readonly EnforcedArtistRule[];
+  /** Server-side facts too: who can open the page, and Spotify's last sync. */
+  readonly visibility?: ProfileVisibility;
+  readonly spotifyReleaseSyncedAt?: Date | null;
 };
 
 /** Lightweight release info for chat context (avoids loading full provider data). */

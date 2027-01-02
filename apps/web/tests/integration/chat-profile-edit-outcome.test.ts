@@ -109,7 +109,8 @@ type ProposeExecute = (input: Record<string, unknown>) => Promise<{
 async function proposeAndConfirm(
   profileId: string,
   field: 'displayName' | 'bio',
-  newValue: string
+  newValue: string,
+  expectedValue?: string | null
 ) {
   const tool = createProfileEditTool({
     displayName: 'Edit Outcome Artist',
@@ -127,6 +128,7 @@ async function proposeAndConfirm(
         profileId,
         field: proposal.preview.field,
         newValue: proposal.preview.newValue,
+        ...(expectedValue === undefined ? {} : { expectedValue }),
       }),
     })
   );
@@ -178,6 +180,66 @@ describe('edit the profile in chat (outcome)', () => {
       'bio',
       'displayName',
     ]);
+  });
+
+  it('a retry saves once, and an older draft never replaces a newer edit', async () => {
+    const { userId, profileId } = await createArtist();
+    session.userId = userId;
+    const first = 'Producer and DJ from Los Angeles.';
+
+    expect(
+      (await proposeAndConfirm(profileId, 'bio', first, null)).status
+    ).toBe(200);
+    // The same card pressed again, after a lost response or on another device.
+    expect(
+      (await proposeAndConfirm(profileId, 'bio', first, null)).status
+    ).toBe(200);
+
+    // A second card, written while the bio was still empty.
+    const stale = await proposeAndConfirm(
+      profileId,
+      'bio',
+      'A different bio from an older draft.',
+      null
+    );
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({
+      code: 'STALE_PROPOSAL',
+      currentValue: first,
+    });
+
+    expect((await readProfile(profileId)).bio).toBe(first);
+    const audits = await db
+      .select({ field: chatAuditLog.field })
+      .from(chatAuditLog)
+      .where(eq(chatAuditLog.creatorProfileId, profileId));
+    expect(audits).toHaveLength(1);
+  });
+
+  it('undoing a save puts the earlier bio back, an empty one included', async () => {
+    const { userId, profileId } = await createArtist();
+    session.userId = userId;
+    const post = (newValue: string, expectedValue: string | null) =>
+      confirmEdit(
+        new Request('http://localhost/api/chat/confirm-edit', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            profileId,
+            field: 'bio',
+            newValue,
+            expectedValue,
+          }),
+        })
+      );
+
+    expect((await post('First bio.', null)).status).toBe(200);
+    expect((await post('Second bio.', 'First bio.')).status).toBe(200);
+    expect((await post('First bio.', 'Second bio.')).status).toBe(200);
+    expect((await readProfile(profileId)).bio).toBe('First bio.');
+
+    expect((await post('', 'First bio.')).status).toBe(200);
+    expect((await readProfile(profileId)).bio || null).toBeNull();
   });
 
   it('refuses to edit someone else’s profile', async () => {

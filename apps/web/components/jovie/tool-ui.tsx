@@ -564,8 +564,11 @@ function renderProfileEditArtifact(
 
   return (
     <ProfileEditPreviewCard
+      // One card per proposal: another draft never inherits this decision.
+      key={event.toolCallId}
       preview={event.output.preview as ProfileEditPreview}
       profileId={profileId}
+      toolCallId={event.toolCallId}
     />
   );
 }

@@ -790,6 +790,7 @@
   "lib/profile/person-facts/person-facts.server.test.ts",
   "lib/profile/person-facts/units.test.ts",
   "lib/profile/preview-panel-optimistic.test.ts",
+  "lib/profile/profile-visibility.test.ts",
   "lib/profile/public-discovery-catalog.test.ts",
   "lib/profile/public-profile-elements.test.ts",
   "lib/profile/public-profile-indexing-policy.test.ts",

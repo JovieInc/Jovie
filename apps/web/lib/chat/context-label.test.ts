@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   isChatContextTemplatePlaceholder,
+  profileContextMeta,
   resolveChatRailContextLabel,
 } from './context-label';
 
@@ -39,5 +40,26 @@ describe('resolveChatRailContextLabel', () => {
     expect(resolveChatRailContextLabel('tour-date', undefined)).toBe(
       'Tour Date'
     );
+  });
+});
+
+describe('profileContextMeta', () => {
+  it('counts the basics and says who can open the page', () => {
+    expect(
+      profileContextMeta(
+        { basics: { done: 4, total: 4 }, visibility: 'pending' },
+        'Profile Context'
+      )
+    ).toBe('4 of 4 Basics · Private until we confirm it’s you');
+    expect(profileContextMeta({ basics: { done: 0, total: 4 } }, 'Other')).toBe(
+      '0 of 4 Basics'
+    );
+  });
+
+  it('uses the fallback when there is no count', () => {
+    expect(profileContextMeta(null, 'Profile Context')).toBe('Profile Context');
+    expect(
+      profileContextMeta({ visibility: 'public' }, 'Profile Context')
+    ).toBe('Profile Context · Public');
   });
 });
