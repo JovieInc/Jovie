@@ -51,23 +51,17 @@ export type BlueClassification =
 
 export type BlueNoteSignals = {
   needsYou?: boolean;
-  status?: string;
   askKind?: string;
   failureText?: string;
   askText?: string;
 };
 
-const mergeBlueText = (signals: BlueNoteSignals) =>
-  [signals.askText, signals.failureText, signals.askKind, signals.status]
-    .filter(Boolean)
-    .join('\n')
-    .trim();
-
+const NEGATED_ROUTINE_CONTEXT =
+  /(^|[.!?]\s+)(?:I (?:won['’]t|will not)|(?:please )?(?:don['’]t|do not)) (?:change (?:security or )?network settings|install software, change security or network settings, use another device, or skip the checks)(?:\.(?=\s|$)|$)/gi;
 const ROUTINE_ENV =
-  /provide a working test environment|working test environment on gem|test environment on gem|python can create the required test environment|playwright can use webkit|make an approved gem environment available|approved gem environment|won't install software|change security or network settings|use another device|skip the checks/i;
-const ROUTINE_QUEUE = /\bQUEUE_FREEZE\b|queue freeze/i;
-const ROUTINE_INSTALL =
-  /install (?:software|packages|browsers|webkit|chromium)|won't install software/i;
+  /^(?:please )?provide a working test environment on gem(?: for (?:the )?repo(?:'s)? local checks| — the admission patch is saved locally, but two required checks cannot finish on gem\. please make an approved gem environment available where a process can reach its own 127\.0\.0\.1 listener, python can create the required test environment with the repo's pinned dependencies, and playwright can use webkit 2287)[.!?]?$/i;
+const ROUTINE_QUEUE =
+  /^(?:QUEUE_FREEZE|queue freeze) is on so I cannot enroll; waiting for Tim[.!?]?$/i;
 
 const TIM_CREDITS =
   /add credits or pick a plan|out of credits|need Capy credits|paid credits|pick a plan to resume|insufficient[_ ]credits|out of cloud machine time|none left|billing\.outofcredits/i;
@@ -77,11 +71,19 @@ const TIM_OUTBOUND =
   /send (?:an )?email|customer|outbound|mailbox|slack message|post to (?:x|twitter)/i;
 const TIM_PROD = /production data|prod data|delete.*production|live database/i;
 const TIM_HOST =
-  /change security|network settings|firewall|host pin|deployment binding|restart.*controller|wrangler deploy|vercel deploy --prod/i;
+  /live[- ]host|change security|network settings|firewall|host pin|deployment binding|restart.*controller|wrangler deploy|vercel deploy --prod/i;
 
 export function classifyBlueNote(signals: BlueNoteSignals): BlueClassification {
-  const text = mergeBlueText(signals);
-  if (!signals.needsYou && signals.status !== 'waiting' && !text) {
+  const ask = (signals.askText ?? '')
+    .trim()
+    .replace(/^needs you:\s*/i, '')
+    .replace(NEGATED_ROUTINE_CONTEXT, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const text = [ask, signals.failureText, signals.askKind]
+    .filter(Boolean)
+    .join('\n');
+  if (!signals.needsYou && !signals.askKind && !text) {
     return { bucket: 'none' };
   }
   if (signals.askKind === 'credits' || TIM_CREDITS.test(text)) {
@@ -91,48 +93,6 @@ export function classifyBlueNote(signals: BlueNoteSignals): BlueClassification {
       summary:
         'Capy org credits or cloud machine time need Tim approval before resume',
       needsTim: true,
-    };
-  }
-  if (ROUTINE_QUEUE.test(text)) {
-    return {
-      bucket: 'routine',
-      kind: 'queue_freeze',
-      summary: 'Stale QUEUE_FREEZE assumption',
-    };
-  }
-  if (ROUTINE_ENV.test(text)) {
-    return {
-      bucket: 'routine',
-      kind: 'test_environment',
-      summary: 'Local test environment on Gem',
-    };
-  }
-  if (/127\.0\.0\.1|loopback|sandbox.*timeout/i.test(text)) {
-    return {
-      bucket: 'routine',
-      kind: 'loopback_sandbox',
-      summary: 'Gem sandbox blocks loopback listeners',
-    };
-  }
-  if (/playwright|webkit[- ]?2287/i.test(text)) {
-    return {
-      bucket: 'routine',
-      kind: 'playwright_browser',
-      summary: 'Playwright WebKit browser install',
-    };
-  }
-  if (/python|venv|virtual env/i.test(text)) {
-    return {
-      bucket: 'routine',
-      kind: 'python_venv',
-      summary: 'Python test environment / venv',
-    };
-  }
-  if (ROUTINE_INSTALL.test(text) || /pinned dependenc/i.test(text)) {
-    return {
-      bucket: 'routine',
-      kind: 'repo_install',
-      summary: 'Repo locked package or browser install',
     };
   }
   if (TIM_SECRETS.test(text)) {
@@ -159,7 +119,7 @@ export function classifyBlueNote(signals: BlueNoteSignals): BlueClassification {
       needsTim: true,
     };
   }
-  if (TIM_HOST.test(text) && !/won't\b/i.test(text)) {
+  if (TIM_HOST.test(text)) {
     return {
       bucket: 'tim_stop',
       kind: 'live_host_security',
@@ -167,15 +127,44 @@ export function classifyBlueNote(signals: BlueNoteSignals): BlueClassification {
       needsTim: true,
     };
   }
-  if ((signals.needsYou || signals.askKind) && text.length > 0) {
-    return {
-      bucket: 'tim_stop',
-      kind: 'unknown_stop',
-      summary: 'Unclassified Needs-you ask; treat as Tim decision',
-      needsTim: true,
-    };
+  if (
+    !signals.failureText?.trim() &&
+    (!signals.askKind || signals.askKind === 'conversation')
+  ) {
+    const routine: [RegExp, BlueRoutineKind, string][] = [
+      [ROUTINE_ENV, 'test_environment', 'Local test environment on Gem'],
+      [ROUTINE_QUEUE, 'queue_freeze', 'Stale QUEUE_FREEZE assumption'],
+      [
+        /^(?:gem (?:blocks|cannot reach) (?:loopback|127\.0\.0\.1))\.?$/i,
+        'loopback_sandbox',
+        'Gem sandbox blocks loopback listeners',
+      ],
+      [
+        /^(?:please )?install (?:the pinned )?playwright webkit(?: 2287)?[.!?]?$/i,
+        'playwright_browser',
+        'Playwright WebKit browser install',
+      ],
+      [
+        /^(?:please )?create (?:a|the) python (?:test )?venv(?: with (?:the )?repo(?:'s)? pinned dependencies)?[.!?]?$/i,
+        'python_venv',
+        'Python test environment / venv',
+      ],
+      [
+        /^(?:please )?(?:run pnpm install|install (?:the )?repo(?:'s)? (?:locked|pinned) (?:packages|dependencies))[.!?]?$/i,
+        'repo_install',
+        'Repo locked package install',
+      ],
+    ];
+    for (const [pattern, kind, summary] of routine) {
+      if (pattern.test(ask)) return { bucket: 'routine', kind, summary };
+    }
   }
-  return { bucket: 'none' };
+  return {
+    bucket: 'tim_stop',
+    kind: 'unknown_stop',
+    summary: 'Unclassified Needs-you ask; treat as Tim decision',
+    needsTim: true,
+  };
 }
 
 export const MAX_BLUE_AUTO_STEERS = 2;
@@ -191,7 +180,7 @@ export function blueNoteSteerMessage(
 
 Gem blocks 127.0.0.1 loopback (docs/agents/agent-browser.md). For one-shot reads use \`pnpm -s agent:read text - < fixture.html\`. For Storybook or port-based checks, run the same commands on GitHub-hosted Linux (not Gem). If required checks need loopback, push and let Actions run them; do not ask Tim to open the sandbox.
 
-Clear any stale \`QUEUE_FREEZE\` assumption via repo Actions variables (see .github/MERGE_QUEUE.md) — it must be empty or 0 for enroll.`;
+Check the current \`QUEUE_FREEZE\` setting read-only (see .github/MERGE_QUEUE.md); do not change it.`;
     case 'playwright_browser':
       return `${header}
 
@@ -360,7 +349,6 @@ function steerText(c: Captain) {
 function blueSignals(c: Captain): Parameters<typeof classifyBlueNote>[0] {
   return {
     needsYou: c.needsYou,
-    status: c.status,
     askKind: c.ask?.kind,
     failureText: c.failure ? `${c.failure.code} ${c.failure.message}` : '',
     askText: c.askText,
@@ -414,10 +402,9 @@ function handleBlueNote(
     );
     return true;
   }
-  entry.alerted = true;
   const fingerprint = factoryFailureFingerprint(c.thread, c.ask?.key ?? null);
   push(
-    'alerted',
+    'waiting_on_tim',
     'blue_tim_stop',
     'factory_failure',
     `Tim Stop (${classification.kind}): ${classification.summary}`,
@@ -426,7 +413,6 @@ function handleBlueNote(
       fingerprint,
       detail: [
         classification.summary,
-        c.askText ? `Ask: ${c.askText.slice(0, 500)}` : null,
         c.charter ? `Charter: ${c.charter}` : null,
       ]
         .filter(Boolean)

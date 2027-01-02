@@ -82,6 +82,11 @@ Dec 18 and checks that the code takes the same actions.
   the Vercel AI Gateway. A retry resumes the captain on its own model.
 - Blue-note **routine** steers may be sent while a thread is `waiting` (or
   `idle` / `working`). Other steers stay `idle`-only; retries stay `failed`-only.
+- A reserved stop wins over routine text. Only a recognized, authorized ask
+  can auto-steer; ambiguous asks escalate. The watchdog files the stop's
+  category without copying the ask text into Linear.
+- A blue-note stop stays pending until Linear confirms delivery. A rate limit
+  or dry run leaves the same fingerprint retryable on the next watchdog run.
 - Never archive or delete threads from the watchdog.
 - Never put secrets in Linear, the log or the thread.
 - To change behavior, change `captain-watchdog.mts` and its tests through a

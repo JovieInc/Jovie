@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { LinearClient } from '../../packages/api-client/linear.ts';
-import type { Decision } from './captain-watchdog.mts';
+import { type Decision, emptyState } from './captain-watchdog.mts';
 import {
   act,
   type CapyThread,
@@ -263,7 +263,7 @@ test('factory_failure action delegates to the effect seam', async () => {
     captain: 'Worker',
     thread: 'JOVI-9',
     charter: null,
-    outcome: 'alerted',
+    outcome: 'waiting_on_tim',
     kind: 'blue_tim_stop',
     action: 'factory_failure',
     reason: 'paid credits',
@@ -275,6 +275,14 @@ test('factory_failure action delegates to the effect seam', async () => {
       severity: 'P0',
     },
     line: '',
+  };
+  const state = emptyState();
+  state.captains[decision.thread] = {
+    key: 'blue:stop:credits',
+    runs: 1,
+    tries: 0,
+    lastTryAt: null,
+    alerted: false,
   };
   const done = await act(
     [decision],
@@ -288,11 +296,14 @@ test('factory_failure action delegates to the effect seam', async () => {
       ...recorder().effects,
       factoryFailure: async d => {
         emitted.push(d.factoryFailure?.fingerprint ?? '');
+        return { ok: true, action: 'updated', id: 'mock-issue' };
       },
-    }
+    },
+    state
   );
   assert.deepEqual(done, ['JOVI-9: factory_failure emitted']);
   assert.deepEqual(emitted, ['ovie-factory-blue-JOVI-9-credits']);
+  assert.equal(state.captains[decision.thread].alerted, true);
 });
 
 test('capy client reads threads, newest assistant message and sends queued messages', async () => {

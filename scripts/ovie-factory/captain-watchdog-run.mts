@@ -69,17 +69,20 @@ export type Capy = {
 export function askTextFromThread(t: CapyThread | null): string {
   if (!t?.ask || typeof t.ask !== 'object') return '';
   const ask = t.ask;
-  for (const field of ['text', 'message', 'title'] as const) {
-    const value = ask[field];
-    if (typeof value === 'string' && value.trim()) return value.trim();
-  }
-  return '';
+  return [
+    ...new Set(
+      [ask.text, ask.message, ask.title]
+        .map(value => (typeof value === 'string' ? value.trim() : ''))
+        .filter(Boolean)
+    ),
+  ].join('\n');
 }
 
 export function askTextFromMessages(
   items: { source?: string; text?: string; content?: string }[]
 ): string {
   for (const item of items) {
+    if (item.source !== 'assistant') continue;
     const body = (item.text ?? item.content ?? '').trim();
     if (!body) continue;
     if (
@@ -312,7 +315,12 @@ export type Effects = {
   status(thread: string): Promise<string>;
   incident(title: string, body: string): Promise<string>;
   comment(issue: string, body: string): Promise<void>;
-  factoryFailure?(decision: Decision): Promise<void>;
+  factoryFailure?(decision: Decision): Promise<{
+    ok: boolean;
+    action?: string;
+    id?: string | null;
+    reason?: string;
+  }>;
 };
 
 export async function act(
@@ -323,7 +331,8 @@ export async function act(
     rollup: string | null;
     models: Record<string, string | null>;
   },
-  effects: Effects
+  effects: Effects,
+  state?: State
 ): Promise<string[]> {
   const done: string[] = [];
   for (const d of decisions) {
@@ -348,9 +357,25 @@ export async function act(
       );
       done.push(`${d.thread}: ${d.action} sent`);
     } else if (d.action === 'factory_failure') {
-      if (!effects.factoryFailure || !d.factoryFailure)
+      const entry = state?.captains[d.thread];
+      if (!effects.factoryFailure || !d.factoryFailure || !entry)
         throw new Error('Incomplete factory failure action');
-      await effects.factoryFailure(d);
+      const result = await effects.factoryFailure(d).catch(() => null);
+      if (
+        !result?.ok ||
+        !result.id ||
+        !['created', 'updated', 'commented', 'unchanged'].includes(
+          result.action ?? ''
+        )
+      ) {
+        done.push(
+          `${d.thread}: factory_failure not delivered (${result?.reason ?? result?.action ?? 'delivery error'}); will retry`
+        );
+        continue;
+      }
+      entry.alerted = true;
+      d.outcome = 'alerted';
+      d.line = `${d.captain} (${d.thread}): alerted — ${d.reason}`;
       done.push(`${d.thread}: factory_failure emitted`);
     } else if (d.action === 'alert') {
       const id = await effects.incident(
@@ -464,11 +489,6 @@ async function main() {
   const snapshot = await gather(roster, capy, client, startedAt);
   const result = decide(snapshot, previous);
   writeFileSync(statePath, `${JSON.stringify(result.state, null, 2)}\n`);
-  for (const d of result.decisions)
-    appendFileSync(
-      logPath,
-      `${JSON.stringify({ at: snapshot.now, ...d, try: result.state.captains[d.thread]?.tries ?? 0, run: result.state.captains[d.thread]?.runs ?? 0 })}\n`
-    );
   const rows: LogRow[] = existsSync(logPath)
     ? readFileSync(logPath, 'utf8')
         .split('\n')
@@ -512,7 +532,7 @@ async function main() {
         );
       },
       factoryFailure: async d => {
-        if (!d.factoryFailure) return;
+        if (!d.factoryFailure) throw new Error('Missing factory failure event');
         const runUrl =
           process.env.GITHUB_SERVER_URL &&
           process.env.GITHUB_REPOSITORY &&
@@ -528,14 +548,20 @@ async function main() {
           needsTim: d.factoryFailure.needsTim,
           detail: `${d.reason}\n\n${d.factoryFailure.detail}\n\nThread: ${d.thread}\nCaptain: ${d.captain}`,
         });
-        const result = await emitFactoryFailure(event, {
+        return emitFactoryFailure(event, {
           env: process.env,
         });
-        if (result.action === 'invalid')
-          throw new Error(result.errors?.join('; ') ?? 'invalid factory event');
       },
-    }
-  );
+    },
+    result.state
+  ).finally(() => {
+    writeFileSync(statePath, `${JSON.stringify(result.state, null, 2)}\n`);
+    for (const d of result.decisions)
+      appendFileSync(
+        logPath,
+        `${JSON.stringify({ at: snapshot.now, ...d, try: result.state.captains[d.thread]?.tries ?? 0, run: result.state.captains[d.thread]?.runs ?? 0 })}\n`
+      );
+  });
   writeFileSync(lastRunPath, `${startedAt}\n`);
   for (const d of result.decisions) console.log(d.line);
   for (const line of done) console.log(line);
