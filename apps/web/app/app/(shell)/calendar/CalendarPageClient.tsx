@@ -528,16 +528,11 @@ export function CalendarPageClient() {
                     ? cell.releases
                     : NO_RELEASES;
                   const visibleEvents = cell.events.filter(cellShowsEvent);
-                  const hasContent =
-                    visibleReleases.length > 0 || visibleEvents.length > 0;
+                  const itemCount =
+                    visibleReleases.length + visibleEvents.length;
                   const isSelected =
                     selectedDay && isSameDay(cell.date, selectedDay);
-                  const totalShown = Math.min(
-                    3,
-                    visibleReleases.length + visibleEvents.length
-                  );
-                  const overflow =
-                    visibleReleases.length + visibleEvents.length - totalShown;
+                  const overflow = Math.max(0, itemCount - 3);
                   return (
                     <button
                       key={key}
@@ -550,7 +545,8 @@ export function CalendarPageClient() {
                         'system-b-calendar-day-cell relative flex flex-col items-start gap-1 px-2 pt-2 pb-1.5 text-left transition-colors duration-subtle ease-subtle',
                         cell.inMonth
                           ? 'system-b-calendar-day-cell-active'
-                          : 'system-b-calendar-day-cell-muted'
+                          : 'system-b-calendar-day-cell-muted',
+                        isSelected && 'system-b-calendar-day-cell-selected'
                       )}
                     >
                       <span
@@ -564,7 +560,7 @@ export function CalendarPageClient() {
                       >
                         {cell.date.getDate()}
                       </span>
-                      {hasContent && (
+                      {itemCount > 0 && (
                         <div className='flex w-full flex-col gap-1'>
                           {visibleReleases.slice(0, 3).map(r => (
                             <div
