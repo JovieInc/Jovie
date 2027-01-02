@@ -11,6 +11,7 @@ import {
   Loader2,
   X,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/feedback';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
@@ -29,7 +30,6 @@ import { useSearchUrlSync } from '@/hooks/useSearchUrlSync';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
 import {
   type AdminLead,
-  type AdminLeadsSortBy,
   isForbiddenError,
   queryKeys,
   useLeadsInfiniteQuery,
@@ -37,7 +37,16 @@ import {
 } from '@/lib/queries';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 
+const LeadScout = dynamic(() => import('./LeadScout'), {
+  loading: () => (
+    <p role='status' className='p-4 text-app'>
+      Loading scout…
+    </p>
+  ),
+});
+
 const STATUS_OPTIONS = [
+  { value: 'scout', label: 'Scout' },
   { value: '', label: 'All' },
   { value: 'discovered', label: 'Discovered' },
   { value: 'qualified', label: 'Qualified' },
@@ -174,14 +183,14 @@ function renderFitScoreCell({ getValue }: { getValue: () => number | null }) {
   return <span className='tabular-nums'>{score}</span>;
 }
 
-function hasLeadSignals(lead: AdminLead): boolean {
-  return Boolean(
-    lead.hasSpotifyLink ||
-      lead.hasPaidTier ||
-      lead.hasInstagram ||
-      lead.contactEmail ||
-      lead.hasTrackingPixels
-  );
+function leadSignals(lead: AdminLead) {
+  return [
+    lead.hasSpotifyLink && 'Spotify',
+    lead.hasPaidTier && 'Paid',
+    lead.hasInstagram && 'IG',
+    lead.contactEmail && 'Email',
+    lead.hasTrackingPixels && 'Pixel',
+  ].filter((signal): signal is string => Boolean(signal));
 }
 
 type LeadEnrichmentColumnId = 'fitScore' | 'signals' | 'tools';
@@ -196,7 +205,7 @@ export function getEmptyLeadEnrichmentColumns(
   const empty = new Set<LeadEnrichmentColumnId>();
   if (leads.length === 0) return empty;
   if (leads.every(lead => lead.fitScore === null)) empty.add('fitScore');
-  if (!leads.some(hasLeadSignals)) empty.add('signals');
+  if (!leads.some(lead => leadSignals(lead).length)) empty.add('signals');
   if (leads.every(lead => lead.musicToolsDetected.length === 0)) {
     empty.add('tools');
   }
@@ -204,37 +213,17 @@ export function getEmptyLeadEnrichmentColumns(
 }
 
 function renderSignalsCell({ row }: { row: { original: AdminLead } }) {
-  const lead = row.original;
-  if (!hasLeadSignals(lead)) {
+  const signals = leadSignals(row.original);
+  if (!signals.length) {
     return <span className='text-tertiary-token'>None</span>;
   }
   return (
     <div className='flex gap-1'>
-      {lead.hasSpotifyLink && (
-        <Badge variant='secondary' className='text-2xs'>
-          Spotify
+      {signals.map(signal => (
+        <Badge key={signal} variant='secondary' className='text-2xs'>
+          {signal}
         </Badge>
-      )}
-      {lead.hasPaidTier && (
-        <Badge variant='secondary' className='text-2xs'>
-          Paid
-        </Badge>
-      )}
-      {lead.hasInstagram && (
-        <Badge variant='secondary' className='text-2xs'>
-          IG
-        </Badge>
-      )}
-      {lead.contactEmail && (
-        <Badge variant='secondary' className='text-2xs'>
-          Email
-        </Badge>
-      )}
-      {lead.hasTrackingPixels && (
-        <Badge variant='secondary' className='text-2xs'>
-          Pixel
-        </Badge>
-      )}
+      ))}
     </div>
   );
 }
@@ -304,8 +293,8 @@ export function LeadTable({
 }: Readonly<LeadTableProps>) {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('');
+  const scouting = statusFilter === 'scout';
   const [search, setSearch] = useState(initialSearch);
-  const sortBy: AdminLeadsSortBy = 'createdAt';
   const [actioning, setActioning] = useState<ActioningState | null>(null);
   const actioningRef = useRef<ActioningState | null>(null);
   // eslint-disable-next-line react-hooks/refs -- Pre-existing render-time ref sync; refactor is out of JOV-4869 scope.
@@ -324,8 +313,8 @@ export function LeadTable({
     fetchNextPage,
     refetch,
   } = useLeadsInfiniteQuery({
-    sortBy,
-    status: statusFilter || undefined,
+    sortBy: 'createdAt',
+    status: scouting ? undefined : statusFilter || undefined,
   });
 
   const updateLeadStatusMutation = useUpdateLeadStatusMutation();
@@ -456,49 +445,59 @@ export function LeadTable({
           </Button>
         </div>
       )}
-      <AdminDataTable
-        data={leads}
-        columns={columns as ColumnDef<AdminLead, unknown>[]}
-        isLoading={isLoading}
-        globalFilter={search}
-        onGlobalFilterChange={setSearch}
-        enableFiltering
-        globalFilterFn={leadFilterFn}
-        getRowId={row => row.id}
-        rowMode='compact'
-        skeletonRows={SKELETON_ROW_COUNT.TABLE}
-        hasNextPage={hasNextPage}
-        isFetchingNextPage={isFetchingNextPage}
-        onLoadMore={handleLoadMore}
-        emptyState={
-          isError ? (
-            isForbiddenError(error) ? (
-              <TableEmptyState
-                heading='Admin verification required'
-                description='Unlock admin access to view leads.'
-                icon={<Fingerprint className='h-4 w-4' />}
-                actionSlot={<AdminStepUp />}
-              />
+      {scouting && !isLoading && (!isError || leads.length > 0) ? (
+        <LeadScout
+          leads={leads}
+          search={search}
+          more={Boolean(hasNextPage)}
+          loadingMore={isFetchingNextPage}
+          loadMore={handleLoadMore}
+        />
+      ) : (
+        <AdminDataTable
+          data={leads}
+          columns={columns as ColumnDef<AdminLead, unknown>[]}
+          isLoading={isLoading}
+          globalFilter={search}
+          onGlobalFilterChange={setSearch}
+          enableFiltering
+          globalFilterFn={leadFilterFn}
+          getRowId={row => row.id}
+          rowMode='compact'
+          skeletonRows={SKELETON_ROW_COUNT.TABLE}
+          hasNextPage={hasNextPage}
+          isFetchingNextPage={isFetchingNextPage}
+          onLoadMore={handleLoadMore}
+          emptyState={
+            isError ? (
+              isForbiddenError(error) ? (
+                <TableEmptyState
+                  heading='Admin verification required'
+                  description='Unlock admin access to view leads.'
+                  icon={<Fingerprint className='h-4 w-4' />}
+                  actionSlot={<AdminStepUp />}
+                />
+              ) : (
+                <TableEmptyState
+                  heading='Unable to load leads'
+                  description='Try again in a moment.'
+                  icon={<AlertTriangle className='h-4 w-4' />}
+                  action={{
+                    label: 'Retry',
+                    onClick: handleRetry,
+                    variant: 'secondary',
+                  }}
+                />
+              )
             ) : (
               <TableEmptyState
-                heading='Unable to load leads'
-                description='Try again in a moment.'
-                icon={<AlertTriangle className='h-4 w-4' />}
-                action={{
-                  label: 'Retry',
-                  onClick: handleRetry,
-                  variant: 'secondary',
-                }}
+                heading='No leads found'
+                description={getEmptyDescription(search, statusFilter)}
               />
             )
-          ) : (
-            <TableEmptyState
-              heading='No leads found'
-              description={getEmptyDescription(search, statusFilter)}
-            />
-          )
-        }
-      />
+          }
+        />
+      )}
     </ContentSurfaceCard>
   );
 }

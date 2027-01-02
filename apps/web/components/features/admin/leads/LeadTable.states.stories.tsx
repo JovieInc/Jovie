@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { AdminLead } from '@/lib/queries';
+import { stubScout } from './fixtures/scout';
 import { LeadTable } from './LeadTable';
 
 const LEADS_PATH = '/api/admin/leads';
@@ -82,6 +83,14 @@ export const LoadingFirstPage: Story = {
 
 /** Empty: the read succeeds with no leads. */
 export const EmptyNoLeads: Story = { beforeEach: stubLeads(answerWith([])) };
+
+export const Scout: Story = { beforeEach: stubScout };
+
+export const PermissionDenied: Story = {
+  beforeEach: stubLeads(async () =>
+    Response.json({ error: 'Forbidden' }, { status: 403 })
+  ),
+};
 
 /** Error: the read answers 500 and the table offers Retry. */
 export const ErrorUnableToLoad: Story = {
