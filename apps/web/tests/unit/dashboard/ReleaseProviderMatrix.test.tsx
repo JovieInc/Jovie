@@ -209,6 +209,7 @@ vi.mock(
       onEdit,
       canGenerateAlbumArt,
       onGenerateAlbumArt,
+      isSmartLinkLocked,
     }: {
       rowMode?: string;
       onTrackClick?: (track: { id: string; releaseId: string }) => void;
@@ -216,9 +217,16 @@ vi.mock(
       onEdit?: (release: { id: string; title?: string }) => void;
       canGenerateAlbumArt?: boolean;
       onGenerateAlbumArt?: (release: { id: string; title?: string }) => void;
+      isSmartLinkLocked?: (releaseId: string) => boolean;
     }) => (
       <div data-testid='release-table' data-mode={rowMode}>
         ids:{releases.map(release => release.id).join(',')}
+        <div data-testid='locked-release-links'>
+          {releases
+            .filter(release => isSmartLinkLocked?.(release.id))
+            .map(release => release.id)
+            .join(',')}
+        </div>
         {releases.map(release => (
           <React.Fragment key={release.id}>
             <button
@@ -954,6 +962,49 @@ describe('ReleaseProviderMatrix', () => {
       fireEvent.click(screen.getByText('track-future'));
       expect(await screen.findByText('Track closed')).toBeVisible();
     });
+
+    it('unlocks only the public upcoming release link for Free', async ({
+      onTestFinished,
+    }) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-01T00:00:00Z'));
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      mockUsePlanGate.mockReturnValue({
+        ...mockUsePlanGate(),
+        canAccessFutureReleases: false,
+      });
+      const publicRelease = {
+        ...makeRelease('revealed'),
+        releaseDate: '2026-03-03',
+        revealDate: '2026-02-28',
+        isPublicLink: true,
+      };
+      renderWithProviders(
+        <ReleaseProviderMatrix
+          releases={[
+            publicRelease,
+            {
+              ...publicRelease,
+              id: 'unrevealed',
+              revealDate: '2026-03-02',
+              isPublicLink: false,
+            },
+          ]}
+          providerConfig={providerConfig}
+          primaryProviders={primaryProviders}
+          spotifyConnected
+        />
+      );
+
+      expect(screen.getByTestId('locked-release-links')).toHaveTextContent(
+        /^unrevealed$/
+      );
+      fireEvent.click(screen.getByText('track-revealed'));
+      expect(await screen.findByText('Track closed')).toBeVisible();
+    });
+
     it('shows the upgrade prompt for free users after creating a release', async () => {
       mockUsePlanGate.mockReturnValue({
         isLoading: false,

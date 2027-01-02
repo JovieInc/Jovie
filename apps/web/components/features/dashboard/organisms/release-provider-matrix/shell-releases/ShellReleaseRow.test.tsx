@@ -230,6 +230,30 @@ describe('ShellReleaseRow title priority', () => {
     expect(line).not.toContainElement(screen.getByText('Syncing…'));
   });
 
+  it('labels a scheduled smart link as not public yet', () => {
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={release}
+          smartLinkLockReason='scheduled'
+          isSelected={false}
+          onSelect={vi.fn()}
+        />
+      </ul>
+    );
+
+    expect(
+      screen.getByRole('img', {
+        name: `Smart link not public yet for ${release.title}`,
+      })
+    ).toHaveAttribute('title', 'Smart link not public yet');
+    expect(
+      screen.queryByRole('link', {
+        name: `Open smart link for ${release.title}`,
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it('hides meta columns by list container width so the title keeps its room', () => {
     render(
       <ul>
