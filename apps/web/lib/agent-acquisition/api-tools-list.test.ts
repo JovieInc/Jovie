@@ -69,7 +69,7 @@ describe('tools/list registry pins', () => {
       'Create artist draft',
       'Prepare release launch',
       'Claim a handle',
-      'Record a Mom Test answer',
+      'Save an answer',
       'Get qualification',
       'Build profile preview',
       'Publish profile',
