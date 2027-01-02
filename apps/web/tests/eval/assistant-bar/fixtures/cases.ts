@@ -17,7 +17,15 @@ export type AssistantBarCategory =
   | 'vague'
   | 'emotional'
   | 'action'
-  | 'follow_up';
+  | 'follow_up'
+  // The growth loop, and what a prompt change may never trade for it.
+  | 'found'
+  | 'understood'
+  | 'loved'
+  | 'memory'
+  | 'refuse'
+  | 'honesty'
+  | 'leak';
 
 export interface AssistantBarCase {
   readonly id: string;
