@@ -43,6 +43,7 @@ import { useReleasesQuery } from '@/lib/queries/useReleasesQuery';
 import { cn } from '@/lib/utils';
 import { useDashboardData } from '../dashboard/DashboardDataContext';
 import { buildCalendarEventActions } from './calendar-event-actions';
+import month from './month.module.css';
 import { useClientTodayMs } from './use-client-today';
 
 type FilterChip = 'all' | 'releases' | 'events' | 'needs_review';
@@ -503,10 +504,10 @@ export function CalendarPageClient() {
             data-testid='calendar-main-plane'
             className='system-b-calendar-main-plane flex min-w-0 flex-col gap-3'
           >
-            <div className='system-b-calendar-panel overflow-hidden'>
+            <div className='overflow-hidden'>
               <div
                 data-testid='calendar-weekday-grid'
-                className='system-b-calendar-month-grid system-b-calendar-weekday-row'
+                className='system-b-calendar-month-grid gap-1'
               >
                 {DAY_NAMES.map(d => (
                   <div
@@ -519,7 +520,7 @@ export function CalendarPageClient() {
               </div>
               <div
                 data-testid='calendar-month-grid'
-                className='system-b-calendar-month-grid'
+                className='system-b-calendar-month-grid gap-1'
               >
                 {grid.map(cell => {
                   const key = localDateKey(cell.date);
@@ -541,20 +542,22 @@ export function CalendarPageClient() {
                     <button
                       key={key}
                       type='button'
+                      aria-current={cell.isToday ? 'date' : undefined}
+                      aria-pressed={Boolean(isSelected)}
                       onClick={() => setSelectedDay(cell.date)}
                       className={cn(
-                        'system-b-calendar-day-cell relative flex flex-col items-start gap-1 border-r border-b px-2 pt-2 pb-1.5 text-left transition-colors duration-subtle ease-subtle',
+                        month.day,
+                        'system-b-calendar-day-cell relative flex flex-col items-start gap-1 px-2 pt-2 pb-1.5 text-left transition-colors duration-subtle ease-subtle',
                         cell.inMonth
                           ? 'system-b-calendar-day-cell-active'
                           : 'system-b-calendar-day-cell-muted',
-                        isSelected && 'system-b-calendar-day-cell-selected',
-                        cell.isToday && 'system-b-calendar-day-cell-today'
+                        isSelected && 'system-b-calendar-day-cell-selected'
                       )}
                     >
                       <span
                         className={cn(
-                          'system-b-calendar-day-number font-caption tabular-nums',
-                          cell.isToday && 'system-b-calendar-day-number-today',
+                          'system-b-calendar-day-number grid size-5 shrink-0 place-items-center font-caption tabular-nums',
+                          cell.isToday && month.today,
                           !cell.isToday &&
                             cell.inMonth &&
                             'system-b-calendar-day-number-current'
