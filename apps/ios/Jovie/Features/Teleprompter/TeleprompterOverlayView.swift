@@ -211,6 +211,9 @@ struct TeleprompterOverlayView: View {
         capture
       }
     }
+    // Until the camera's picture arrives, nothing behind this screen shows through.
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(JovieColor.backgroundBase.ignoresSafeArea())
     // On the outside, so swapping what's shown never counts as closing: closing
     // throws away a take that isn't saved.
     .task {

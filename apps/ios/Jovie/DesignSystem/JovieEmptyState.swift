@@ -215,8 +215,11 @@ struct JovieEmptyState: View {
                                          startPoint: .top, endPoint: .bottom))
         .accessibilityLabel(code.map { String($0) }.joined(separator: " "))
         .offset(y: 42)
-    case .search, .bare:
+    case .search:
       EmptyView()
+    case .bare:
+      // An empty view takes no frame, and the words would lose their place.
+      Color.clear
     case .lens:
       ZStack {
         Circle().strokeBorder(lineWidth: 22).frame(width: 218, height: 218)
