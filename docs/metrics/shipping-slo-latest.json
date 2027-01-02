@@ -1,7 +1,7 @@
 {
-  "at": "2027-01-02T15:06:55.066Z",
+  "at": "2027-01-02T17:46:34.754Z",
   "ciP95Seconds": {
-    "pull_request": 1011,
+    "pull_request": 1878,
     "merge_group": 613
   },
   "queueWaitP95Seconds": 1128,
@@ -12,23 +12,25 @@
     "other": 177242
   },
   "remediationP95Seconds": {
-    "prRedToGreen": 3671,
+    "prRedToGreen": 8287,
     "mainRedToGreen": null,
     "productionPromoteHold": null
   },
   "productionLagP95Seconds": null,
-  "firstAttemptCiPassRate": 0.625,
-  "firstAttemptCiSamples": 8,
+  "firstAttemptCiPassRate": 1,
+  "firstAttemptCiSamples": 6,
   "throughput": {
-    "mergesPerDay": 50,
+    "mergesPerDay": 50.57142857142857,
     "verifiedPerDay": null,
-    "wowGrowth": -0.403747870528109,
+    "wowGrowth": -0.3969335604770017,
     "growthTrend": "decelerating"
   },
   "regressions": [
+    "ci_walltime.pull_request.p95",
     "merge_queue.wait.p95",
     "merge_queue.ejection_rate",
-    "lead_time.codex.p95"
+    "lead_time.codex.p95",
+    "remediation.pr_red_to_green.p95"
   ],
   "flatStall": false,
   "summerPickupShare": {
@@ -38,7 +40,7 @@
     "humanFreeCount": null,
     "provenShippedCount": null,
     "humanGatedCount": null,
-    "unprovenProductionCount": 344,
+    "unprovenProductionCount": 349,
     "duplicatePrRows": 0,
     "orphanPickupPrs": [],
     "rejectedClaims": [],
@@ -63,7 +65,7 @@
     "overallStatus": "red",
     "reprioritizeTeam": true,
     "fixMeasurementFirst": true,
-    "redChecks": ["shipping_slo_regressions"],
+    "redChecks": ["shipping_slo_regressions", "ci_gate.pull_request"],
     "measurementGapChecks": ["summer_pickup_share"],
     "staleChecks": [],
     "insufficientSampleChecks": [],
@@ -75,9 +77,11 @@
         "reprioritizeTeam": true,
         "action": "reprioritize",
         "reasons": [
+          "ci_walltime.pull_request.p95",
           "merge_queue.wait.p95",
           "merge_queue.ejection_rate",
-          "lead_time.codex.p95"
+          "lead_time.codex.p95",
+          "remediation.pr_red_to_green.p95"
         ]
       },
       {
@@ -93,11 +97,11 @@
       },
       {
         "key": "ci_gate.pull_request",
-        "status": "green",
+        "status": "red",
         "trustworthy": true,
-        "reprioritizeTeam": false,
-        "action": "none",
-        "reasons": []
+        "reprioritizeTeam": true,
+        "action": "reprioritize",
+        "reasons": ["trustworthy check failed"]
       },
       {
         "key": "ci_gate.merge_group",
@@ -110,19 +114,19 @@
     ]
   },
   "freshness": {
-    "collectedAt": "2027-01-02T15:06:55.066Z",
-    "expiresAt": "2027-01-03T21:06:55.066Z",
+    "collectedAt": "2027-01-02T17:46:34.754Z",
+    "expiresAt": "2027-01-03T23:46:34.754Z",
     "cadenceSeconds": 86400,
     "staleAfterSeconds": 108000,
-    "previousCollectedAt": "2027-01-02T13:55:57.548Z",
-    "gapSeconds": 4258,
+    "previousCollectedAt": "2027-01-02T15:06:55.066Z",
+    "gapSeconds": 9580,
     "gapExceededStaleAfter": false,
     "missedCollections": 0,
     "collection": {
       "status": "partial",
       "unavailableSources": ["queue-ejection-ledger"],
-      "collectionId": "53310112408/1",
-      "event": "schedule"
+      "collectionId": "53327859370/1",
+      "event": "workflow_dispatch"
     }
   },
   "manualQueueJumps": {
@@ -131,7 +135,7 @@
   },
   "queueEjection": {
     "schema": "jovie-queue-ejection-ledger/v1",
-    "at": "2027-01-02T14:51:17.892Z",
+    "at": "2027-01-02T17:23:10.708Z",
     "windowDays": 14,
     "threshold": {
       "minPrs": 3
@@ -148,42 +152,41 @@
     "recurringShareOfReceipts": null,
     "recurring": [],
     "topClasses": [],
-    "deferred": "window-too-large: window too large: 63 PRs exceeds cap 60"
+    "deferred": "window-too-large: window too large: 62 PRs exceeds cap 60"
   },
   "ciGateTiming": {
     "basis": "pr-ready-first-attempt/v1",
-    "collectedAt": "2027-01-02T14:52:48.117Z",
+    "collectedAt": "2027-01-02T17:24:52.891Z",
     "cohorts": {
       "pull_request": {
         "workflow": "source-validation.yml",
         "label": "Source PR Ready",
         "coverage": "ready",
-        "n": 23,
-        "p50": 429,
-        "p95": 1011,
-        "lastSuccessAt": "2027-01-02T14:50:33.000Z",
+        "n": 22,
+        "p50": 476,
+        "p95": 1878,
+        "lastSuccessAt": "2027-01-02T17:24:27.000Z",
         "sampled": 30,
         "availableRuns": 100,
         "outcomes": {
-          "unfinished": 1,
-          "success": 23,
-          "failure": 5,
-          "skipped": 1
+          "skipped": 2,
+          "failure": 4,
+          "success": 22,
+          "unfinished": 2
         }
       },
       "merge_group": {
         "workflow": "ci.yml",
         "label": "Combined-tree PR Ready",
         "coverage": "ready",
-        "n": 24,
-        "p50": 441,
+        "n": 25,
+        "p50": 448,
         "p95": 613,
-        "lastSuccessAt": "2027-01-02T14:11:33.000Z",
+        "lastSuccessAt": "2027-01-02T17:21:45.000Z",
         "sampled": 30,
         "availableRuns": 100,
         "outcomes": {
-          "unfinished": 1,
-          "success": 24,
+          "success": 25,
           "failure": 5
         }
       }
@@ -225,7 +228,7 @@
       {
         "date": "2027-01-02",
         "values": {
-          "ci_walltime.pull_request.p95": 1011,
+          "ci_walltime.pull_request.p95": 1878,
           "ci_walltime.merge_group.p95": 613
         }
       }
@@ -233,7 +236,7 @@
   },
   "leadTimeByProvider": {
     "other": {
-      "n": 261,
+      "n": 265,
       "p50": 4281,
       "p95": 114671
     },
@@ -246,30 +249,31 @@
   "productionClocks": {
     "state": "unknown",
     "windowDays": 29,
-    "promotedAt": "2027-01-02T14:38:25Z",
-    "verifiedAt": "2027-01-02T14:44:33Z",
+    "promotedAt": "2027-01-02T16:22:11Z",
+    "verifiedAt": "2027-01-02T16:29:22Z",
     "oldestUnverifiedEligibleAgeSeconds": null,
     "unverifiedEligibleCount": null
   },
   "stages": {
     "schema": "jovie-stage-summary/v1",
-    "at": "2027-01-02T15:06:55.066Z",
+    "at": "2027-01-02T17:46:34.754Z",
     "coverage": {
       "stagesTotal": 114,
       "stagesWithData": 43,
-      "events": 28116
+      "events": 31274
     },
     "regressions": [
       "shipping:admitted.p95",
       "shipping:pr-open.p95",
-      "shipping:deployed.p95"
+      "shipping:deployed.p95",
+      "release-replay:blocked.p95"
     ],
     "slowestP95_7d": [
       {
         "stage": "shipping:admitted",
         "p50": 1599958.368,
         "p95": 2766396.694,
-        "n": 32
+        "n": 31
       },
       {
         "stage": "shipping:eligible",
@@ -293,7 +297,7 @@
         "stage": "shipping:pr-open",
         "p50": 0,
         "p95": 75908,
-        "n": 347
+        "n": 349
       }
     ],
     "endToEnd7d": {
@@ -315,12 +319,12 @@
       "shipping:pr-open->merged": {
         "p50": 5412,
         "p95": 174998,
-        "n": 351
+        "n": 354
       },
       "shipping:merged->verified": {
-        "p50": 37649,
+        "p50": 36792,
         "p95": 117233,
-        "n": 350
+        "n": 352
       },
       "shipping:verified->closed": {
         "p50": 162359.046,
@@ -350,7 +354,7 @@
       "release:staging->verified": {
         "p50": 3057,
         "p95": 5031,
-        "n": 40
+        "n": 41
       },
       "release-replay:blocked->replayed": {
         "p50": null,
@@ -358,9 +362,9 @@
         "n": 0
       },
       "ios-release:merge->testflight": {
-        "p50": 4004,
+        "p50": 4020,
         "p95": 5398,
-        "n": 6
+        "n": 7
       },
       "ios-release:merge->released": {
         "p50": null,
@@ -378,9 +382,9 @@
         "n": 0
       },
       "automation-run:started->finished": {
-        "p50": 50,
-        "p95": 2261,
-        "n": 130
+        "p50": 43,
+        "p95": 532,
+        "n": 473
       },
       "linear-intake:triage->classified": {
         "p50": null,
@@ -423,9 +427,9 @@
         "n": 0
       },
       "claim-dogfood:wait->journey": {
-        "p50": 300,
-        "p95": 1205,
-        "n": 3
+        "p50": 314,
+        "p95": 1343,
+        "n": 11
       },
       "market-signal:published->delivered": {
         "p50": null,
@@ -448,9 +452,9 @@
         "n": 25
       },
       "incident:open->cleared": {
-        "p50": 1153,
-        "p95": 37034,
-        "n": 500
+        "p50": 1160,
+        "p95": 43041,
+        "n": 517
       },
       "design-loop:brief->preview": {
         "p50": null,
@@ -473,9 +477,9 @@
         "n": 0
       },
       "desktop-startup:launch->finished": {
-        "p50": 5.336,
-        "p95": 5.368,
-        "n": 10
+        "p50": 5.29,
+        "p95": 5.34,
+        "n": 50
       },
       "approval-queue:opened->closed": {
         "p50": null,
@@ -486,12 +490,12 @@
   },
   "dora": {
     "windowDays": 7,
-    "deploysPerDay": 10.142857142857142,
-    "promotions": 71,
+    "deploysPerDay": 10.428571428571429,
+    "promotions": 73,
     "leadTimeForChangesP95Seconds": null,
-    "changeFailureRate": 0.09859154929577464,
+    "changeFailureRate": 0.0958904109589041,
     "failedDeployments": 7,
-    "provisionalPromotions": 18,
+    "provisionalPromotions": 21,
     "flakedProbePromotions": 0,
     "unverifiedPromotions": 8,
     "blockedPromotions": 37,
@@ -530,75 +534,70 @@
   },
   "ciCapacity": {
     "schemaVersion": 1,
-    "generatedAt": "2027-01-02T14:45:55.395Z",
+    "generatedAt": "2027-01-02T17:17:03.267Z",
     "windowHours": 0.25,
-    "sampleRatio": 0.3333333333333333,
+    "sampleRatio": 0.3360655737704918,
     "hostedQueueSeconds": {
-      "n": 151,
-      "p50": 2,
-      "p95": 18,
-      "max": 137
+      "n": 121,
+      "p50": 3,
+      "p95": 4,
+      "max": 27
     },
     "selfHostedQueueSeconds": {
-      "n": 5,
-      "p50": 0,
-      "p95": 0,
-      "max": 0
+      "n": 7,
+      "p50": 2,
+      "p95": 5,
+      "max": 5
     },
     "controlPlane": {
-      "Lane Fix Relay": {
-        "jobsPerHour": 336,
-        "jobMinutesPerHour": 41.4,
-        "noopJobsPerHour": 180
-      },
-      "PR Fleet Rules": {
-        "jobsPerHour": 48,
-        "jobMinutesPerHour": 15.6,
+      "Auto-Ready Agent Drafts": {
+        "jobsPerHour": 59.5,
+        "jobMinutesPerHour": 23.4,
         "noopJobsPerHour": 0
       },
-      "Auto-Ready Agent Drafts": {
-        "jobsPerHour": 60,
-        "jobMinutesPerHour": 29.6,
-        "noopJobsPerHour": 12
+      "Lane Fix Relay": {
+        "jobsPerHour": 238,
+        "jobMinutesPerHour": 28.4,
+        "noopJobsPerHour": 107.1
       },
-      "PR Size Guard Label Override": {
-        "jobsPerHour": 24,
-        "jobMinutesPerHour": 1.2,
-        "noopJobsPerHour": 24
+      "PR Fleet Rules": {
+        "jobsPerHour": 35.7,
+        "jobMinutesPerHour": 12.3,
+        "noopJobsPerHour": 0
       },
       "Merge Queue Green Enroll": {
-        "jobsPerHour": 60,
-        "jobMinutesPerHour": 27.2,
+        "jobsPerHour": 59.5,
+        "jobMinutesPerHour": 18.4,
         "noopJobsPerHour": 0
       }
     },
-    "controlPlaneJobMinutesPerHour": 115,
-    "totalHostedJobMinutesPerHour": 1444.2,
-    "controlPlaneShare": 0.08,
+    "controlPlaneJobMinutesPerHour": 82.5,
+    "totalHostedJobMinutesPerHour": 805.8,
+    "controlPlaneShare": 0.102,
     "alarm": {
       "metric": "hosted_queue_wait_p95_seconds",
       "threshold": 120,
       "firing": false
     },
-    "sampledRuns": 105,
-    "totalRuns": 315
+    "sampledRuns": 82,
+    "totalRuns": 244
   },
   "mergeQueueSpeed": {
-    "mergesPerHour": 1.17,
-    "groupSuccessRate": 0.933,
-    "groupSuccessRate2h": 1,
-    "mergeGroupP50Seconds": 443,
+    "mergesPerHour": 1.29,
+    "groupSuccessRate": 0.889,
+    "groupSuccessRate2h": 0.667,
+    "mergeGroupP50Seconds": 448,
     "queueWaitP50Seconds": null,
     "split": {
-      "verifiedMergesPer1000RunnerMinutes": 9.93,
-      "failedWorkflows": 3,
-      "failedRequiredGates": 1,
-      "ejections": 4,
-      "invalidatedJobMinutes": 404.8,
+      "verifiedMergesPer1000RunnerMinutes": 8.54,
+      "failedWorkflows": 6,
+      "failedRequiredGates": 3,
+      "ejections": 7,
+      "invalidatedJobMinutes": 490.8,
       "rootCauses": 3,
-      "timeToLandFinalP50Seconds": 473,
+      "timeToLandFinalP50Seconds": 498,
       "greenToQueueP50Seconds": null
     },
-    "generatedAt": "2027-01-02T14:45:55.438Z"
+    "generatedAt": "2027-01-02T17:17:03.306Z"
   }
 }
