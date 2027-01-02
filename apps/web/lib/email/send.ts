@@ -27,6 +27,8 @@ export interface SendEmailResult {
   success: boolean;
   messageId?: string;
   error?: string;
+  /** The provider never answered: the email may still arrive. */
+  mayHaveSent?: boolean;
 }
 
 /**
@@ -80,7 +82,12 @@ export async function sendEmail(
     stream: options.stream,
     error: options.purpose === 'auth-otp' ? 'OTP provider error' : error,
   });
-  return { success: false, error };
+  return {
+    success: false,
+    error,
+    ...(result.status === 'error' &&
+      result.mayHaveSent && { mayHaveSent: true }),
+  };
 }
 
 /**

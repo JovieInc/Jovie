@@ -68,7 +68,11 @@ function authOptions(): {
 
 function emailOtpOptions(): {
   storeOTP?: unknown;
-  sendVerificationOTP?: unknown;
+  sendVerificationOTP?: (input: {
+    email: string;
+    otp: string;
+    type: string;
+  }) => Promise<void>;
   generateOTP?: (input: { email: string }) => string;
 } {
   const options = mocks.emailOTP.mock.calls.at(-1)?.[0] as
@@ -109,7 +113,14 @@ describe('Better Auth secret-at-rest config', () => {
         decrypt: expect.any(Function),
       })
     );
-    expect(emailOtpOptions().sendVerificationOTP).toBe(mocks.sendEmailOtp);
+
+    const input = {
+      email: 'artist@example.test',
+      otp: '123456',
+      type: 'sign-in',
+    };
+    await emailOtpOptions().sendVerificationOTP?.(input);
+    expect(mocks.sendEmailOtp).toHaveBeenCalledWith(input);
   });
 
   it('still hands the deterministic plaintext code to generateOTP', () => {

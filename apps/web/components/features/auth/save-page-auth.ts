@@ -8,9 +8,15 @@ export interface SavePageAuth {
   readonly page:
     | { step: 'save' | 'email' }
     | { step: 'session'; sent: number }
-    | { step: 'code'; email: string; sent: number };
+    | {
+        step: 'code';
+        email: string;
+        sent: number;
+        /** The email may not have gone out: say so, and start no resend wait. */
+        unconfirmed?: boolean;
+      };
   readonly openEmail: () => void;
-  readonly sent: (email: string) => void;
+  readonly sent: (email: string, unconfirmed?: boolean) => void;
   readonly providerFailed: (failed: boolean) => void;
   readonly wrong: (wrong: boolean) => void;
   readonly start: () => boolean;

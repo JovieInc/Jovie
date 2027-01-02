@@ -12,7 +12,21 @@ import { logger } from '@/lib/utils/logger';
 // (MAX_ATTEMPTS) surfaces a "Request a new code" affordance that resets the
 // flow back to the email step.
 
+/** The code email failed (otp-send-failure.ts). */
+export const OTP_NOT_SENT = 'OTP_NOT_SENT';
+
+/**
+ * The email provider did not answer in time, so the code may still arrive.
+ * The form opens the code step with this copy, so an arriving code is usable,
+ * and starts no resend wait, so a code that never comes costs one tap.
+ */
+export const OTP_SEND_UNCONFIRMED = 'OTP_SEND_UNCONFIRMED';
+
+export const SEND_UNCONFIRMED_COPY =
+  'Your code is taking longer than usual. Check your email, or send a new one.';
+
 const SEND_ERROR_COPY: Record<string, string> = {
+  otp_send_unconfirmed: SEND_UNCONFIRMED_COPY,
   rate_limit_exceeded: 'Too many requests. Please wait a moment and try again.',
   form_param_format_invalid:
     'That email address doesn’t look right. Check it and try again.',
@@ -67,6 +81,11 @@ export function getVerifyErrorMessage(error: unknown): string {
   const code = readErrorCode(error);
   if (code && VERIFY_ERROR_COPY[code]) return VERIFY_ERROR_COPY[code];
   return 'Could not verify the code. Please try again.';
+}
+
+/** The code may still arrive, so the person needs somewhere to type it. */
+export function isSendUnconfirmed(error: unknown): boolean {
+  return readErrorCode(error) === OTP_SEND_UNCONFIRMED.toLowerCase();
 }
 
 function readErrorStatus(error: unknown): number | undefined {

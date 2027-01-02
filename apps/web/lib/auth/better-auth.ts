@@ -52,6 +52,7 @@ import { mcpOAuthRedirectGuard } from './mcp-redirect-guard';
 import { oauthProviderErrorReturn } from './oauth-provider-error-return';
 import { OAUTH_PROVIDER_TRUSTED_CLIENT_IDS } from './oauth-trusted-clients';
 import { otpSendBotCheck } from './otp-send-bot-check';
+import { otpSendFailure, reportSendFailure } from './otp-send-failure';
 import { resolveOvieWebOrigin } from './ovie-web-origin';
 import { resolvePasskeyRpId } from './passkey-rp-id';
 import { provisionAppUser } from './provision';
@@ -320,9 +321,11 @@ function buildPlugins() {
         return DETERMINISTIC_TEST_OTP;
       },
       // Outcome logging + fail-closed send: see email-otp-sender.ts.
-      sendVerificationOTP: sendEmailOtp,
+      sendVerificationOTP: (input, ctx) =>
+        reportSendFailure(ctx, () => sendEmailOtp(input)),
     }),
     otpSendBotCheck(),
+    otpSendFailure(),
     ...(googleOneTapClientId
       ? [oneTap({ clientId: googleOneTapClientId })]
       : []),

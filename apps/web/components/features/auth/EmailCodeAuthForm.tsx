@@ -25,6 +25,7 @@ import {
   getVerifyErrorMessage,
   isInvalidOtp,
   isMaxAttemptsError,
+  isSendUnconfirmed,
   isSpentCodeError,
   reportUnmappedVerifyError,
 } from '@/lib/auth/email-code-errors';
@@ -35,6 +36,10 @@ import {
 } from '@/lib/auth/same-document-redirect';
 import { logger } from '@/lib/utils/logger';
 import { type SavePageAuth, useSessionRetry } from './save-page-auth';
+import {
+  RESEND_COOLDOWN_SECONDS,
+  useResendCooldown,
+} from './useResendCooldown';
 import { useSendCodeBotCheck } from './useSendCodeBotCheck';
 
 type EmailCodeStep = 'email' | 'code' | 'locked' | 'session';
@@ -49,10 +54,6 @@ interface EmailCodeAuthFormProps {
   readonly acceptChatCta?: boolean;
 }
 
-// ============================================================================
-// Resend cooldown (plan design row 18: timer-gated resend)
-// ============================================================================
-const RESEND_COOLDOWN_SECONDS = 30;
 const SETUP_RESEND_LABEL = 'Send a new code';
 
 export function EmailCodeAuthForm({
@@ -85,7 +86,11 @@ export function EmailCodeAuthForm({
     [inSetup]
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [resendCooldown, setResendCooldown] = useState(0);
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const codePage = savePage?.page.step === 'code' ? savePage.page : null;
+  const [resendCooldown, setResendCooldown] = useResendCooldown(
+    codePage?.unconfirmed ? undefined : codePage?.sent
+  );
 
   const { widget: botCheckWidget, takeHeaders: takeBotCheckHeaders } =
     useSendCodeBotCheck();
@@ -94,25 +99,6 @@ export function EmailCodeAuthForm({
     onOtpStepChange?.(step !== 'email');
   }, [step, onOtpStepChange]);
 
-  const cooling = resendCooldown > 0;
-  useEffect(() => {
-    if (!cooling) return;
-    const timer = setInterval(
-      () => setResendCooldown(left => Math.max(0, left - 1)),
-      1000
-    );
-    return () => clearInterval(timer);
-  }, [cooling]);
-  const sentAt = savePage?.page.step === 'code' ? savePage.page.sent : null;
-  useEffect(() => {
-    if (sentAt)
-      setResendCooldown(
-        Math.max(
-          0,
-          RESEND_COOLDOWN_SECONDS - Math.floor((Date.now() - sentAt) / 1000)
-        )
-      );
-  }, [sentAt]);
   const [attempt, retry] = useState(0);
   const sendCode = useCallback(
     async (overrideEmail?: string) => {
@@ -160,20 +146,33 @@ export function EmailCodeAuthForm({
           });
         if (sendError) throw sendError;
 
+        setUnconfirmed(false);
         setCode('');
         savePage?.sent(trimmedEmail);
         setStep('code');
         setResendCooldown(RESEND_COOLDOWN_SECONDS);
       } catch (error) {
         setErrorMessage(getSendErrorMessage(error));
+        const mayArrive = isSendUnconfirmed(error);
+        // Both count as a send error, each under its own reason: a code that
+        // arrives late still moves the funnel on.
         if (isSignupFunnel) {
           trackFunnelStep({
             funnel: 'artist_signup',
             step: 'auth_start',
             outcome: 'error',
             surface: 'signup',
-            reason: 'otp_send_failed',
+            reason: mayArrive ? 'otp_send_unconfirmed' : 'otp_send_failed',
           });
+        }
+        if (mayArrive) {
+          setUnconfirmed(true);
+          // Setup says so under its own heading, which outlives this step.
+          if (savePage) setErrorMessage(null);
+          setCode('');
+          savePage?.sent(trimmedEmail, true);
+          setStep('code');
+          return;
         }
         logger.warn(
           'Email OTP send failed',
@@ -189,6 +188,7 @@ export function EmailCodeAuthForm({
     },
     [
       savePage,
+      setResendCooldown,
       takeBotCheckHeaders,
       emailAddress,
       isAuthLoaded,
@@ -280,7 +280,7 @@ export function EmailCodeAuthForm({
     setCode('');
     setErrorMessage(null);
     setResendCooldown(0);
-  }, []);
+  }, [setResendCooldown]);
 
   const handleResendCode = useCallback(() => {
     if (resendCooldown > 0 || isPending) return;
@@ -293,7 +293,7 @@ export function EmailCodeAuthForm({
     setCode('');
     setErrorMessage(null);
     setResendCooldown(0);
-  }, [savePage]);
+  }, [savePage, setResendCooldown]);
 
   if (step === 'session') {
     return (
@@ -353,7 +353,7 @@ export function EmailCodeAuthForm({
           <p
             className={`text-app text-secondary-token ${align === 'left' ? 'text-left' : 'text-center'}`}
           >
-            Enter the code sent to
+            {unconfirmed ? 'Enter the code for' : 'Enter the code sent to'}
             <span
               data-auth-email-address
               title={emailAddress.trim()}

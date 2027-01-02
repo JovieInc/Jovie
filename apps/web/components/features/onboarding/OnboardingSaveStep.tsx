@@ -11,6 +11,7 @@ import {
   useOnboardingClaimRetry,
 } from '@/hooks/useOnboardingClaimHandoff';
 import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
+import { SEND_UNCONFIRMED_COPY } from '@/lib/auth/email-code-errors';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
 import { OnboardingPagePreview } from './OnboardingLiveStep';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
@@ -189,6 +190,8 @@ export function OnboardingSaveStep({
     activePage.step === 'code' ? (
       wrong ? (
         <span role='alert'>That code didn’t match. Use the newest email</span>
+      ) : activePage.unconfirmed ? (
+        <span role='alert'>{SEND_UNCONFIRMED_COPY}</span>
       ) : (
         'We sent a code to ' + activePage.email
       )
@@ -242,7 +245,8 @@ export function OnboardingSaveStep({
             savePage={{
               page,
               openEmail: () => go({ step: 'email' }),
-              sent: email => go({ step: 'code', email, sent: Date.now() }),
+              sent: (email, unconfirmed) =>
+                go({ step: 'code', email, sent: Date.now(), unconfirmed }),
               providerFailed: setProviderFailed,
               wrong: setWrong,
               start: () => firstVisit(flowId, 'auth_start'),

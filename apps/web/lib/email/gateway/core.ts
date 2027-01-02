@@ -44,6 +44,8 @@ export type StreamSendResult =
       readonly status: 'error';
       readonly stream: EmailStream;
       readonly error: string;
+      /** The provider never proved it did not send: the email may still arrive. */
+      readonly mayHaveSent?: true;
     };
 
 export interface GatewayDeps {
@@ -223,7 +225,13 @@ export async function runGateway(
   return done(
     sent.ok
       ? { status: 'sent', stream, messageId: sent.messageId, from: email.from }
-      : { status: 'error', stream, error: sent.error },
+      : {
+          status: 'error',
+          stream,
+          error: sent.error,
+          ...(sent.delivery !== 'refused' &&
+            sent.delivery !== 'not-sent' && { mayHaveSent: true }),
+        },
     email.fromDomain,
     sent
   );

@@ -56,10 +56,32 @@ describe('Resend transport send budget', () => {
     await vi.advanceTimersByTimeAsync(RESEND_SEND_TIMEOUT_MS + 10);
     await expect(result).resolves.toEqual({
       ok: false,
+      delivery: 'unknown',
       error: `Resend send timed out after ${RESEND_SEND_TIMEOUT_MS}ms`,
     });
     expect(send.mock.calls[0][1]).toMatchObject({ idempotencyKey: 'otp-1' });
   });
+
+  it.each([
+    ['a dropped connection', null, 'unknown'],
+    ['a gateway error', 502, 'unknown'],
+    ['a send already in flight', 409, 'unknown'],
+    ['a refused address', 422, 'refused'],
+    ['a rate limit', 429, 'refused'],
+  ])(
+    'says what %s proves about the email',
+    async (_case, statusCode, delivery) => {
+      send.mockResolvedValue({
+        data: null,
+        error: { message: 'No.', name: 'application_error', statusCode },
+      });
+      const { resendTransport } = await import(
+        '@/lib/email/gateway/resend-transport'
+      );
+      const result = await resendTransport.send(email);
+      expect(result).toEqual({ ok: false, error: 'No.', delivery });
+    }
+  );
 
   it('keeps a fast send as sent', async () => {
     send.mockResolvedValue({ data: { id: 'msg_1' }, error: null });

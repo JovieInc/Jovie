@@ -45,6 +45,21 @@ export interface EmailTransport {
  */
 export const RESEND_SEND_TIMEOUT_MS = 8_000;
 
+/**
+ * What a Resend error proves. A dropped connection or a 5xx says nothing about
+ * the email. Nor does a 409: the same idempotency key is still in flight. The
+ * other 4xx answers are `refused`, and not `not-sent`, which would also hand
+ * the email to the backup provider.
+ */
+function deliveryAfter(statusCode: number | null | undefined): FailedDelivery {
+  const refused =
+    statusCode != null &&
+    statusCode >= 400 &&
+    statusCode < 500 &&
+    statusCode !== 409;
+  return refused ? 'refused' : 'unknown';
+}
+
 let client: Resend | null = null;
 
 function getClient(): Resend {
@@ -78,24 +93,33 @@ export const resendTransport: EmailTransport = {
     const signal = AbortSignal.timeout(RESEND_SEND_TIMEOUT_MS);
     const timedOut = (): TransportResult => ({
       ok: false,
+      delivery: 'unknown',
       error: `Resend send timed out after ${RESEND_SEND_TIMEOUT_MS}ms`,
     });
+    let started = false;
     try {
-      const response = await getClient().emails.send(request, {
+      const resend = getClient();
+      started = true;
+      const response = await resend.emails.send(request, {
         signal,
         ...(email.idempotencyKey && { idempotencyKey: email.idempotencyKey }),
       });
       if (response.error) {
         // The SDK turns an aborted fetch into a generic "Unable to fetch" error.
-        return signal.aborted
-          ? timedOut()
-          : { ok: false, error: response.error.message };
+        if (signal.aborted) return timedOut();
+        const { message, statusCode } = response.error;
+        return {
+          ok: false,
+          error: message,
+          delivery: deliveryAfter(statusCode),
+        };
       }
       return { ok: true, messageId: response.data?.id ?? null };
     } catch (error) {
       if (signal.aborted) return timedOut();
       return {
         ok: false,
+        delivery: started ? 'unknown' : 'refused',
         error: error instanceof Error ? error.message : 'Unknown Resend error',
       };
     }
