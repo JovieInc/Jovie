@@ -90,8 +90,17 @@ export function isBackendUnavailable(code) {
   return code === 127 || code === 255 || code === SLOTS_BUSY_EXIT;
 }
 
+/** Printed by a preflight that never got its host's slot, wherever it ran. */
+export const SLOT_DEFERRED_MARKER = 'PREFLIGHT_SLOT_DEFERRED';
+
 export function prepushDisposition(backend, result) {
   if (result.code === 0) return 'pass';
+  // A local 75 is preflight:changed deferring itself; the push waits its turn.
+  if (
+    result.code === SLOTS_BUSY_EXIT &&
+    (backend === 'local' || result.out?.includes(SLOT_DEFERRED_MARKER))
+  )
+    return 'deferred';
   if (backend === 'actions' && result.code === SLOTS_BUSY_EXIT)
     return 'github-quota-deferred';
   if (backend === 'actions' && result.code === ACTIONS_TRANSPORT_DEFERRED_EXIT)

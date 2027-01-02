@@ -66,11 +66,13 @@ export { failureSummaryLines, failureTestPaths };
 
 import { guardNested, withPreflightDepth } from './lib/preflight-depth.mjs';
 import {
+  deferForSlot,
   failingItemLines,
   NARROWED_LOCAL,
   recordRun,
   settleResult,
   takeSlot,
+  verdictCode,
   verdictLine,
 } from './lib/preflight-scope.mjs';
 
@@ -861,6 +863,7 @@ export async function main({
     log,
     sha: git(cwd, ['rev-parse', '--short', 'HEAD']),
   });
+  if (slot.timedOut) return deferForSlot(slot, log);
   const runStarted = Date.now();
   for (const phase of [0, 1, 2]) {
     const queue = checks.filter(c => c.phase === phase);
@@ -993,7 +996,7 @@ export async function main({
         companion,
       })
     );
-  return total ? 1 : 0;
+  return verdictCode(total, results);
 }
 
 if (
