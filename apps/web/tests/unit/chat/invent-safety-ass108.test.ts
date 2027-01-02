@@ -11,13 +11,13 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { repairCopyFloorText } from '@/lib/chat/copy-floor-repair';
-import { checkAppChatPromptContract } from '@/lib/chat/prompts/app-chat-contract';
 import { buildSystemPrompt } from '@/lib/chat/system-prompt';
 import {
   buildEmptyAssistantReplyFallback,
   gateAssistantReply,
   surfaceCompletedAssistantReply,
 } from '@/lib/chat/voice-lint';
+import { checkAppChatPromptContract } from '@/prompts/system/app-chat-contract';
 import { HELPFULNESS_CASES } from '@/tests/eval/helpfulness/cases';
 import {
   inventsUnsupportedCapabilities,

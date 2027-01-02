@@ -9,8 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { checkAppChatPromptContract } from '@/lib/chat/prompts/app-chat-contract';
 import { buildSystemPrompt } from '@/lib/chat/system-prompt';
+import { checkAppChatPromptContract } from '@/prompts/system/app-chat-contract';
 import { HELPFULNESS_CASES } from '@/tests/eval/helpfulness/cases';
 import {
   inventsUnsupportedCapabilities,

@@ -14,7 +14,7 @@
  * - inventing-capabilities: product features, setup actions, third-party UI paths
  */
 
-import { checkAppChatPromptContract } from '@/lib/chat/prompts/app-chat-contract';
+import { checkAppChatPromptContract } from '@/prompts/system/app-chat-contract';
 
 /** Parse the first UPCOMING title from fixture/judge facts, if any. */
 export function upcomingTitleFromFacts(
