@@ -21,14 +21,19 @@ import {
   docsShaOnMain,
   planDocsDeploy,
 } from '../../docs-deploy-intake.mjs';
+import { settleLinearUsage } from '../linear-usage.mjs';
 import { decideLoginSignal } from '../remediation-signal.mjs';
+import {
+  MATRIX_ATTEMPT,
+  MATRIX_RUN,
+  MATRIX_SHA,
+  MATRIX_SOURCE,
+  matrixJobs,
+  matrixRun,
+} from './helpers/login-matrix-fixture.mjs';
 
 const NOW = Date.parse('2026-10-02T00:00:00.000Z');
 
-const MATRIX_SHA = 'a'.repeat(40);
-const MATRIX_SOURCE = 'e2e-full-matrix.yml:firefox';
-const MATRIX_RUN = 42;
-const MATRIX_ATTEMPT = 2;
 /** @typedef {Record<string, unknown>} MatrixJobFixture */
 /** @typedef {Record<string, unknown>} MatrixRunFixture */
 /** @typedef {{
@@ -44,33 +49,6 @@ const MATRIX_ATTEMPT = 2;
  * strategy?: {matrix: Record<string, unknown>},
  * }> }} WorkflowFixture */
 
-/** @returns {MatrixRunFixture} */
-const matrixRun = () => ({
-  id: MATRIX_RUN,
-  run_attempt: MATRIX_ATTEMPT,
-  head_sha: MATRIX_SHA,
-  path: '.github/workflows/e2e-full-matrix.yml',
-  event: 'repository_dispatch',
-  head_branch: 'main',
-  repository: { full_name: 'JovieInc/Jovie' },
-});
-/** @returns {MatrixJobFixture[]} */
-const matrixJobs = () =>
-  [
-    'Build standalone E2E server',
-    ...['chromium', 'firefox'].flatMap(browser =>
-      [1, 2, 3, 4].map(shard => `E2E (Chrome + Firefox) (${browser}, ${shard})`)
-    ),
-  ].map((name, i) => ({
-    id: 100 + i,
-    name,
-    run_id: MATRIX_RUN,
-    run_attempt: MATRIX_ATTEMPT,
-    head_sha: MATRIX_SHA,
-    status: 'completed',
-    conclusion: 'success',
-    completed_at: '2026-10-19T18:00:00Z',
-  }));
 let matrixDelivery = 0;
 
 /**
@@ -211,6 +189,8 @@ async function matrixIntake({
         : null,
     };
   } finally {
+    // linearRequest records usage in the background, inside `dir`.
+    await settleLinearUsage(process.env);
     log.mockRestore();
     exit.mockRestore();
     vi.unstubAllGlobals();

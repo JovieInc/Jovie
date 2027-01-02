@@ -41,6 +41,9 @@ export function localRepo() {
   git(['init']);
   git(['config', 'user.email', 'test@example.com']);
   git(['config', 'user.name', 'Test']);
+  // Upkeep left running after a commit races cleanup (see quiet-git-config).
+  git(['config', 'maintenance.auto', 'false']);
+  git(['config', 'gc.auto', '0']);
   writeFileSync(path.join(repo, 'base.txt'), 'base');
   git(['add', '.']);
   git(['-c', 'core.hooksPath=/dev/null', 'commit', '-m', 'base']);

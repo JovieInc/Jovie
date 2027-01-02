@@ -4,6 +4,7 @@ import { and, count, sql as drizzleSql, eq } from 'drizzle-orm';
 import { readAuthorizedProfileViews } from '@/lib/analytics/authorized-read';
 import { listEnforcedArtistRules } from '@/lib/artist-rules/store';
 import { getExactProfileAccess } from '@/lib/auth/profile-access';
+import { readAlertFans } from '@/lib/chat/alert-fans.server';
 import { resolveHasMusicLinks } from '@/lib/chat/music-link-presence';
 import { countVisibleReleaseListenLinks } from '@/lib/chat/release-listen-links';
 import type { ArtistContext } from '@/lib/chat/types';
@@ -51,7 +52,7 @@ export async function fetchArtistContext(
 
   // Release listen links render on the public profile too.
   const releaseListenCount = countVisibleReleaseListenLinks(profileId);
-  const [linkCounts, tippingStats, profileViews, artistRules] =
+  const [linkCounts, tippingStats, profileViews, artistRules, alertFans] =
     await Promise.all([
       db
         .select({
@@ -81,6 +82,7 @@ export async function fetchArtistContext(
         });
         return [];
       }),
+      readAlertFans(profileId),
     ]);
 
   return {
@@ -94,6 +96,7 @@ export async function fetchArtistContext(
     spotifyUrl: result.spotifyUrl,
     appleMusicUrl: result.appleMusicUrl,
     profileViews,
+    alertFans,
     hasSocialLinks: Number(linkCounts?.totalActive ?? 0) > 0,
     hasMusicLinks: resolveHasMusicLinks({
       dspSocialLinkCount: Number(linkCounts?.musicActive ?? 0),

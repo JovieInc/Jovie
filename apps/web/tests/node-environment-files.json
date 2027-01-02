@@ -302,6 +302,7 @@
   "lib/canonical/creator-username.test.ts",
   "lib/canonical/external-url.test.ts",
   "lib/catalog/collaborator-signal-matching.test.ts",
+  "lib/chat/alert-fans.test.ts",
   "lib/chat/chat-tool-inventory.test.ts",
   "lib/chat/context-label.test.ts",
   "lib/chat/conversation-access.test.ts",
