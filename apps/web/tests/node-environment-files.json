@@ -2284,6 +2284,7 @@
   "tests/unit/youtube-library/import-channel.test.ts",
   "tests/unit/youtube-library/isrc.test.ts",
   "tests/unit/youtube-library/link-inspect.test.ts",
+  "tests/unit/youtube-library/link-swap.test.ts",
   "tests/unit/youtube-library/public-artist-videos.test.ts",
   "tests/unit/youtube-revival/queue.test.ts",
   "tests/unit/youtube/",
