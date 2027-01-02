@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { APP_ROUTES } from '@/constants/routes';
+import { loadReleaseDrafts } from '@/lib/approvals/release-draft-producer.server';
 import { isCanonicalUuid } from '@/lib/auth/profile-access';
 import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
@@ -42,6 +43,7 @@ import {
 import { loadAppShellRouteContext } from '../app-shell-route-context';
 import { LibraryPageClient } from './LibraryPageClient';
 import { CatalogPromotionComposer } from './promotion/[releaseId]/CatalogPromotionComposer';
+import { ReleaseDraftProvider } from './ReleaseDraftCopies';
 
 export const runtime = 'nodejs';
 
@@ -123,6 +125,16 @@ export default async function LibraryPage({
       return [];
     });
   const profileId = selectedProfile?.id ?? null;
+  const copies = profileId
+    ? loadReleaseDrafts(routeContext.userId, new Date(), profileId)
+        .then(({ manual }) => Object.fromEntries(manual))
+        .catch((error: unknown) => {
+          void captureError('Manual drafts unavailable in Work', error, {
+            route: APP_ROUTES.LIBRARY,
+          });
+          return {};
+        })
+    : {};
   let merchCards: Awaited<ReturnType<typeof getLibraryMerchCardsForProfile>> =
     [];
   let archivedMerchCards: Awaited<
@@ -301,23 +313,25 @@ export default async function LibraryPage({
 
   return (
     <HydrateClient state={getDehydratedState()}>
-      <LibraryPageClient
-        creatorProfileId={profileId ?? 'unavailable'}
-        merchCards={merchCards}
-        archivedMerchCards={archivedMerchCards}
-        archivedReleases={archivedReleases}
-        approvalStatusByAssetId={approvalStatusByAssetId}
-        profileVisibilityByAssetId={profileVisibilityByAssetId}
-        assetShareByAssetId={assetShareByAssetId}
-        creatorDocuments={creatorDocuments}
-        creatorDocumentsNextCursor={creatorDocumentsNextCursor}
-        creatorDocumentsLoadFailed={creatorDocumentsLoadFailed}
-        youtubeVideos={youtubeVideos}
-        youtubeConnected={youtubeConnected}
-        teleprompterTakes={teleprompterTakes}
-        relationships={relationships}
-        postReleaseBundle={postReleaseBundle}
-      />
+      <ReleaseDraftProvider drafts={await copies}>
+        <LibraryPageClient
+          creatorProfileId={profileId ?? 'unavailable'}
+          merchCards={merchCards}
+          archivedMerchCards={archivedMerchCards}
+          archivedReleases={archivedReleases}
+          approvalStatusByAssetId={approvalStatusByAssetId}
+          profileVisibilityByAssetId={profileVisibilityByAssetId}
+          assetShareByAssetId={assetShareByAssetId}
+          creatorDocuments={creatorDocuments}
+          creatorDocumentsNextCursor={creatorDocumentsNextCursor}
+          creatorDocumentsLoadFailed={creatorDocumentsLoadFailed}
+          youtubeVideos={youtubeVideos}
+          youtubeConnected={youtubeConnected}
+          teleprompterTakes={teleprompterTakes}
+          relationships={relationships}
+          postReleaseBundle={postReleaseBundle}
+        />
+      </ReleaseDraftProvider>
     </HydrateClient>
   );
 }

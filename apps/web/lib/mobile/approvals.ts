@@ -15,6 +15,7 @@ import {
   type QueuedApproval,
 } from '@/lib/approvals/queue';
 import {
+  isReleaseDraftActionable,
   releaseDraftPayloadSchema,
   releaseDraftSteps,
 } from '@/lib/approvals/release-draft-item';
@@ -182,12 +183,13 @@ function draftDecisions(item: QueuedApproval): ApprovalDecision[] {
   if (item.workspace !== 'customer' || item.risk !== 'outbound') return [];
   const parsed = releaseDraftPayloadSchema.safeParse(item.payload);
   if (!parsed.success) return [];
-  const { channel, hold } = parsed.data;
+  const { hold } = parsed.data;
   const steps = releaseDraftSteps(hold);
   const decisions: ApprovalDecision[] = [];
   if (
     (steps.includes('approve') || steps.includes('retry')) &&
-    (channel !== 'sms' || item.requestedSchema?.required?.includes('confirm'))
+    isReleaseDraftActionable(parsed.data) &&
+    item.requestedSchema?.required?.includes('confirm')
   ) {
     decisions.push('approve');
   }

@@ -1,8 +1,16 @@
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ARTIST,
+  fixtureStepOutputs,
+  PROFILE,
+  SOCIAL_DRAFT,
+} from '@/lib/approvals/__tests__/release-draft.fixtures';
+import { workflowRuns } from '@/lib/db/schema/connectors';
 
 const mocks = vi.hoisted(() => ({
   captureError: vi.fn(),
+  runs: [] as unknown[],
   fetchQuery: vi.fn(),
   getDspMatchesForProfile: vi.fn(),
   getLibraryAssetShareMapForProfile: vi.fn(),
@@ -23,8 +31,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/db', () => ({
   db: {
     select: vi.fn(() => ({
-      from: vi.fn(() => ({
-        where: vi.fn(() => ({ limit: vi.fn(() => Promise.resolve([])) })),
+      from: vi.fn((table: unknown) => ({
+        where: vi.fn(() =>
+          table === workflowRuns
+            ? Promise.resolve(mocks.runs)
+            : { limit: vi.fn(() => Promise.resolve([])) }
+        ),
       })),
     })),
   },
@@ -130,11 +142,18 @@ const privateDocument = {
   updatedAt: '2026-08-18T00:00:00.000Z',
 };
 
-function getClientProps(result: Awaited<ReturnType<typeof LibraryPage>>) {
+function getDraftProps(result: Awaited<ReturnType<typeof LibraryPage>>) {
   const hydrate = result as ReactElement<{
-    children: ReactElement<Record<string, unknown>>;
+    children: ReactElement<{
+      drafts: Record<string, unknown>;
+      children: ReactElement<Record<string, unknown>>;
+    }>;
   }>;
   return hydrate.props.children.props;
+}
+
+function getClientProps(result: Awaited<ReturnType<typeof LibraryPage>>) {
+  return getDraftProps(result).children.props;
 }
 
 function renderLibraryPage(section?: string, view?: string) {
@@ -156,6 +175,7 @@ function dspMatchesCalls() {
 describe('LibraryPage private document boundary', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.runs = [];
     mocks.loadAppShellRouteContext.mockResolvedValue({
       ok: true,
       userId: 'user_1',
@@ -191,6 +211,45 @@ describe('LibraryPage private document boundary', () => {
     mocks.loadArtistHandleForProfile.mockResolvedValue(null);
     mocks.getLibraryAssetShareMapForProfile.mockResolvedValue(new Map());
     mocks.listTeleprompterTakes.mockResolvedValue([]);
+  });
+
+  it('passes only manual copies for the selected artist to the Work inspector', async () => {
+    const outputs = fixtureStepOutputs([SOCIAL_DRAFT]);
+    mocks.runs = [
+      { id: 'run', stepOutputs: outputs },
+      {
+        id: 'other',
+        stepOutputs: {
+          ...outputs,
+          releaseId: 'different-song',
+          designPartner: {
+            ...outputs.designPartner,
+            creatorProfileId: profileId,
+          },
+        },
+      },
+    ];
+    mocks.loadAppShellRouteContext.mockResolvedValueOnce({
+      ok: true,
+      userId: ARTIST,
+      dashboardData: {
+        selectedProfile: {
+          id: PROFILE,
+          username: 'indigokites',
+          usernameNormalized: 'indigokites',
+        },
+      },
+    });
+    const result = await renderLibraryPage();
+    expect(getDraftProps(result).drafts).toEqual({
+      'release-1': [
+        {
+          platform: 'Instagram',
+          body: SOCIAL_DRAFT.body,
+          reason: 'Copy this draft to post it yourself.',
+        },
+      ],
+    });
   });
 
   it('authorizes the selected profile before listing private documents', async () => {

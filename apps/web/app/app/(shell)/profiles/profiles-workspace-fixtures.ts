@@ -117,3 +117,10 @@ export type SuggestionFixture = {
   readonly externalUrl: string | null;
   readonly confidence: number | null;
 };
+
+export const catalogEvidence = {
+  sourceCount: 1,
+  sourceTypes: ['identity_link'],
+  confidence: 0.7,
+  reason: 'Your catalog lists this page.',
+};

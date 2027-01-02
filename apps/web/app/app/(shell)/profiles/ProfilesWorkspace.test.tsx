@@ -1,4 +1,5 @@
 import {
+  catalogEvidence,
   data,
   dataWithConnector,
   type SuggestionFixture,
@@ -320,6 +321,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
           rank: null,
           identityEvidence: {
             sourceCount: 2,
+            reason: 'Your profile links to this page.',
             sourceTypes: ['identity_link', 'social_link'],
             confidence: 0.83,
           },
@@ -356,9 +358,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText('Is this you?')).toBeInTheDocument();
     expect(
-      screen.getByText(
-        '2 live sources · public identity link, linked social profile · 83% match'
-      )
+      screen.getByText('Your profile links to this page.')
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Yes' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'No' })).toBeEnabled();
@@ -385,11 +385,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
         qualificationStatus: index === 5 ? 'conflicting' : 'suggested',
         isOfficial: false,
         monitoringState: index === 0 ? 'locked' : 'active',
-        identityEvidence: {
-          sourceCount: 1,
-          sourceTypes: ['identity_link'],
-          confidence: 0.7,
-        },
+        identityEvidence: catalogEvidence,
       })
     );
     vi.mocked(globalThis.fetch).mockImplementation(async input =>
@@ -421,9 +417,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).toBe(pendingRows[0].id);
     const rail = renderRegisteredRail();
     expect(screen.getByText('Is this you?')).toBeVisible();
-    expect(
-      screen.getByText('1 live source · public identity link · 70% match')
-    ).toBeVisible();
+    expect(screen.getByText('Your catalog lists this page.')).toBeVisible();
     for (const name of ['Yes', 'No', 'Unsure']) {
       expect(screen.getByRole('button', { name })).toBeEnabled();
     }
@@ -493,11 +487,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
           label: 'Possible 7Digital Page',
           platform: 'seven_digital',
           qualificationStatus: 'suggested',
-          identityEvidence: {
-            sourceCount: 1,
-            sourceTypes: ['identity_link'],
-            confidence: 0.61,
-          },
+          identityEvidence: catalogEvidence,
         },
       ],
     });
@@ -652,6 +642,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
           handle: null,
           url: 'https://example.com/wiki/tim',
           trackedUrl: null,
+          identityEvidence: catalogEvidence,
           qualificationStatus: 'suggested',
           isOfficial: false,
           monitoringState: 'unavailable',
@@ -754,7 +745,12 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).toContain('justify-between');
     expect(screen.getByText('TikTok')).toBeInTheDocument();
     expect(screen.getByText('YouTube')).toBeInTheDocument();
-    expect(screen.getByText('Fan Wiki')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Possible Pages' })).getByText(
+        'Fan Wiki'
+      )
+    ).toBeVisible();
+    expect(screen.queryByText('Is this you?')).not.toBeInTheDocument();
 
     // JOV-8964: Add Profile lives in the page toolbar (next to Review
     // Suggestions), not the floating shell-header registration slot.
@@ -767,7 +763,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     renderRegisteredRail();
     expect(await screen.findByText('Review Suggestions')).toBeInTheDocument();
     expect(
-      screen.getByText('2 suggested profiles to review.')
+      screen.getByText('3 suggested profiles to review.')
     ).toBeInTheDocument();
   });
 
@@ -1009,6 +1005,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       rows: [
         ...dogfoodPlatforms.map(label => connectedRow(label)),
         connectedRow('7digital', {
+          identityEvidence: catalogEvidence,
           qualificationStatus: 'suggested',
           kind: 'authority',
         }),

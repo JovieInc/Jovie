@@ -54,10 +54,10 @@ export function isUnconfirmedSendToShow(
   );
 }
 
-const PLATFORM_NAMES = {
+export const PLATFORM_NAMES = {
   instagram: 'Instagram',
   tiktok: 'TikTok',
-  sms: 'text',
+  sms: 'Fan text',
 } as const satisfies Record<ReleaseDistributionDraft['platform'], string>;
 
 const SEND_CONFIRMATION_SCHEMA: ApprovalRequestedSchema = {
@@ -81,6 +81,7 @@ export function releaseDraftRevision(input: {
   readonly runId: string;
   readonly draft: ReleaseDistributionDraft;
   readonly draftedBeforeChecks: boolean;
+  readonly approxRecipients: number | null;
 }): string {
   const { runId, draft, draftedBeforeChecks } = input;
   return createHash('sha256')
@@ -94,32 +95,11 @@ export function releaseDraftRevision(input: {
         draft.hold?.code ?? null,
         draft.hold?.checkedAt ?? null,
         draftedBeforeChecks,
+        input.approxRecipients,
       ])
     )
     .digest('hex')
     .slice(0, 32);
-}
-
-function audienceFact(
-  draft: ReleaseDistributionDraft,
-  approxRecipients: number | null
-): string {
-  if (draft.channel !== 'sms') {
-    return `Jovie can't post to ${PLATFORM_NAMES[draft.platform]} for you yet, so approving won't post it.`;
-  }
-  if (approxRecipients === null) {
-    return "We couldn't count the fans who agreed to get texts.";
-  }
-  if (approxRecipients === 0) {
-    return 'No fans have agreed to get texts yet, so nobody would get this.';
-  }
-  return `Goes to about ${approxRecipients.toLocaleString('en-US')} fans who agreed to get texts.`;
-}
-
-function titleFor(draft: ReleaseDistributionDraft, releaseTitle: string) {
-  return draft.channel === 'sms'
-    ? `Text your fans about "${releaseTitle}"?`
-    : `Approve the ${PLATFORM_NAMES[draft.platform]} post for "${releaseTitle}"?`;
 }
 
 export function projectReleaseDraft(input: {
@@ -166,7 +146,12 @@ export function projectReleaseDraft(input: {
     const claimedAt = Date.parse(draft.hold?.checkedAt ?? '');
     return {
       sourceRef: releaseDraftSourceRef(runId, draft.id),
-      revision: releaseDraftRevision({ runId, draft, draftedBeforeChecks }),
+      revision: releaseDraftRevision({
+        runId,
+        draft,
+        draftedBeforeChecks,
+        approxRecipients,
+      }),
       title: `Sending started for "${releaseTitle}"`,
       recommendation: hold?.reason ?? '',
       facts: [],
@@ -184,16 +169,29 @@ export function projectReleaseDraft(input: {
     };
   }
 
+  if (
+    draft.channel !== 'sms' ||
+    draft.platform !== 'sms' ||
+    !approxRecipients ||
+    approxRecipients < 0
+  ) {
+    throw new Error('A release approval requires a reachable text audience.');
+  }
+
   return {
     sourceRef: releaseDraftSourceRef(runId, draft.id),
-    revision: releaseDraftRevision({ runId, draft, draftedBeforeChecks }),
-    title: titleFor(draft, releaseTitle),
-    recommendation: hold
-      ? hold.reason
-      : draft.channel === 'sms'
-        ? 'Read the text first. It goes out when you confirm.'
-        : 'Read the post first.',
-    facts: [audienceFact(draft, approxRecipients)],
+    revision: releaseDraftRevision({
+      runId,
+      draft,
+      draftedBeforeChecks,
+      approxRecipients,
+    }),
+    title: `Text your fans about "${releaseTitle}"?`,
+    recommendation:
+      hold?.reason ?? 'Read the text first. It goes out when you confirm.',
+    facts: [
+      `Goes to about ${approxRecipients.toLocaleString('en-US')} fans who agreed to get texts.`,
+    ],
     risk: 'outbound',
     screenshotUrl: null,
     decisionDefault: null,

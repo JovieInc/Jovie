@@ -8,6 +8,11 @@ import {
 } from './item-types';
 
 describe('approval item type registry', () => {
+  it.each(APPROVAL_ITEM_TYPES)('$id declares what Yes changes', type => {
+    expect(type.effect?.trim()).toBeTruthy();
+    expect(type.effect.trim()).not.toMatch(/^(none|nothing|no effect|n\/a)$/i);
+  });
+
   it('registers unique ids prefixed with their product', () => {
     const ids = APPROVAL_ITEM_TYPES.map(type => type.id);
     expect(new Set(ids).size).toBe(ids.length);

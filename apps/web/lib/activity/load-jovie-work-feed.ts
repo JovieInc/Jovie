@@ -13,6 +13,7 @@ import {
   mapWorkflowRunToJovieWorkItem,
   mergeJovieWorkItems,
 } from '@/lib/activity/jovie-work-feed';
+import { loadReleaseDrafts } from '@/lib/approvals/release-draft-producer.server';
 import { isCreatorInboxSourceKind } from '@/lib/connectors/creator-inbox-source-policy';
 import { creatorInboxSourceCondition } from '@/lib/connectors/creator-inbox-source-policy.server';
 import { resolveReleaseOutcomeMeasurementState } from '@/lib/connectors/workflows/outcome-attribution';
@@ -28,6 +29,7 @@ import { discogReleases } from '@/lib/db/schema/content';
 import { fanReleaseNotifications } from '@/lib/db/schema/dsp-enrichment';
 import { merchFulfillmentJobs, merchOrders } from '@/lib/db/schema/merch';
 import { metadataSubmissionRequests } from '@/lib/db/schema/metadata-submissions';
+import { RELEASE_TO_REVENUE_WORKFLOW_KIND } from '@/lib/release-to-revenue/types';
 import type { ActivityRange } from '@/lib/validation/schemas/dashboard/activity';
 
 const RANGE_MS_MAP: Record<ActivityRange, number> = {
@@ -114,7 +116,13 @@ export async function loadJovieWorkFeed(
           eq(workflowRuns.userId, input.userId),
           creatorInboxSourceCondition(workflowRuns.kind),
           input.phase === 'completed'
-            ? eq(workflowRuns.status, 'completed')
+            ? or(
+                eq(workflowRuns.status, 'completed'),
+                and(
+                  eq(workflowRuns.kind, RELEASE_TO_REVENUE_WORKFLOW_KIND),
+                  eq(workflowRuns.status, 'waiting_for_approval')
+                )
+              )
             : undefined,
           or(
             gte(workflowRuns.updatedAt, since),
@@ -277,9 +285,27 @@ export async function loadJovieWorkFeed(
       .limit(perSourceLimit),
   ]);
 
+  const drafts = workflowRows.some(
+    row =>
+      row.kind === RELEASE_TO_REVENUE_WORKFLOW_KIND &&
+      row.status === 'waiting_for_approval'
+  )
+    ? await loadReleaseDrafts(input.userId, new Date(), input.creatorProfileId)
+    : null;
   const items: JovieWorkItem[] = [
     ...workflowRows
       .filter(row => isCreatorInboxSourceKind(row.kind))
+      .flatMap(row => {
+        if (
+          row.kind !== RELEASE_TO_REVENUE_WORKFLOW_KIND ||
+          row.status !== 'waiting_for_approval'
+        )
+          return [row];
+        if (!drafts?.runIds.has(row.id)) return [];
+        if (drafts.waiting.has(row.id))
+          return input.phase === 'completed' ? [] : [row];
+        return [{ ...row, status: 'completed' as const }];
+      })
       .map(row =>
         mapWorkflowRunToJovieWorkItem({
           id: row.id,

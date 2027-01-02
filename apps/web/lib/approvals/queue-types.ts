@@ -194,7 +194,7 @@ export interface ApprovalCloseGuard {
 
 export interface ApprovalQueueStore {
   get(id: string): Promise<QueuedApproval | null>;
-  /** Dedupe keys that already have an item in any state. */
+  /** Already seen keys, excluding withdrawn, unanswered release drafts. */
   existingDedupeKeys(keys: readonly string[]): Promise<ReadonlySet<string>>;
   /** The open item for a source ref, else its newest closed one. */
   findBySourceRef(

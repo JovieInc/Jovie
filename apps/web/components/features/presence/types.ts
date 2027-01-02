@@ -38,6 +38,8 @@ export interface ProfileWorkspaceSurfaceRow {
   /** Jovie page links out to this surface; undefined = not observed. */
   readonly linksOut?: boolean;
   readonly identityEvidence?: {
+    readonly reason?: string | null;
+    readonly settled?: boolean;
     readonly sourceCount: number;
     readonly sourceTypes: readonly string[];
     readonly confidence: number | null;

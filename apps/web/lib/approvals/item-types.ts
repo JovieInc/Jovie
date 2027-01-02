@@ -22,6 +22,7 @@ export interface ApprovalItemType {
   /** One line for the inbox filter and the audit view. */
   readonly label: string;
   /** Answers a person may give; `cancel` only where the source can take it. */
+  readonly effect: string;
   readonly actions: readonly ApprovalAction[];
 }
 
@@ -33,6 +34,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'ov',
     source: 'summer',
     label: 'Summer approval',
+    effect: 'Release the Summer card for execution',
     actions: DECIDE,
   },
   {
@@ -40,6 +42,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'ov',
     source: 'linear',
     label: 'Linear: needs Tim',
+    effect: 'Resolve the Linear decision request',
     actions: DECIDE,
   },
   {
@@ -47,6 +50,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'ov',
     source: 'visual',
     label: 'Visual QA',
+    effect: 'Record the visual review result',
     actions: DECIDE,
   },
   {
@@ -54,6 +58,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'ov',
     source: 'design',
     label: 'Design proposal',
+    effect: 'Select the proposed design',
     actions: DECIDE,
   },
   {
@@ -61,6 +66,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'ov',
     source: 'certification',
     label: 'Certification',
+    effect: 'Record the certification result',
     actions: DECIDE,
   },
   {
@@ -68,6 +74,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'ov',
     source: 'would-you-buy',
     label: 'Would you buy?',
+    effect: 'Record a positive purchase signal',
     actions: DECIDE,
   },
   {
@@ -75,6 +82,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'ov',
     source: 'taste',
     label: 'Taste call',
+    effect: 'Record the preferred option',
     actions: DECIDE,
   },
   {
@@ -82,6 +90,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'ov',
     source: 'ovie-bounded',
     label: 'Ovie action',
+    effect: 'Authorize the bounded action',
     actions: DECIDE,
   },
   {
@@ -89,6 +98,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'customer',
     source: 'profile-approval',
     label: 'Profile change',
+    effect: 'Apply the proposed profile change',
     actions: DECIDE,
   },
   {
@@ -96,6 +106,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'customer',
     source: 'connector-action',
     label: 'Connected account action',
+    effect: 'Authorize the suggested account action',
     actions: DECIDE,
   },
   {
@@ -103,6 +114,7 @@ export const APPROVAL_ITEM_TYPES = [
     workspace: 'customer',
     source: 'release-draft',
     label: 'Release draft',
+    effect: 'Send the text to consenting fans',
     actions: DECIDE,
   },
 ] as const satisfies readonly ApprovalItemType[];

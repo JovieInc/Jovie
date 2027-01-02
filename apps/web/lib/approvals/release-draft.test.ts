@@ -71,17 +71,15 @@ describe('release draft inbox item', () => {
     expect(isValidApprovalContent(requested, null)).toBe(false);
     expect(isValidApprovalContent(requested, { confirm: 'yes' })).toBe(false);
     expect(isValidApprovalContent(requested, { confirm: 'send' })).toBe(true);
-    expect(project(SOCIAL_DRAFT).requestedSchema).toBeNull();
   });
 
-  it('says a social post is not posted for the artist', () => {
-    const item = project(SOCIAL_DRAFT);
-    expect(item.facts).toEqual([
-      "Jovie can't post to Instagram for you yet, so approving won't post it.",
-    ]);
-    expect(
-      releaseDraftPayloadSchema.parse(item.payload).approxRecipients
-    ).toBeNull();
+  it('cannot construct a question without a delivery channel and audience', () => {
+    expect(() => project(SOCIAL_DRAFT)).toThrow(/text audience/);
+    for (const approxRecipients of [0, null]) {
+      expect(() => project(fixtureDraft(), { approxRecipients })).toThrow(
+        /text audience/
+      );
+    }
   });
 
   it.each([

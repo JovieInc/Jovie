@@ -75,3 +75,23 @@ export function parseReleaseDraftSourceRef(
     draftId: sourceRef.slice(separator + 1),
   };
 }
+
+/** A send notice is informational. Only a deliverable text can ask for Yes. */
+export function isReleaseDraftActionable(value: unknown): boolean {
+  const result = releaseDraftPayloadSchema.safeParse(value);
+  if (!result.success) return false;
+  const { channel, platform, approxRecipients, hold } = result.data;
+  return (
+    hold?.code === 'send-unconfirmed' ||
+    (channel === 'sms' &&
+      platform === 'sms' &&
+      (approxRecipients ?? 0) > 0 &&
+      hold?.code !== 'drafted-before-checks')
+  );
+}
+
+export interface ManualDraft {
+  platform: string;
+  body: string;
+  reason: string;
+}

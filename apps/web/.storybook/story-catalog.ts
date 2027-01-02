@@ -55,6 +55,10 @@ export const FULL_CATALOG_STORIES = [
   },
   {
     directory: '../app/app',
+    files: '[(]shell[)]/library/ReleaseDraftCopies.stories.tsx',
+  },
+  {
+    directory: '../app/app',
     files: '[(]shell[)]/library/kit-artboard/KitArtboard.stories.tsx',
   },
   // packages/ui atoms — highest-reuse surface; must enter Storybook

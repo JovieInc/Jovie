@@ -1,5 +1,6 @@
 import type { ProfileSuggestion } from '@/app/api/suggestions/route';
-import type { ProfileWorkspaceSurfaceRow } from './data';
+import { fetchWithTimeout } from '@/lib/queries';
+import type { ProfileWorkspaceRow, ProfileWorkspaceSurfaceRow } from './data';
 
 export type ConnectionSuggestion = ProfileSuggestion & {
   readonly type: 'dsp_match' | 'social_link';
@@ -81,14 +82,10 @@ export function suggestionIdentityKey(
   return suggestionIdentity(suggestion).trim().toLowerCase().replace(/^@/, '');
 }
 
-export function formatConfidence(confidence: number | null): string | null {
-  if (confidence === null) return null;
-  return `${Math.round(confidence * 100)}% match`;
-}
-
 export function suggestionContext(suggestion: ConnectionSuggestion): string {
-  const confidence = formatConfidence(suggestion.confidence);
-  return [suggestion.subtitle, confidence].filter(Boolean).join(' · ');
+  return (
+    suggestion.subtitle || 'Check this page before adding it to your profile.'
+  );
 }
 
 export function sortConnectionSuggestions(
@@ -195,4 +192,54 @@ export function describeSuggestionCount(
     return 'Could not load suggestions. Open review to retry.';
   if (count === 0) return 'No suggested profiles are waiting for review.';
   return `${count} suggested ${count === 1 ? 'profile' : 'profiles'} to review.`;
+}
+
+export async function fetchConnectionSuggestions(
+  profileId: string,
+  signal?: AbortSignal
+): Promise<ConnectionSuggestion[]> {
+  const data = await fetchWithTimeout<SuggestionsApiResponse>(
+    `/api/suggestions?profileId=${encodeURIComponent(profileId)}`,
+    { signal }
+  );
+
+  if (!data.success) {
+    throw new Error(data.error ?? 'Failed to load suggestions');
+  }
+
+  return (data.suggestions ?? []).filter(isConnectionSuggestion);
+}
+
+function isConnectionSuggestion(
+  suggestion: ProfileSuggestion
+): suggestion is ConnectionSuggestion {
+  return (
+    (suggestion.type === 'dsp_match' || suggestion.type === 'social_link') &&
+    typeof suggestion.externalUrl === 'string' &&
+    suggestion.externalUrl.trim().length > 0
+  );
+}
+
+export function connectionDisplayUrl(row: ProfileWorkspaceRow): string {
+  return row.rowType === 'surface' && row.kind === 'social'
+    ? (row.trackedUrl ?? row.url)
+    : row.url;
+}
+
+export function connectionUrlDisplay(row: ProfileWorkspaceRow): string {
+  const displayUrl = connectionDisplayUrl(row);
+  if (row.handle && displayUrl === row.url) return row.handle;
+  try {
+    const url = new URL(displayUrl);
+    const host = url.hostname.replace(/^www\./, '');
+    const path = url.pathname.replace(/^\/+|\/+$/g, '');
+    if (!path) return host;
+    try {
+      return `${host} · ${decodeURIComponent(path)}`;
+    } catch {
+      return `${host} · ${path}`;
+    }
+  } catch {
+    return displayUrl;
+  }
 }

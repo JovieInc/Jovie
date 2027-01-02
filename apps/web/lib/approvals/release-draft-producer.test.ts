@@ -47,7 +47,7 @@ vi.mock('@/lib/release-to-revenue/draft-readiness', () => ({
     facts ? null : HOLDS['release-missing'],
 }));
 
-const { releaseDraftProducer } = await import(
+const { releaseDraftProducer, loadReleaseDrafts } = await import(
   './release-draft-producer.server'
 );
 const identity = { workspace: 'customer', recipientUserId: ARTIST } as const;
@@ -56,12 +56,12 @@ function setRun(stepOutputs: ReleaseToRevenueRunStepOutputs) {
   harness.runs = [{ id: RUN, stepOutputs }];
 }
 
-function queue() {
+function queue(producer = releaseDraftProducer) {
   const memory = createMemoryApprovalQueueStore();
   let ids = 0;
   return createApprovalQueue({
     store: memory.store,
-    producers: [releaseDraftProducer],
+    producers: [producer],
     clock: () => NOW,
     newId: () => {
       ids += 1;
@@ -87,7 +87,6 @@ describe('release draft producer', () => {
     const items = await payloads();
     expect(items.map(item => [item.draftId, item.approxRecipients])).toEqual([
       ['sms-1', 2],
-      ['ig-1', null],
     ]);
     expect(items.every(item => item.hold === null)).toBe(true);
   });
@@ -101,7 +100,7 @@ describe('release draft producer', () => {
     expect(second.map(item => [item.id, item.revision])).toEqual(
       first.map(item => [item.id, item.revision])
     );
-    expect(first).toHaveLength(2);
+    expect(first).toHaveLength(1);
   });
 
   it('keeps the item when a release goes missing after it opened', async () => {
@@ -133,6 +132,34 @@ describe('release draft producer', () => {
     );
   });
 
+  it.each([0, null])(
+    'rejects a producer regression with audience %s at the queue boundary',
+    async count => {
+      const [ask] = await releaseDraftProducer.produce({ identity, now: NOW });
+      const payload = releaseDraftPayloadSchema.parse(ask.payload);
+      const inbox = queue({
+        ...releaseDraftProducer,
+        produce: async () => [
+          { ...ask, payload: { ...payload, approxRecipients: count } },
+        ],
+      });
+      await inbox.refill(identity, { force: true });
+      expect(await inbox.listOpen(identity)).toEqual([]);
+    }
+  );
+
+  it('withdraws an open approval on count failure and restores it once on recovery', async () => {
+    const inbox = queue();
+    await inbox.refill(identity, { force: true });
+    harness.phones = new Error('unavailable');
+    await inbox.refill(identity, { force: true });
+    expect(await inbox.listOpen(identity)).toEqual([]);
+    harness.phones = ['one', 'two'];
+    await inbox.refill(identity, { force: true });
+    await inbox.refill(identity, { force: true });
+    expect(await inbox.listOpen(identity)).toHaveLength(1);
+  });
+
   it('skips a run made for someone else', async () => {
     setRun(fixtureStepOutputs([fixtureDraft()], VISITOR));
     expect(await payloads()).toEqual([]);
@@ -146,35 +173,53 @@ describe('release draft producer', () => {
         { ...SOCIAL_DRAFT, status: 'rejected' },
       ])
     );
-    const items = await payloads();
-    expect(items).toHaveLength(1);
-    expect(items[0]?.approxRecipients).toBeNull();
+    expect(await payloads()).toEqual([]);
+    expect(
+      (await loadReleaseDrafts(ARTIST, NOW)).manual.get('release-1')?.[0]
+        ?.reason
+    ).toContain("couldn't count");
   });
 
-  it('holds drafts written before the checks, read-only', async () => {
+  it('keeps pre-check drafts out of approvals', async () => {
     setRun(
       fixtureStepOutputs([
         fixtureDraft({ createdAt: '2026-12-20T09:00:00.000Z' }),
-        { ...SOCIAL_DRAFT, createdAt: '2026-12-20T09:00:00.000Z' },
       ])
     );
-    const asks = await releaseDraftProducer.produce({ identity, now: NOW });
-    const items = asks.map(ask => releaseDraftPayloadSchema.parse(ask.payload));
-    expect(items.map(item => item.hold?.code)).toEqual([
-      'drafted-before-checks',
-      'drafted-before-checks',
+    expect(await payloads()).toEqual([]);
+    expect(harness.writes).toBe(0);
+  });
+
+  it('offers only the newest copy per song and platform in Work and closes the wait without writing', async () => {
+    harness.phones = [];
+    setRun(
+      fixtureStepOutputs([
+        fixtureDraft(),
+        SOCIAL_DRAFT,
+        {
+          ...SOCIAL_DRAFT,
+          id: 'new',
+          createdAt: NOW.toISOString(),
+          body: 'Newer words',
+        },
+      ])
+    );
+    const inbox = queue();
+    await inbox.refill(identity, { force: true });
+    expect(await inbox.listOpen(identity)).toEqual([]);
+    const result = await loadReleaseDrafts(ARTIST, NOW);
+    expect(result.waiting.size).toBe(0);
+    expect(result.manual.get('release-1')?.map(item => item.body)).toEqual([
+      fixtureDraft().body,
+      'Newer words',
     ]);
-    expect(asks.every(ask => ask.requestedSchema === null)).toBe(true);
     expect(harness.writes).toBe(0);
   });
 
   it('shows a release-missing precheck hold without saving it', async () => {
     harness.timing = null;
     const items = await payloads();
-    expect(items.map(item => item.hold?.code)).toEqual([
-      'release-missing',
-      'release-missing',
-    ]);
+    expect(items.map(item => item.hold?.code)).toEqual(['release-missing']);
     expect(items.every(item => item.hold?.source === 'precheck')).toBe(true);
     expect(harness.writes).toBe(0);
   });

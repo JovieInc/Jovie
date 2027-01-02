@@ -48,6 +48,17 @@ describe('release draft decision', () => {
     harness.draft = fixtureDraft();
   });
 
+  it('refuses a stale social approval before dispatch', async () => {
+    harness.draft = fixtureDraft({
+      channel: 'social_post',
+      platform: 'instagram',
+    });
+    await expect(decide('approve')).resolves.toEqual({
+      outcome: 'unsupported',
+    });
+    expect(harness.approve).not.toHaveBeenCalled();
+  });
+
   it('approves through the draft decide path as the artist', async () => {
     harness.approve.mockResolvedValue({ ok: true });
     await expect(decide('approve')).resolves.toEqual({

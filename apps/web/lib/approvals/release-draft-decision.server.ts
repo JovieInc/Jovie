@@ -47,7 +47,12 @@ export const decideReleaseDraftAtSource: ApprovalSourceDecider = async ({
   const draft = await findDraft();
   if (!draft) return { outcome: 'closed' };
   if (draft.status !== 'pending') return answered(draft.status);
-  if (decision === 'approve' && isDraftedBeforeChecks(draft)) {
+  if (
+    decision === 'approve' &&
+    (draft.channel !== 'sms' ||
+      draft.platform !== 'sms' ||
+      isDraftedBeforeChecks(draft))
+  ) {
     return { outcome: 'unsupported' };
   }
 
