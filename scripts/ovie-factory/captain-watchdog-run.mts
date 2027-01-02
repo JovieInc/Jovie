@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import type { LinearClient } from '../../packages/api-client/linear.ts';
 import {
   type Captain,
+  classify,
   type Decision,
   decide,
   emptyState,
@@ -21,6 +22,11 @@ import {
   type State,
 } from './captain-watchdog.mts';
 import { linear } from './dispatch.mts';
+import {
+  actionRunUrl,
+  creditPauseFailure,
+  reportCapyCreditStall,
+} from './dispatch-credit-gate.mts';
 import { fileOrComment } from './linear-incident.mts';
 
 export const CAPY_API = 'https://api.capy.ai/api/v1';
@@ -40,7 +46,8 @@ export type CapyThread = {
   queuedAt: string | null;
   updatedAt: string;
   needsYou?: boolean;
-  ask?: unknown;
+  ask?: { kind?: string; text?: string | null } | null;
+  failure?: { code?: string; message?: string } | null;
 };
 export type Charter = {
   open: number;
@@ -188,7 +195,7 @@ export function toCaptain(
     charter: entry.charter,
     status: !t ? 'missing' : t.archived ? 'archived' : t.status,
     model: t?.lastModelId ?? null,
-    failure: null,
+    failure: creditPauseFailure(t),
     updatedAt: t?.updatedAt ?? null,
     openAsks: t && (t.ask || t.needsYou) ? 1 : 0,
     awaitingCi: 0,
@@ -414,6 +421,26 @@ async function main() {
     }
   );
   writeFileSync(lastRunPath, `${startedAt}\n`);
+  const creditPaused = snapshot.captains.filter(
+    c => classify(c.failure) === 'gateway_402'
+  );
+  if (creditPaused.length > 0) {
+    const runUrl = actionRunUrl(process.env);
+    await reportCapyCreditStall({
+      probe: {
+        state: 'exhausted',
+        reason: `Captain watchdog saw ${creditPaused.length} credit-paused thread(s): ${creditPaused
+          .map(c => c.thread)
+          .join(', ')}`,
+      },
+      runUrl,
+      linear: client,
+      pausedThreadCount: creditPaused.length,
+    });
+    console.warn(
+      `::warning::Capy credit stall: ${creditPaused.length} thread(s) paused for billing (${creditPaused.map(c => c.thread).join(', ')})`
+    );
+  }
   for (const d of result.decisions) console.log(d.line);
   for (const line of done) console.log(line);
 }

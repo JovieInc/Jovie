@@ -109,6 +109,22 @@ test('the lock never sends two retries for one failure inside the backoff window
   assert.equal(again.state.captains['JOVI-305'].tries, 1);
 });
 
+test('credit-paused waiting threads file gateway_402 alerts without retry', () => {
+  const paused = captain({
+    status: 'waiting',
+    openAsks: 1,
+    failure: {
+      code: 'Billing.OutOfCredits',
+      message: 'Add credits or pick a plan to resume',
+    },
+  });
+  const first = run([paused], emptyState(), hour(0));
+  assert.deepEqual(
+    first.decisions.map(d => [d.outcome, d.kind, d.action]),
+    [['alerted', 'gateway_402', 'alert']]
+  );
+});
+
 test('gateway and credit errors never retry and alert once', () => {
   const gateway = failed({
     failure: { code: 'LLM.Error.PaymentRequired', message: cases[5].message },
@@ -126,8 +142,10 @@ test('gateway and credit errors never retry and alert once', () => {
 });
 
 test('unclassified failures are left alone and logged, alerting only after two runs', () => {
+  const machineCase = cases.find(c => c.code === 'Machine.Error');
+  assert.ok(machineCase);
   const other = failed({
-    failure: { code: 'Machine.Error', message: cases[7].message },
+    failure: { code: machineCase.code, message: machineCase.message },
   });
   let state = emptyState();
   const actions: string[] = [];
