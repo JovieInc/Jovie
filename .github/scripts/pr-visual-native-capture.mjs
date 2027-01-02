@@ -62,7 +62,7 @@ function iosDestination() {
   return { destination, device: device.name, simulator };
 }
 
-async function capturePlatform(platform, requested) {
+async function capturePlatform(platform, requested, beside) {
   const isMac = platform === 'macos';
   const target = isMac ? 'JovieMac' : 'Jovie';
   const testTarget = isMac ? 'JovieMacTests' : 'JovieUITests';
@@ -82,7 +82,7 @@ async function capturePlatform(platform, requested) {
     'CODE_SIGNING_ALLOWED=NO',
     'COMPILER_INDEX_STORE_ENABLE=NO',
   ];
-  const xcodebuild = (action, args) => [
+  const xcodebuild = (action, args, on = destination) => [
     action,
     '-project',
     `apps/ios/${target}.xcodeproj`,
@@ -90,18 +90,27 @@ async function capturePlatform(platform, requested) {
     // The pictures need only the UI tests, so the unit tests aren't compiled.
     isMac ? target : testTarget,
     '-destination',
-    destination,
+    on,
     '-derivedDataPath',
     join(work, 'build'),
-    // iOS CI's cached packages land here; without them xcodebuild fetches.
-    '-clonedSourcePackagesDirPath',
-    '.build/ios-ci/SourcePackages',
     ...args,
     ...settings,
   ];
   await Promise.all([
-    start('xcodebuild', xcodebuild('build-for-testing', [])),
+    start(
+      'xcodebuild',
+      // Naming the simulator here would hold the build until it has booted.
+      isMac
+        ? xcodebuild('build-for-testing', [])
+        : xcodebuild(
+            'build-for-testing',
+            [`ARCHS=${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`],
+            'generic/platform=iOS Simulator'
+          )
+    ),
     simulator && start('xcrun', ['simctl', 'bootstatus', simulator, '-b']),
+    // The tests get the machine to themselves.
+    beside,
   ]);
   if (simulator)
     run('xcrun', ['simctl', 'ui', simulator, 'appearance', 'dark']);
@@ -158,14 +167,15 @@ async function capturePlatform(platform, requested) {
   });
 }
 
-const nativeCaptures = [];
-for (const platform of ['ios', 'macos']) {
+const capture = async (platform, beside) => {
   const requested = screens.filter(
     screen => (nativeVisualSurfaces[screen].platform ?? 'ios') === platform
   );
-  if (requested.length)
-    nativeCaptures.push(...(await capturePlatform(platform, requested)));
-}
+  return requested.length ? capturePlatform(platform, requested, beside) : [];
+};
+// The Mac app builds and is pictured while the iPhone app builds.
+const mac = capture('macos');
+const nativeCaptures = [...(await capture('ios', mac)), ...(await mac)];
 writeFileSync(
   join(output, 'manifest.json'),
   JSON.stringify({ sourceSha, nativeCaptures }, null, 2)
