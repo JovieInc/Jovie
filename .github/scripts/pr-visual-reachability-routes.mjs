@@ -39,8 +39,10 @@ const NON_SCREEN_ROOT =
   /(?:^|\/)(?:route|opengraph-image|twitter-image|icon|apple-icon|manifest|sitemap|robots)\.(?:tsx?|jsx?|mjs|json)$/u;
 /** Intercepting routes are not route groups. Dropping them invents `/`. */
 const INTERCEPT = /\/\(\.+/u;
-/** The capture has no database, so the Ovie privacy lock covers these pages; `/hud` is served by `/app/ov/hud`. */
-const ADMIN_PAGE = /^\/(?:app\/ov|hud)(?:[/?]|$)/u;
+/** The capture has no database, so the Ovie privacy lock covers these pages. */
+const ADMIN_PAGE = /^\/app\/ov(?:[/?]|$)/u;
+/** `/hud` is served by `/app/ov/hud`, so a file only it reaches needs its story. */
+const HUD_PAGE = /^\/hud(?:[/?]|$)/u;
 
 /** @type {Map<string, ReturnType<typeof buildIndex>>} */
 const indexes = new Map();
@@ -232,9 +234,11 @@ export function captureRoutesForFile(file, root = REPO_ROOT) {
 
   const pages = allowed(index.staticReach.get(file), file, index.homeFiles);
   const open = pages.filter(url => !ADMIN_PAGE.test(url));
-  if (open.length) return { routes: open.slice(0, MAX_SCREENS) };
-
   const story = index.storyReach.get(file);
+  const hudOnly = open.every(url => HUD_PAGE.test(url));
+  if (open.length && !(hudOnly && story))
+    return { routes: open.slice(0, MAX_SCREENS) };
+
   if (story) return { routes: [story] };
 
   const layouts = [...(index.layoutReach.get(file) ?? [])].sort(
