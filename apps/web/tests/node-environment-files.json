@@ -1277,6 +1277,7 @@
   "tests/unit/api/stripe/",
   "tests/unit/api/teleprompter/takes-upload-size.test.ts",
   "tests/unit/api/tip/create-tip-intent.test.ts",
+  "tests/unit/api/tip/tip-cents-outcome.test.ts",
   "tests/unit/api/tour-date-analytics-route.test.ts",
   "tests/unit/api/track/",
   "tests/unit/api/unsubscribe/claim-invites.test.ts",
