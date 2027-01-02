@@ -1,5 +1,6 @@
 import { APP_ROUTES } from '@/constants/routes';
 import { AUDIENCE_GROWTH_DAYS } from '@/lib/audience/overview';
+import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import type {
   ArtistProfileCaptureVisualCopy,
   ArtistProfileLandingCopy,
@@ -94,7 +95,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
     },
     countdown: {
       title: 'Before the song is out.',
-      support: 'With Jovie Pro, the countdown takes emails, too.',
+      support: `With ${PRO_PLAN_DISPLAY_NAME}, the countdown takes emails, too.`,
     },
     audience: {
       title: 'Your audience, counted.',

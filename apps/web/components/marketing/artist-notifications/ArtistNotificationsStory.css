@@ -1,5 +1,5 @@
 .artist-notifications-landing {
-  --an-story-light: color-mix(
+  --color-accent-blue: color-mix(
     in srgb,
     hsl(from var(--color-accent) 210 s 36%) 30%,
     transparent
@@ -10,7 +10,7 @@
 .artist-notifications-landing .story-wide {
   background: radial-gradient(
     ellipse 50% 42% at 50% 52%,
-    var(--an-story-light),
+    var(--color-accent-blue),
     transparent
   );
 }
@@ -32,7 +32,6 @@
 
 .an-story-profile {
   inline-size: min(100%, 23rem);
-  aspect-ratio: 0.64;
 }
 
 .an-story-inbox {

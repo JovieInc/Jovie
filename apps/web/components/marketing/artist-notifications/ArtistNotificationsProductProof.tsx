@@ -59,7 +59,7 @@ export function ArtistNotificationsCountdown() {
             <p className='text-sm text-secondary-token'>{IVO_NAME}</p>
           </div>
           <div
-            className='flex min-h-18 items-center justify-center rounded-xl border border-on-media/[0.08] bg-on-media/[0.05] px-4 py-3'
+            className='flex min-h-20 items-center justify-center rounded-xl border border-on-media/[0.08] bg-on-media/[0.05] px-4 py-3'
             data-testid='release-countdown'
           >
             <ReleaseCountdown releaseDate={releaseDate} compact />
