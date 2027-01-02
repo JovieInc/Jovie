@@ -63,11 +63,13 @@ export function validateRegistry(registry, at = 'registry') {
   if (!registry || typeof registry !== 'object') {
     return [`${at}: must be an object`];
   }
-  if (registry.schema !== REGISTRY_SCHEMA) {
+  /** @type {{ schema?: string, domains?: Array<{ id?: string, experts?: string[], requiresAllExperts?: boolean, outboundSensitive?: boolean }>, experts?: Record<string, unknown> }} */
+  const reg = registry;
+  if (reg.schema !== REGISTRY_SCHEMA) {
     errors.push(`${at}: schema must be ${REGISTRY_SCHEMA}`);
   }
-  const domains = registry.domains;
-  const experts = registry.experts;
+  const domains = reg.domains;
+  const experts = reg.experts;
   if (!Array.isArray(domains) || domains.length === 0) {
     errors.push(`${at}: domains must be a non-empty array`);
   }
@@ -125,27 +127,26 @@ export function validateSignOffRequest(request, at = 'request') {
   if (!request || typeof request !== 'object') {
     return [`${at}: must be an object`];
   }
-  if (request.schema !== REQUEST_SCHEMA) {
+  /** @type {{ schema?: string, domainId?: string, artifactKind?: string, artifactSha256?: string, summary?: string, outboundIntent?: boolean, ovieApprovalRequired?: boolean }} */
+  const req = request;
+  if (req.schema !== REQUEST_SCHEMA) {
     errors.push(`${at}: schema must be ${REQUEST_SCHEMA}`);
   }
-  if (!ID_RE.test(request.domainId ?? '')) {
+  if (!ID_RE.test(req.domainId ?? '')) {
     errors.push(`${at}: domainId required`);
   }
-  if (!nonEmpty(request.artifactKind)) {
+  if (!nonEmpty(req.artifactKind)) {
     errors.push(`${at}: artifactKind required`);
   }
-  if (!SHA256_RE.test(request.artifactSha256 ?? '')) {
+  if (!SHA256_RE.test(req.artifactSha256 ?? '')) {
     errors.push(`${at}: artifactSha256 must be sha256 hex`);
   }
-  if (!nonEmpty(request.summary)) {
+  if (!nonEmpty(req.summary)) {
     errors.push(`${at}: summary required`);
-  } else if (request.summary.length > 2000) {
+  } else if (req.summary.length > 2000) {
     errors.push(`${at}: summary max 2000 chars`);
   }
-  if (
-    request.outboundIntent === true &&
-    request.ovieApprovalRequired !== true
-  ) {
+  if (req.outboundIntent === true && req.ovieApprovalRequired !== true) {
     errors.push(
       `${at}: outboundIntent requires ovieApprovalRequired: true (Ovie gate)`
     );
@@ -162,22 +163,24 @@ export function validateSignOffResponse(response, at = 'response') {
   if (!response || typeof response !== 'object') {
     return [`${at}: must be an object`];
   }
-  if (response.schema !== RESPONSE_SCHEMA) {
+  /** @type {{ schema?: string, expertId?: string, verdict?: string, rationale?: string, at?: string, source?: string }} */
+  const res = response;
+  if (res.schema !== RESPONSE_SCHEMA) {
     errors.push(`${at}: schema must be ${RESPONSE_SCHEMA}`);
   }
-  if (!EXPERT_IDS.includes(response.expertId)) {
+  if (!EXPERT_IDS.includes(res.expertId)) {
     errors.push(`${at}: expertId must be boardy|yc-agent`);
   }
-  if (!VERDICTS.includes(response.verdict)) {
+  if (!VERDICTS.includes(res.verdict)) {
     errors.push(`${at}: verdict must be pass|fail|needs_changes`);
   }
-  if (!nonEmpty(response.rationale)) {
+  if (!nonEmpty(res.rationale)) {
     errors.push(`${at}: rationale required`);
   }
-  if (!nonEmpty(response.at)) {
+  if (!nonEmpty(res.at)) {
     errors.push(`${at}: at required`);
   }
-  if (!nonEmpty(response.source)) {
+  if (!nonEmpty(res.source)) {
     errors.push(`${at}: source required`);
   }
   return errors;
@@ -185,7 +188,7 @@ export function validateSignOffResponse(response, at = 'response') {
 
 /**
  * @param {unknown} row
- * @param {import('./domain-expert-signoff.mjs').ReturnType<typeof loadRegistry>} registry
+ * @param {ReturnType<typeof loadRegistry>} registry
  * @param {string} [at]
  */
 export function validateEvidenceRow(row, registry, at = 'evidence') {
@@ -193,27 +196,29 @@ export function validateEvidenceRow(row, registry, at = 'evidence') {
   if (!row || typeof row !== 'object') {
     return [`${at}: must be an object`];
   }
-  if (!ID_RE.test(row.domainId ?? '')) {
+  /** @type {{ domainId?: string, artifactSha256?: string, expertId?: string, verdict?: string, rationale?: string, at?: string, source?: string }} */
+  const ev = row;
+  if (!ID_RE.test(ev.domainId ?? '')) {
     errors.push(`${at}: domainId required`);
-  } else if (!registry.domains.some(d => d.id === row.domainId)) {
-    errors.push(`${at}: unknown domainId ${row.domainId}`);
+  } else if (!registry.domains.some(d => d.id === ev.domainId)) {
+    errors.push(`${at}: unknown domainId ${ev.domainId}`);
   }
-  if (!SHA256_RE.test(row.artifactSha256 ?? '')) {
+  if (!SHA256_RE.test(ev.artifactSha256 ?? '')) {
     errors.push(`${at}: artifactSha256 required`);
   }
-  if (!EXPERT_IDS.includes(row.expertId)) {
+  if (!EXPERT_IDS.includes(ev.expertId)) {
     errors.push(`${at}: expertId invalid`);
   }
-  if (!VERDICTS.includes(row.verdict)) {
+  if (!VERDICTS.includes(ev.verdict)) {
     errors.push(`${at}: verdict invalid`);
   }
-  if (!nonEmpty(row.rationale)) {
+  if (!nonEmpty(ev.rationale)) {
     errors.push(`${at}: rationale required`);
   }
-  if (!nonEmpty(row.at)) {
+  if (!nonEmpty(ev.at)) {
     errors.push(`${at}: at required`);
   }
-  if (!nonEmpty(row.source)) {
+  if (!nonEmpty(ev.source)) {
     errors.push(`${at}: source required`);
   }
   return errors;
@@ -248,15 +253,18 @@ export function evaluateSignOffReadiness({
   const blockers = [];
 
   for (const row of evidenceEntries) {
-    if (row?.domainId !== domainId || row?.artifactSha256 !== artifactSha256) {
+    if (!row || typeof row !== 'object') continue;
+    /** @type {{ domainId?: string, artifactSha256?: string, expertId?: string, verdict?: string, rationale?: string }} */
+    const ev = row;
+    if (ev.domainId !== domainId || ev.artifactSha256 !== artifactSha256) {
       continue;
     }
-    if (row.verdict === 'pass') {
-      passes.add(row.expertId);
-    } else if (row.verdict === 'fail') {
-      blockers.push(`${row.expertId}: fail — ${row.rationale}`);
-    } else if (row.verdict === 'needs_changes') {
-      blockers.push(`${row.expertId}: needs_changes — ${row.rationale}`);
+    if (ev.verdict === 'pass') {
+      passes.add(ev.expertId);
+    } else if (ev.verdict === 'fail') {
+      blockers.push(`${ev.expertId}: fail — ${ev.rationale}`);
+    } else if (ev.verdict === 'needs_changes') {
+      blockers.push(`${ev.expertId}: needs_changes — ${ev.rationale}`);
     }
   }
 
