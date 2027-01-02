@@ -1970,6 +1970,9 @@ jobs:
             scripts/lib
             scripts/ovie-factory
             scripts/summer/pr-no-stall.mjs
+            scripts/summer/pr-no-stall-apply.mjs
+            scripts/summer/pr-no-stall-list.mjs
+            scripts/summer/pr-no-stall-safety.mjs
           sparse-checkout-cone-mode: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)

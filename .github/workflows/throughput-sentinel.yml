@@ -26,6 +26,7 @@ jobs:
       contents: read
       actions: read
       pull-requests: read
+      id-token: write # GitHub OIDC for the fleet run ledger (JOV-17527).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,6 +40,9 @@ jobs:
             scripts/lib
             scripts/ovie-factory
             scripts/summer/pr-no-stall.mjs
+            scripts/summer/pr-no-stall-apply.mjs
+            scripts/summer/pr-no-stall-list.mjs
+            scripts/summer/pr-no-stall-safety.mjs
           sparse-checkout-cone-mode: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)
@@ -71,6 +75,23 @@ jobs:
             echo "::warning title=Always Be Shipping::empty merge queue with shipping demand; see Linear + factory failure receipts"
             exit 1
           fi
+
+      - name: Record the run in the fleet ledger
+        if: ${{ always() }}
+        run: |
+          node --input-type=module <<'JS'
+          import { startFleetRun } from './scripts/lib/fleet-ledger-client.mjs';
+          const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT } = process.env;
+          const key = `gh:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}`;
+          const run = await startFleetRun({
+            agent: 'github:jovie:throughput-sentinel',
+            idempotencyKey: key,
+            runKey: key,
+            triggerKind: 'schedule',
+            deadlineMs: 10 * 60_000,
+          });
+          await run.finish('${{ job.status }}' === 'success' ? 'succeeded' : 'failed');
+          JS
 
   report-outcome:
     name: Report outcome
