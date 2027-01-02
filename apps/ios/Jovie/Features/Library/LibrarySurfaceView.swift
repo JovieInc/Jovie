@@ -16,6 +16,7 @@ struct LibrarySurfaceView: View {
   @State private var localVideoAssets: [LibraryAsset] = []
   @State private var openCollection: LibraryCollection?
   @State private var groupByRecordingDay = false
+  @State private var collectionSwipeSuppressed = false
 
   private var activeHome: LibraryHome {
     home.resolved(hasCatalog: assets != nil)
@@ -232,6 +233,7 @@ struct LibrarySurfaceView: View {
           LazyVStack(spacing: 0) {
             ForEach(collections) { collection in
               Button {
+                guard !collectionSwipeSuppressed else { return }
                 if !groupByRecordingDay, collection.items.count == 1, let only = collection.items.first {
                   onSelectAsset(only)
                 } else {
@@ -241,6 +243,7 @@ struct LibrarySurfaceView: View {
                 LibraryCollectionRow(collection: collection)
               }
               .buttonStyle(.plain)
+              .librarySwipeActivationSuppression($collectionSwipeSuppressed)
               .accessibilityIdentifier("library-collection-\(collection.id)")
             }
           }
@@ -333,9 +336,13 @@ private struct LibraryPillLabel: View {
 private struct LibraryAssetRow: View {
   let asset: LibraryAsset
   let action: () -> Void
+  @State private var swipeActivationSuppressed = false
 
   var body: some View {
-    Button(action: action) {
+    Button {
+      guard !swipeActivationSuppressed else { return }
+      action()
+    } label: {
       HStack(spacing: JovieSpacing.medium) {
         cover
         VStack(alignment: .leading, spacing: 2) {
@@ -355,6 +362,7 @@ private struct LibraryAssetRow: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .librarySwipeActivationSuppression($swipeActivationSuppressed)
     .overlay(alignment: .bottom) {
       Rectangle()
         .fill(JovieColor.borderSubtle)
@@ -406,6 +414,7 @@ struct LibraryItemScreen: View {
 
   @State private var videoPlayer: AVPlayer?
   @State private var didCopyLink = false
+  @State private var swipeActivationSuppressed = false
 
   private var visibilityDetail: String? {
     asset.isPublic ? asset.publicURL : "Only you can see this."
@@ -541,6 +550,7 @@ struct LibraryItemScreen: View {
   private var actions: some View {
     VStack(spacing: JovieSpacing.medium) {
       Button {
+        guard !swipeActivationSuppressed else { return }
         onEditInChat("Edit \(asset.name) in chat")
       } label: {
         Text("Edit In Chat")
@@ -551,6 +561,7 @@ struct LibraryItemScreen: View {
 
       if let publicURL = asset.publicURL {
         Button {
+          guard !swipeActivationSuppressed else { return }
           UIPasteboard.general.string = publicURL
           didCopyLink = true
         } label: {
@@ -561,5 +572,6 @@ struct LibraryItemScreen: View {
         .accessibilityIdentifier("library-item-copy-link")
       }
     }
+    .librarySwipeActivationSuppression($swipeActivationSuppressed)
   }
 }
