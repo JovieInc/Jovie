@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import { AudienceOverview } from '@/components/features/dashboard/audience/AudienceOverview';
 import { audienceDemoProps } from '@/components/features/dashboard/audience/AudienceOverview.fixtures';
 import { LinkAnalyticsPanel } from '@/components/features/link-analytics/LinkAnalyticsPanel';
@@ -96,7 +95,7 @@ export function LinkAnalyticsLanding({ qrSrc }: Readonly<{ qrSrc: string }>) {
             {PUBLIC_DISPLAY_HOST}
             {copy.qr.path}
           </figcaption>
-          <Image
+          <ImageryStage
             src={qrSrc}
             alt={LINK_ANALYTICS_QR_URL}
             width={LINK_ANALYTICS_QR_SIZE}
