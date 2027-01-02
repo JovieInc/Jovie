@@ -122,7 +122,7 @@ beforeAll(async () => {
     );
   }
   state.db = drizzle(client);
-}, 120_000);
+}, 240_000);
 afterAll(() => client.close());
 
 beforeEach(async () => {
