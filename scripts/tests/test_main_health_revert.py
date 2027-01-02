@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts/lanes"))
 import main_health_revert as mhr  # noqa: E402
 import revert_first as rf  # noqa: E402
 
-GREEN, RED = "a" * 40, "b" * 40
+GREEN, RED, OTHER = "a" * 40, "b" * 40, "c" * 40
 NOW = 1_794_391_740.0  # 2026-11-11T10:09:00Z
 SUBJECT = "feat(pricing): new tier copy (#24100)"
 
@@ -55,12 +55,14 @@ class Fake:
         self.git_calls.append(args)
         if args[0] == "log":
             return self.reverted_log if any(str(a).startswith("--grep=") for a in args) else self.log
+        if args[:2] == ("rev-parse", "HEAD"):
+            return RED
         if args[:2] == ("revert", "--no-edit") and self.conflict:
             raise subprocess.CalledProcessError(1, "git revert")
         return ""
 
     def io(self):
-        return mhr.Io(gh=self.gh, git=self.git, now=lambda: NOW)
+        return mhr.Io(gh=self.gh, git=self.git, now=lambda: NOW, probe=lambda sha: "red")
 
     def writes(self):
         return [a for a, _ in self.gh_calls if a[:2] == ["api", "-X"] or a[:1] == ["workflow"]]
@@ -104,6 +106,24 @@ class OpenRevertTest(unittest.TestCase):
         )
         # Named when the red run finished (10:05Z), opened 10:09Z: inside 15 minutes.
         self.assertEqual(result["revert"]["sla"], {"withinSla": True, "lateS": 0, "opened": True})
+
+    def test_several_commits_since_green_are_bisected_then_reverted(self):
+        earlier = "feat: earlier copy (#24099)"
+        fake = Fake(
+            RED_RUNS,
+            log=f"{OTHER}\x1fitstimwhite\x1f{earlier}\n{RED}\x1fitstimwhite\x1f{SUBJECT}",
+        )
+        fake.io = lambda: mhr.Io(
+            gh=fake.gh, git=fake.git, now=lambda: NOW,
+            probe=lambda sha: "green" if sha == OTHER else "red",
+        )
+        result = main(fake)
+        self.assertEqual(result["attribution"]["reason"], "bisected-first-red")
+        self.assertEqual(result["attribution"]["culprit"]["sha"], RED)
+        self.assertEqual(result["receipt"]["schema"], "jovie-proven-bisect/v1")
+        self.assertEqual(result["decision"], {"action": "open-revert", "reason": "culprit-named"})
+        self.assertTrue(result["revert"]["opened"])
+        self.assertIn(("revert", "--no-edit", RED), fake.git_calls)
 
     def test_a_dependency_bump_is_reverted(self):
         fake = Fake(RED_RUNS, log=f"{RED}\x1fdependabot[bot]\x1fbuild(deps-dev): bump vercel from 56.0.0 to 59.0.0 (#21876)")

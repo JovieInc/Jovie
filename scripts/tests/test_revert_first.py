@@ -78,6 +78,25 @@ class NameCulpritTest(unittest.TestCase):
         self.assertEqual([c["sha"] for c in got["candidates"]], [OTHER, RED])
         self.assertEqual(rf.decide(got), {"action": "alert", "reason": "several-commits-since-green-needs-bisect"})
 
+    def test_bisect_names_the_first_red_commit_and_writes_a_receipt(self):
+        ambiguous = rf.name_culprit(RED_AFTER_GREEN, [commit(OTHER), commit()])
+        named = rf.apply_bisect(ambiguous, lambda sha: "green" if sha == OTHER else "red")
+        self.assertEqual((named["status"], named["reason"], named["culprit"]["sha"]),
+                         ("named", "bisected-first-red", RED))
+        self.assertEqual(named["bisect"], [{"sha": OTHER, "verdict": "green"}])
+        self.assertEqual(rf.decide(named), {"action": "open-revert", "reason": "culprit-named"})
+        receipt = rf.proven_bisect_receipt(named)
+        self.assertEqual(receipt["schema"], "jovie-proven-bisect/v1")
+        self.assertEqual(receipt["culpritSha"], RED)
+        self.assertEqual(receipt["greenSha"], GREEN)
+
+    def test_an_unknown_bisect_probe_stays_ambiguous(self):
+        ambiguous = rf.name_culprit(RED_AFTER_GREEN, [commit(OTHER), commit()])
+        got = rf.apply_bisect(ambiguous, lambda sha: "unknown")
+        self.assertEqual(got["status"], "ambiguous")
+        self.assertEqual(got["reason"], "bisect-probe-unknown")
+        self.assertEqual(rf.decide(got)["action"], "alert")
+
     def test_unreadable_or_mismatched_range_is_unknown(self):
         self.assertEqual(rf.name_culprit(RED_AFTER_GREEN, None)["reason"], "commit-range-unread")
         self.assertEqual(rf.name_culprit(RED_AFTER_GREEN, [])["reason"], "commit-range-does-not-end-at-the-red-commit")
@@ -148,6 +167,7 @@ class RevertPlanTest(unittest.TestCase):
         self.assertEqual(plan["labels"], ["compounding", "main-red-revert"])
         self.assertEqual(plan["title"], "revert(main-red): new tier copy (#24100)")
         marker = rf.read_marker(plan["body"])
+        self.assertIn("jovie-proven-bisect/v1", plan["body"])
         self.assertEqual(marker, {"attempt": 1, "check": rf.CHECK, "culprit": RED, "namedAt": int(NAMED_AT),
                                   "origin": 24100, "source": "main-health"})
         self.assertIn("https://github.com/JovieInc/Jovie/actions/runs/3", plan["body"])

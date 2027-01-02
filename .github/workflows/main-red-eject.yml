@@ -13,9 +13,10 @@ name: Main Red Eject
 # repair PR once the revert merges. Also frees an UNMERGEABLE queue head (#23692) and
 # records incidents for operator follow-up.
 # Revert first (canon/MERGE_QUEUE_STEWARD.md): on a Main Health wake,
-# scripts/main_health_revert.py reverts the commit Main Health named (its first red push,
-# one commit on top of the last green run) the same way, and closes that revert once
-# Main Health is green again because a forward fix landed first.
+# scripts/main_health_revert.py reverts the commit Main Health named. When several
+# commits landed since the last green run, it bisects with `node scripts/main-health.mjs`
+# and writes a jovie-proven-bisect/v1 receipt, then opens the revert the same way, and
+# closes that revert once Main Health is green again because a forward fix landed first.
 # Kill switch: repository variable MAIN_RED_EJECT_MODE = off | dry | apply (default apply).
 
 on:

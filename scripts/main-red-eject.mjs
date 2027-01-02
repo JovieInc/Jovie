@@ -267,6 +267,17 @@ export async function plan({
       status: attribution.status,
       bisect: attribution.bisect ?? null,
     },
+    receipt:
+      culprit?.sha &&
+      (attribution.status === 'bisected' || attribution.status === 'attributed')
+        ? {
+            schema: 'jovie-proven-bisect/v1',
+            method: attribution.status,
+            culpritSha: culprit.sha,
+            probes: attribution.bisect ?? [],
+            check,
+          }
+        : null,
     culprit,
     decision,
     titles: culprit?.pr ? titles(culprit) : null,
