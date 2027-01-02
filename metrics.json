@@ -1,6 +1,6 @@
 {
   "schema": "jovie-factory-metrics/v1",
-  "generated_at": "2027-01-02T00:02:04Z",
+  "generated_at": "2027-01-02T00:17:19Z",
   "timezone": "America/Los_Angeles",
   "repo": "JovieInc/Jovie",
   "fit": "Per-metric robust trend chosen by backtest (see projection-audit.md); flat when the slope is within noise",
@@ -96,7 +96,7 @@
         },
         {
           "date": "2027-01-01",
-          "value": 0.8731,
+          "value": 0.8595,
           "partial": true
         }
       ],
@@ -106,7 +106,7 @@
       "baseline_note": "Trailing 24h at initiative start",
       "current": 0.7917,
       "current_label": "trailing 24h",
-      "seven_day": 2.2321,
+      "seven_day": 2.2202,
       "counts_24h": {
         "merges": 19,
         "clean": 11,
@@ -215,7 +215,7 @@
         },
         {
           "date": "2027-01-01",
-          "value": 10.4774,
+          "value": 10.314,
           "partial": true
         }
       ],
@@ -225,7 +225,7 @@
       "baseline_note": "First day of the tracked history (no separate initiative start was given)",
       "current": 10.9999,
       "current_label": "trailing 24h",
-      "seven_day": 28.7142,
+      "seven_day": 28.5714,
       "counts_24h": {
         "merges": 19,
         "clean": 11,
@@ -346,7 +346,7 @@
       "baseline_note": "First day of the tracked history (no separate initiative start was given)",
       "current": 8.0527,
       "current_label": "trailing 24h",
-      "seven_day": 8.3372,
+      "seven_day": 8.334,
       "counts_24h": {
         "merges": 19,
         "clean": 11,
@@ -466,7 +466,7 @@
       "baseline_note": "First day of the tracked history (no separate initiative start was given)",
       "current": 7.4667,
       "current_label": "trailing 24h",
-      "seven_day": 11.875,
+      "seven_day": 11.8833,
       "counts_24h": {
         "merges": 19,
         "clean": 11,
