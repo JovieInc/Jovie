@@ -1,5 +1,6 @@
 /**
- * Eligibility facts for merge-queue-green-enroll (mirrors enroll job policy).
+ * Read-only eligibility facts for merge-queue-green-enroll (mirrors existing enroll policy).
+ * Metrics and fail-loud guards only; no new loop or dispatch.
  */
 
 import { ADMISSION_BLOCKING_LABELS } from './admission-hold-labels.mjs';

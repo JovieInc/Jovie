@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { validateFactoryFailure } from '../factory-failure-event.mjs';
 import {
   countGreenEnrollEligible,
   isGreenEnrollEligible,
-} from '../factory-green-enroll-eligible.mjs';
+} from '../factory-admissible-green-pr.mjs';
+import { validateFactoryFailure } from '../factory-failure-event.mjs';
 import {
   AUTOMATION_STALE_FINGERPRINT_PREFIX,
   buildAutomationStaleStallEvents,

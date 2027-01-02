@@ -7,11 +7,11 @@ import {
   isQuotaDeferredRow,
   isTransientDeferredRow,
 } from './automation-liveness-decisions.mjs';
-import { buildFactoryFailure } from './factory-failure-event.mjs';
 import {
   countGreenEnrollEligible,
   isGreenEnrollEligible,
-} from './factory-green-enroll-eligible.mjs';
+} from './factory-admissible-green-pr.mjs';
+import { buildFactoryFailure } from './factory-failure-event.mjs';
 
 export const PARKED_GREEN_MAX_DWELL_MS = 48 * 60 * 60 * 1000;
 export const QUEUE_FREEZE_STALL_FINGERPRINT =

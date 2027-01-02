@@ -1972,8 +1972,8 @@ jobs:
             scripts/lib/auto-ready-provenance.mjs
             scripts/lib/automation-liveness-decisions.mjs
             scripts/lib/automation-registry.mjs
+            scripts/lib/factory-admissible-green-pr.mjs
             scripts/lib/factory-failure-event.mjs
-            scripts/lib/factory-green-enroll-eligible.mjs
             scripts/lib/factory-projection-red-flag.mjs
             scripts/lib/factory-ratchet-forecast.mjs
             scripts/lib/factory-ratchet-named.mjs
