@@ -6,6 +6,59 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it.each([
+  [320, 195.03125],
+  [360, 201.03125],
+  [375, 201.03125],
+  [390, 204],
+])(
+  'holds the two-line artist fold through rounding at %ipx and releases at Home',
+  async (width, fold) => {
+    render(
+      <div data-public-phone='true' data-testid='phone'>
+        <div
+          className='profile-content-scroll-region'
+          data-testid='profile-content-scroll'
+        >
+          <BottomTabBar
+            activeTab='profile'
+            hasTourDates={false}
+            onTabSelect={vi.fn()}
+          />
+        </div>
+      </div>
+    );
+    const phone = screen.getByTestId('phone');
+    const scroll = screen.getByTestId('profile-content-scroll');
+    const strip = screen.getByTestId('profile-tab-bar');
+    vi.spyOn(scroll, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 47, width, 699)
+    );
+    vi.spyOn(strip, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 47 + Math.max(0, fold - scroll.scrollTop), width, 48)
+    );
+    const move = async (top: number) => {
+      scroll.scrollTop = top;
+      fireEvent.scroll(scroll);
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
+    };
+    await move(fold - 1);
+    expect(phone).not.toHaveAttribute('data-dock');
+    await move(Math.round(fold));
+    expect(phone).toHaveAttribute('data-dock', 'true');
+    await move(fold - 1);
+    expect(phone).toHaveAttribute('data-dock', 'true');
+    await move(1);
+    expect(phone).toHaveAttribute('data-dock', 'true');
+    await move(0.03125);
+    expect(phone).not.toHaveAttribute('data-dock');
+    await move(1);
+    expect(phone).not.toHaveAttribute('data-dock');
+  }
+);
+
 it.each([true, false])(
   'docks on tap and Back with one Safari probe report (phone known at mount: %s)',
   async phoneAtMount => {
@@ -72,5 +125,16 @@ it.each([true, false])(
     expect(phone).not.toHaveAttribute('data-dock');
     await move(204);
     expect(phone).toHaveAttribute('data-dock', 'true');
+    await move(0.03125);
+    act(() =>
+      notify([
+        {
+          isIntersecting: false,
+          boundingClientRect: new DOMRect(0, 45, 1, 1),
+          rootBounds: scroll.getBoundingClientRect(),
+        },
+      ])
+    );
+    expect(phone).not.toHaveAttribute('data-dock');
   }
 );

@@ -54,6 +54,8 @@ const TAB_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
   about: UserRound,
 };
 
+const PHONE_FOLD_TOLERANCE_PX = 1;
+
 /**
  * True while the strip is stuck under the top chrome. A 1px probe sits just
  * above the strip, inside it, so it leaves the scrollport (inset by the
@@ -80,9 +82,12 @@ function useStuckToScrollTop(
         const rootTop = entry.rootBounds?.top ?? 0;
         const above =
           !entry.isIntersecting && entry.boundingClientRect.top < rootTop;
-        const keepDock =
-          root?.closest('[data-public-phone]') && root.scrollTop > 0;
-        setIsStuck(previous => above || (previous && Boolean(keepDock)));
+        if (root?.closest('[data-public-phone]')) {
+          const awayFromHome = root.scrollTop >= PHONE_FOLD_TOLERANCE_PX;
+          setIsStuck(previous => awayFromHome && (above || previous));
+        } else {
+          setIsStuck(above);
+        }
       },
       { root, rootMargin: `${-Math.round(stickyTop)}px 0px 0px 0px` }
     );
@@ -101,15 +106,16 @@ function useStuckToScrollTop(
     let frame: number | undefined;
     const onScroll = () => {
       if (!scroll.closest('[data-public-phone]')) return;
-      if (scroll.scrollTop <= 0) {
+      if (scroll.scrollTop < PHONE_FOLD_TOLERANCE_PX) {
         setIsStuck(false);
       } else if (!isStuck && frame === undefined) {
         frame = requestAnimationFrame(() => {
           frame = undefined;
           if (
-            scroll.scrollTop > 0 &&
-            strip.getBoundingClientRect().top <=
-              scroll.getBoundingClientRect().top
+            scroll.scrollTop >= PHONE_FOLD_TOLERANCE_PX &&
+            strip.getBoundingClientRect().top -
+              scroll.getBoundingClientRect().top <
+              PHONE_FOLD_TOLERANCE_PX
           ) {
             setIsStuck(true);
           }
