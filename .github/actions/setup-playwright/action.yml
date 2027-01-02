@@ -48,7 +48,7 @@ runs:
     # workspaces mid-group.
     - name: Resolve Playwright version
       id: playwright-version
-      if: steps.runner-prereqs.outputs.playwright_warm != 'true' || inputs.system_deps == 'true'
+      if: steps.runner-prereqs.outputs.playwright_warm != 'true' || inputs.system_deps == 'true' || inputs.webkit == 'true'
       shell: bash
       run: |
         version="$(node -p "require('@playwright/test/package.json').version" 2>/dev/null || true)"
@@ -188,6 +188,9 @@ runs:
         DEBS_MISSING: ${{ steps.system-deps.outputs.missing }}
         DEBS_HIT: ${{ steps.system-debs-cache.outputs.cache-hit }}
         DEBS_FETCHED: ${{ steps.system-install.outputs.fetched }}
+        WEBKIT_DEBS_MISSING: ${{ steps.webkit-system-deps.outputs.missing }}
+        WEBKIT_DEBS_HIT: ${{ steps.webkit-system-debs-cache.outputs.cache-hit }}
+        WEBKIT_DEBS_FETCHED: ${{ steps.webkit-system-install.outputs.fetched }}
       run: |
         reason=""
         if [[ "$CACHE_MODE" != 'true' ]]; then
@@ -203,6 +206,13 @@ runs:
             echo "::notice title=Playwright system packages not cached::$reason; the next run fetches them from the Ubuntu mirrors again."
           elif [[ "$DEBS_FETCHED" != 'true' ]]; then
             echo "::notice title=Playwright system packages not cached::apt kept no .deb files in /var/cache/apt/archives, so there was nothing to save; the next run fetches them from the Ubuntu mirrors again."
+          fi
+        fi
+        if [[ "$WEBKIT_DEBS_MISSING" == 'true' && "$WEBKIT_DEBS_HIT" != 'true' ]]; then
+          if [[ -n "$reason" ]]; then
+            echo "::notice title=Playwright WebKit system packages not cached::$reason; the next run fetches them from the Ubuntu mirrors again."
+          elif [[ "$WEBKIT_DEBS_FETCHED" != 'true' ]]; then
+            echo "::notice title=Playwright WebKit system packages not cached::apt kept no .deb files in /var/cache/apt/archives, so there was nothing to save; the next run fetches them from the Ubuntu mirrors again."
           fi
         fi
 
@@ -233,14 +243,92 @@ runs:
         include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
         cache: ${{ inputs.cache }}
 
+    # WebKit signup walks need many apt libraries. `--with-deps` contacted Ubuntu
+    # mirrors on every merge-group shard-3 run; mirror stalls held the queue for
+    # ~25 minutes (JOV-17305). Cache .debs per runner image, Playwright
+    # version and package list — same pattern as Chromium system_deps.
+    - name: Check WebKit system packages
+      id: webkit-system-deps
+      if: inputs.webkit == 'true'
+      shell: bash
+      env:
+        PLAYWRIGHT_VERSION: ${{ steps.playwright-version.outputs.version }}
+      run: |
+        set -euo pipefail
+        if node "$GITHUB_WORKSPACE/scripts/lib/playwright-browser-system-deps-installed.mjs" webkit; then
+          echo "missing=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        deps_fp="$(node "$GITHUB_WORKSPACE/scripts/lib/playwright-browser-system-deps-fingerprint.mjs" webkit)"
+        {
+          echo "missing=true"
+          echo "dir=$HOME/.cache/jovie-playwright-webkit-system-debs"
+          echo "key=${RUNNER_OS}-${RUNNER_ARCH}-playwright-webkit-system-debs-v1-${ImageOS:-unknown}-${ImageVersion:-unknown}-${PLAYWRIGHT_VERSION}-${deps_fp}"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore WebKit system packages
+      id: webkit-system-debs-cache
+      if: steps.webkit-system-deps.outputs.missing == 'true' && inputs.cache != 'false' && runner.environment == 'github-hosted'
+      uses: ./.github/actions/vendor/actions-cache/restore # actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 v6.1.0 (vendored, JOV-8754)
+      with:
+        path: ${{ steps.webkit-system-deps.outputs.dir }}
+        key: ${{ steps.webkit-system-deps.outputs.key }}
+
+    - name: Install WebKit system packages
+      id: webkit-system-install
+      if: steps.webkit-system-deps.outputs.missing == 'true'
+      shell: bash
+      env:
+        DEB_DIR: ${{ steps.webkit-system-deps.outputs.dir }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        debs=("$DEB_DIR"/*.deb)
+        if (( ${#debs[@]} )) &&
+          sudo dpkg --auto-deconfigure -i "${debs[@]}" &&
+          node "$GITHUB_WORKSPACE/scripts/lib/playwright-browser-system-deps-installed.mjs" webkit; then
+          echo "Installed ${#debs[@]} cached WebKit system packages; Ubuntu mirrors not contacted."
+          exit 0
+        fi
+        printf 'Acquire::Retries "3";\nAPT::Keep-Downloaded-Packages "true";\n' |
+          sudo tee /etc/apt/apt.conf.d/80-jovie-playwright-webkit-system-deps >/dev/null
+        PLAYWRIGHT_SETUP_STEP_TIMEOUT="${PLAYWRIGHT_SETUP_STEP_TIMEOUT:-15m}"
+        for attempt in 1 2 3; do
+          if timeout --preserve-status "$PLAYWRIGHT_SETUP_STEP_TIMEOUT" pnpm --filter=@jovie/web exec playwright install-deps webkit; then
+            mkdir -p "$DEB_DIR"
+            rm -f "$DEB_DIR"/*.deb
+            fetched=(/var/cache/apt/archives/*.deb)
+            if (( ${#fetched[@]} )); then
+              cp "${fetched[@]}" "$DEB_DIR"/
+              echo "fetched=true" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+          [[ "$attempt" -lt 3 ]] || break
+          sleep $((attempt * 20))
+        done
+        echo "::error title=Playwright WebKit system packages failed::apt could not fetch WebKit's system packages after 3 attempts and no cached copy was available"
+        exit 1
+
+    - name: Save WebKit system packages
+      if: steps.webkit-system-debs-cache.outputs.cache-hit != 'true' && steps.webkit-system-install.outputs.fetched == 'true' && inputs.cache == 'true' && runner.environment == 'github-hosted'
+      uses: ./.github/actions/vendor/actions-cache/save # actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 v6.1.0 (vendored, JOV-8754)
+      with:
+        path: ${{ steps.webkit-system-deps.outputs.dir }}
+        key: ${{ steps.webkit-system-deps.outputs.key }}
+
     - name: Install WebKit for mobile signup
       if: inputs.webkit == 'true'
       shell: bash
       run: |
         set -euo pipefail
+        if ! node "$GITHUB_WORKSPACE/scripts/lib/playwright-browser-system-deps-installed.mjs" webkit; then
+          echo "::error title=Playwright WebKit libraries missing::dpkg probe failed after the system package step; refusing to skip signup tests"
+          exit 1
+        fi
         PLAYWRIGHT_SETUP_STEP_TIMEOUT="${PLAYWRIGHT_SETUP_STEP_TIMEOUT:-15m}"
         for attempt in 1 2 3; do
-          if timeout --preserve-status "$PLAYWRIGHT_SETUP_STEP_TIMEOUT" pnpm --filter=@jovie/web exec playwright install --with-deps webkit; then
+          if timeout --preserve-status "$PLAYWRIGHT_SETUP_STEP_TIMEOUT" pnpm --filter=@jovie/web exec playwright install webkit; then
             exit 0
           fi
           [[ "$attempt" -lt 3 ]] || break
