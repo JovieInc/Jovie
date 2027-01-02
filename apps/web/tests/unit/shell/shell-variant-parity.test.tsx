@@ -25,6 +25,7 @@ vi.mock('@/components/organisms/PersistentAudioBar', () => ({
 
 vi.mock('next/navigation', () => ({
   usePathname: () => APP_ROUTES.DASHBOARD,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock('@/lib/desktop/electron-bridge', async importOriginal => ({

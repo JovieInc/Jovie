@@ -50,6 +50,85 @@ async function mount() {
   const { usePWAInstall } = await import('./usePWAInstall');
   return renderHook(usePWAInstall);
 }
+describe('Open in desktop app', () => {
+  it.each([mac, mac.replace('10_15_7', '14_5')])(
+    'shares one capability check with PWA eligibility on %s',
+    async agent => {
+      platform(agent);
+      const { result } = await mount();
+      await waitFor(() => expect(result.current.canOpenDesktop).toBe(true));
+      act(() => {
+        window.dispatchEvent(promptEvent());
+      });
+      expect(result.current.canPrompt).toBe(false);
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/desktop/download?format=capabilities',
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      );
+      act(() => {
+        window.dispatchEvent(new Event('appinstalled'));
+      });
+      expect(result.current.canOpenDesktop).toBe(false);
+    }
+  );
+
+  it('does not offer a second app in a standalone browser', async () => {
+    platform(mac);
+    Object.defineProperty(navigator, 'standalone', {
+      configurable: true,
+      value: true,
+    });
+    try {
+      const { result } = await mount();
+      await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+      expect(result.current.isInstalled).toBe(true);
+      expect(result.current.canOpenDesktop).toBe(false);
+    } finally {
+      Reflect.deleteProperty(navigator, 'standalone');
+    }
+  });
+
+  it('honors a desktop dismissal without changing the PWA choice', async () => {
+    platform(mac);
+    localStorage.setItem('jv_pwa_dismissed', '123');
+    const first = await mount();
+    await waitFor(() => expect(first.result.current.canOpenDesktop).toBe(true));
+    act(() => first.result.current.dismissDesktop());
+    expect(first.result.current.canOpenDesktop).toBe(false);
+    expect(localStorage.getItem('jv_pwa_dismissed')).toBe('123');
+    first.unmount();
+    const second = await mount();
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(second.result.current.canOpenDesktop).toBe(false);
+  });
+
+  it('dismisses in memory when storage refuses reads and writes', async () => {
+    platform(mac);
+    const blocked = () => {
+      throw new DOMException('Blocked', 'SecurityError');
+    };
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    const { result, rerender } = await mount();
+    await waitFor(() => expect(result.current.canOpenDesktop).toBe(true));
+    act(() => result.current.dismissDesktop());
+    rerender();
+    expect(result.current.canOpenDesktop).toBe(false);
+  });
+
+  it('preserves mobile Safari instructions without a Mac action', async () => {
+    platform(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Version/18 Safari/605.1.15'
+    );
+    const { result } = await mount();
+    expect(result.current.isIOS).toBe(true);
+    expect(result.current.canPrompt).toBe(true);
+    expect(result.current.canOpenDesktop).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
 describe('Mac/PWA install policy', () => {
   it.each([undefined, '13.6.0', '26.0.0'])(
     'suppresses frozen modern Mac UA with hints %s, regardless of installed knowledge',
@@ -93,6 +172,7 @@ describe('Mac/PWA install policy', () => {
         await Promise.resolve();
       });
       expect(result.current.canPrompt).toBe(false);
+      expect(result.current.canOpenDesktop).toBe(false);
     }
   );
   it('stays quiet when the capability endpoint itself times out', async () => {
@@ -123,6 +203,7 @@ describe('Mac/PWA install policy', () => {
     vi.useRealTimers();
     expect(vi.mocked(fetch).mock.calls[0][1]?.signal?.aborted).toBe(true);
     expect(result.current.canPrompt).toBe(false);
+    expect(result.current.canOpenDesktop).toBe(false);
     await act(() => result.current.install());
     expect(event.prompt).not.toHaveBeenCalled();
   });
@@ -138,6 +219,7 @@ describe('Mac/PWA install policy', () => {
       window.dispatchEvent(event);
     });
     await waitFor(() => expect(result.current.canPrompt).toBe(true));
+    expect(result.current.canOpenDesktop).toBe(false);
     await act(() => result.current.install());
     expect(event.prompt).toHaveBeenCalledOnce();
   });
@@ -150,6 +232,7 @@ describe('Mac/PWA install policy', () => {
         window.dispatchEvent(promptEvent());
       });
       await waitFor(() => expect(result.current.canPrompt).toBe(true));
+      expect(result.current.canOpenDesktop).toBe(false);
       expect(fetch).not.toHaveBeenCalled();
     }
   );
@@ -166,6 +249,7 @@ describe('Mac/PWA install policy', () => {
       window.dispatchEvent(promptEvent());
     });
     await waitFor(() => expect(result.current.canPrompt).toBe(true));
+    expect(result.current.canOpenDesktop).toBe(false);
   });
   it.each(['ua-only', 'marker-only', 'bridge-only'])(
     'suppresses native runtime with %s timing',
@@ -183,6 +267,7 @@ describe('Mac/PWA install policy', () => {
         window.dispatchEvent(promptEvent());
       });
       expect(result.current.canPrompt).toBe(false);
+      expect(result.current.canOpenDesktop).toBe(false);
       expect(fetch).not.toHaveBeenCalled();
     }
   );
@@ -213,6 +298,7 @@ describe('Mac/PWA install policy', () => {
       window.dispatchEvent(promptEvent());
     });
     await waitFor(() => expect(result.current.canPrompt).toBe(true));
+    expect(result.current.canOpenDesktop).toBe(false);
     act(() => result.current.dismiss());
     expect(result.current.canPrompt).toBe(false);
     act(() => {
@@ -232,6 +318,7 @@ describe('Mac/PWA install policy', () => {
     const { result } = await mount();
     await waitFor(() => expect(result.current.canPrompt).toBe(true));
     expect(result.current.isIOS).toBe(true);
+    expect(result.current.canOpenDesktop).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
   });
 });

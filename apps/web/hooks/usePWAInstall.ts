@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getDesktopUpdatesBridge } from '@/lib/desktop/desktop-updates';
 import { isElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { macCompatibility } from '@/lib/desktop/mac-compatibility';
 import {
@@ -22,7 +23,9 @@ declare global {
 }
 
 const DISMISSED_KEY = 'jv_pwa_dismissed';
+const DESKTOP_DISMISSED_KEY = 'jv_desktop_open_dismissed';
 const DISMISS_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+type InstallTarget = 'pwa' | 'mac' | null;
 
 // Module-level capture: the beforeinstallprompt event can fire before React
 // hydrates and useEffect runs.  Stash it so the hook can pick it up later.
@@ -57,6 +60,14 @@ function isDismissed(): boolean {
   }
 }
 
+function isDesktopDismissed(): boolean {
+  try {
+    return localStorage.getItem(DESKTOP_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function isIOSSafari(): boolean {
   if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent;
@@ -79,7 +90,8 @@ function isStandalone(): boolean {
 export function usePWAInstall() {
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
   const isElectron = isElectronRuntime();
-  const [platformAllowsPrompt, setPlatformAllowsPrompt] = useState(false);
+  const [installTarget, setInstallTarget] = useState<InstallTarget>(null);
+  const platformAllowsPrompt = installTarget === 'pwa';
   const [canPrompt, setCanPrompt] = useState(false);
   const [isInstalled, setIsInstalled] = useState(
     () => !isElectron && isStandalone()
@@ -105,7 +117,7 @@ export function usePWAInstall() {
       if (isElectronRuntime()) {
         deferredPrompt.current = null;
         setCanPrompt(false);
-        setPlatformAllowsPrompt(false);
+        setInstallTarget(null);
         return;
       }
       deferredPrompt.current = e;
@@ -146,8 +158,10 @@ export function usePWAInstall() {
           /* Keep unknown; do not infer installation or compatibility. */
         }
       }
-      let allow = compatibility === 'other' || compatibility === 'incompatible';
-      if (!allow) {
+      let target: InstallTarget = null;
+      if (compatibility === 'other' || compatibility === 'incompatible') {
+        target = 'pwa';
+      } else {
         const timeout = setTimeout(() => controller.abort(), 3000);
         try {
           const response = await fetch(
@@ -159,20 +173,24 @@ export function usePWAInstall() {
           const result: unknown = response.ok ? await response.json() : null;
           // Explicit unavailability preserves web fallback. Missing/malformed
           // availability evidence never starts an installation advertisement.
-          allow =
+          if (
             typeof result === 'object' &&
             result !== null &&
-            'available' in result &&
-            result.available === false;
+            'available' in result
+          ) {
+            if (result.available === false) target = 'pwa';
+            if (result.available === true && !isDesktopDismissed())
+              target = 'mac';
+          }
         } catch {
           /* Availability unknown: remain quiet, without altering PWA data. */
         } finally {
           clearTimeout(timeout);
         }
       }
-      if (cancelled) return;
-      eligible = allow && !isElectronRuntime();
-      setPlatformAllowsPrompt(eligible);
+      if (cancelled || isElectronRuntime()) return;
+      eligible = target === 'pwa';
+      setInstallTarget(target);
       offer();
     }
     void resolveEligibility();
@@ -230,8 +248,23 @@ export function usePWAInstall() {
     setCanPrompt(false);
   }, []);
 
+  const dismissDesktop = useCallback(() => {
+    setInstallTarget(null);
+    try {
+      localStorage.setItem(DESKTOP_DISMISSED_KEY, '1');
+    } catch {
+      return;
+    }
+  }, []);
+
   return {
     canPrompt: !isElectron && platformAllowsPrompt && canPrompt,
+    canOpenDesktop:
+      installTarget === 'mac' &&
+      !isElectron &&
+      !isInstalled &&
+      !getDesktopUpdatesBridge(),
+    dismissDesktop,
     isInstalled,
     isIOS,
     install,

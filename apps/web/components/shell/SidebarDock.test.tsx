@@ -137,6 +137,35 @@ describe('SidebarDock', () => {
     expect(screen.queryByTestId('app-banner')).toBeNull();
   });
 
+  it('offers the desktop link in the install slot only after higher priority notices', async () => {
+    const desktop = { desktopRoute: '/app/chats', onDismiss: vi.fn() };
+    const { container, rerender } = render(
+      <SidebarDock
+        userId='one'
+        updateControl={update}
+        release={release}
+        install={desktop}
+      />
+    );
+    expect(cards(container)).toEqual(['update']);
+    rerender(<SidebarDock userId='one' release={release} install={desktop} />);
+    expect(cards(container)).toEqual(['whats-new']);
+    fireEvent.click(
+      await screen.findByRole('button', { name: "Dismiss what's new" })
+    );
+    const open = await screen.findByRole('link', {
+      name: 'Open in desktop app',
+    });
+    expect(open).toBeVisible();
+    expect(cards(container)).toEqual(['install']);
+    expect(banner.getActiveBanner()?.title).toBe('Open in desktop app');
+    expect(screen.queryByRole('button', { name: 'Install' })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Dismiss desktop app prompt' })
+    );
+    expect(desktop.onDismiss).toHaveBeenCalledOnce();
+  });
+
   it('persists the release per user and shows a newer release', async () => {
     const { rerender, unmount } = render(
       <SidebarDock userId='one' release={release} />
