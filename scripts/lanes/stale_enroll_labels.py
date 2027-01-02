@@ -22,6 +22,16 @@ ROLLUP_PAGES = 5
 ROLLUP_PAGE_SIZE = 100
 
 
+def _record_enroll_wake(outcomes: list, number: int, pr: dict, sh, limiter) -> None:
+    import pr_events as pe
+
+    woke = limiter.dispatch(number, pr, sh) if limiter is not None else pe.wake_green_enroll(number, sh)
+    if woke is True:
+        outcomes.append((number, "enroll-wake"))
+    elif woke is False:
+        outcomes.append((number, "enroll-wake-failed"))
+
+
 def head_settled_green(number: int, expected_head: str, sh) -> str:
     import pr_events as pe
 
@@ -180,7 +190,6 @@ def clear_queue_poison(number: int, pr: dict, now: float, sh) -> bool:
 
 
 def lane_fix_red_proven_stale_for_ttl(number: int, pr: dict, sh) -> bool:
-    """Same provenance gates as clear_lane_fix_red before hold/delete; TTL stalls need this."""
     import pr_events as pe
 
     label = pe.LANE_FIX_RED
@@ -245,6 +254,7 @@ def scan_lane_fix_red_stalls(
     emitter=None,
     emitted: set[str] | None = None,
     skip_numbers: set[int] | None = None,
+    enroll_limiter=None,
 ):
     """Emit factory-failure once per (PR, head) when CLEAN + lane-fix-red exceeds GREEN_TTL_S."""
     import pr_events as pe
@@ -275,12 +285,11 @@ def scan_lane_fix_red_stalls(
         key = f"{number}:{head}"
         if key in seen:
             continue
+        if enroll_limiter is not None and enroll_limiter.blocked():
+            continue
         if pe.clear_stale_lane_fix_red(number, pr, sh):
             outcomes.append((number, "cleared-red-ttl"))
-            if not pr.get("isDraft") and pe.wake_green_enroll(number, sh):
-                outcomes.append((number, "enroll-wake"))
-            else:
-                outcomes.append((number, "enroll-wake-failed"))
+            _record_enroll_wake(outcomes, number, pr, sh, enroll_limiter)
             seen.add(key)
             continue
         result = emit_lane_fix_red_stall(
@@ -420,7 +429,7 @@ def emit_dirty_rebase_exhausted(number: int, pr: dict, *, attempts: int, emitter
     return (emitter or emit_factory_failure)(event)
 
 
-def sweep_dirty_rebase(prs: list[dict], now: float, sh, *, emitter=None):
+def sweep_dirty_rebase(prs: list[dict], now: float, sh, *, emitter=None, enroll_limiter=None):
     import pr_events as pe
 
     outcomes: list[tuple[int, str]] = []
@@ -485,9 +494,6 @@ def sweep_dirty_rebase(prs: list[dict], now: float, sh, *, emitter=None):
                     )
                 )
         elif not pr.get("isDraft"):
-            if pe.wake_green_enroll(number, sh):
-                outcomes.append((number, "enroll-wake"))
-            else:
-                outcomes.append((number, "enroll-wake-failed"))
+            _record_enroll_wake(outcomes, number, pr, sh, enroll_limiter)
         time.sleep(0.05)
     return outcomes
