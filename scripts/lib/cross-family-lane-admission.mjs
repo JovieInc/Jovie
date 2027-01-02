@@ -1,3 +1,8 @@
+/**
+ * Admits exact-head Capy reviews without findings when the reviewer is verified
+ * cross-family and non-Grok, or explicitly clean and unnamed on an everyday diff.
+ * There is no override.
+ */
 import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
 import {
   classifyCrossFamilyChanges,
@@ -250,23 +255,14 @@ function isCurrentCapyCommit(commit, headSha) {
 
 function capyBodies(input, headSha = '') {
   const bodies = [];
-  let firstReviewAt = Infinity;
   for (const review of input.reviews ?? []) {
     if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
     if (headSha && !isCurrentCapyCommit(review.commit_id, headSha)) continue;
-    if (headSha && String(review.commit_id).toLowerCase() === headSha)
-      firstReviewAt = Math.min(
-        firstReviewAt,
-        Date.parse(review.submitted_at) || -Infinity
-      );
     bodies.push(String(review.body ?? ''));
   }
+  // Issue comments have no commit binding, so conflicting declarations hold until removed or corrected.
   for (const comment of input.comments ?? []) {
     if (!isCapyReviewerLogin(comment?.authorLogin ?? '')) continue;
-    const created = Date.parse(comment.createdAt);
-    const updated = Date.parse(comment.updatedAt);
-    const latest = Math.max(created || -Infinity, updated || -Infinity);
-    if (headSha && latest !== -Infinity && latest < firstReviewAt) continue;
     bodies.push(String(comment.body ?? ''));
   }
   return bodies;

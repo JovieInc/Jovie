@@ -242,7 +242,20 @@ const evidenceCases = [
     { inlineComments: [inline('unknown')] },
     false,
   ],
-  ['a pre-head issue comment', { comments: [issueComment(old, old)] }, true],
+  [
+    'an early same-family issue comment',
+    { comments: [issueComment(old, old)] },
+    false,
+  ],
+  [
+    'an early cross-family issue comment',
+    {
+      comments: [
+        { ...issueComment(old, old), body: 'Reviewer-family: google' },
+      ],
+    },
+    true,
+  ],
   [
     'an old-head inline comment re-pinned to the current head',
     { inlineComments: [inline(OLD_HEAD)] },
@@ -250,7 +263,7 @@ const evidenceCases = [
   ],
 ];
 for (const [name, evidence, allowed] of evidenceCases) {
-  test(`named exact-head review ${allowed ? 'ignores' : 'holds on'} ${name}`, () => {
+  test(`named exact-head review ${allowed ? 'admits despite' : 'holds on'} ${name}`, () => {
     const verdict = evaluateCrossFamilyLaneAdmission({
       ...namedChange,
       ...evidence,
