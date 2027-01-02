@@ -29,7 +29,7 @@ export const BLOG_CATEGORY_STORY_POST: BlogPostSummary = {
   excerpt:
     "When I fired my manager, the first thing I realized wasn't emotional. It was logistical.",
   readingTime: 4,
-  wordCount: 921,
+  wordCount: 925,
   tags: ['contact info', 'manager changes', 'booking agents', 'music industry'],
 };
 
