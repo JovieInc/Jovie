@@ -22,8 +22,8 @@ async function enrollGuards() {
 export async function investigateAll({
   repos = SHIPPING_REPOS,
   backlogCount = 0,
-  runGh,
-  guards,
+  runGh = undefined,
+  guards = undefined,
 } = {}) {
   const failures = {};
   const errors = [];

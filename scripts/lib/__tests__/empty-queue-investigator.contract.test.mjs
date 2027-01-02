@@ -23,10 +23,15 @@ function load(name) {
   return loadSnapshotFromFixture(join(fixtureDir, name));
 }
 
-function github(snapshot, { truncated = false, oid } = {}) {
-  return args => {
+function github(snapshot, { truncated = false, oid = undefined } = {}) {
+  return async args => {
     const query = args.find(arg => arg.startsWith('query='));
-    const ok = data => ({ code: 0, stdout: JSON.stringify(data) });
+    const ok = data => ({
+      code: 0,
+      stdout: JSON.stringify(data),
+      stderr: '',
+      deferred: false,
+    });
     if (!query) return ok({ value: snapshot.queueFreeze });
     expect(query.match(/{/g)).toHaveLength(query.match(/}/g).length);
     if (query.includes('mergeQueue(')) {
