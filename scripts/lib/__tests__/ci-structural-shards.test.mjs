@@ -99,6 +99,20 @@ describe('structural core matrix shards', () => {
     }
   );
 
+  it.each(['operations', 'web', 'mac', 'operations,web,mac', 'none'])(
+    'moves every intact queue command exactly once to the source fan-out for %s',
+    async products => {
+      const collect = async total => {
+        const commands = [];
+        for (let i = 1; i <= total; i++)
+          commands.push(...(await startedFor(`${i}/${total}`, products)));
+        return commands.sort();
+      };
+
+      expect(await collect(8)).toEqual(await collect(3));
+    }
+  );
+
   it('partitions a known list deterministically and rejects bad specs', () => {
     const pool = ['a', 'b', 'c', 'd', 'e'];
     expect(selectStructuralShard(pool, '1/2')).toEqual(['a', 'c', 'e']);
