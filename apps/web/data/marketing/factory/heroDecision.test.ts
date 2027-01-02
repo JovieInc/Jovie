@@ -39,6 +39,32 @@ describe('factory hero decision', () => {
           "variant": "centered-homepage",
         },
         {
+          "pictures": {
+            "/artist-notifications": {
+              "file": "set-1.jpg",
+              "issue": "JOV-18226",
+              "panel": "Notifications",
+            },
+            "/pay": {
+              "file": "pay-crowd-computer.png",
+              "issue": "JOV-18226",
+              "panel": "Pay",
+            },
+            "/product/command-palette": {
+              "file": "set-2.jpg",
+              "issue": "JOV-18227",
+              "panel": "Search",
+            },
+            "/product/link-analytics": {
+              "file": "set-1.jpg",
+              "issue": "JOV-18226",
+              "panel": "Link analytics",
+            },
+          },
+          "useWhen": "approved product page with the product below centered copy",
+          "variant": "centered-stage",
+        },
+        {
           "penId": "KhYER",
           "useWhen": "developer audience with a copy-command action",
           "variant": "npm-copy",
@@ -57,7 +83,7 @@ describe('factory hero decision', () => {
     `);
   });
 
-  it('maps every code variant to its locked Pen contract', () => {
+  it('maps every variant to its locked Pen ID or null for picture evidence', () => {
     expect(
       HERO_VARIANT_NAMES.map(name => [name, HERO_PEN_ID_BY_VARIANT[name]])
     ).toEqual([
@@ -65,6 +91,7 @@ describe('factory hero decision', () => {
       ['left-content', 'WQe2p'],
       ['left-buttons', 'lnKPH'],
       ['centered-homepage', 'OxwR1'],
+      ['centered-stage', null],
       ['npm-copy', 'KhYER'],
       ['f-layout-desktop-screenshot', 'joK4X'],
       ['mobile-390', 'qENyP'],
@@ -130,7 +157,7 @@ function activeHeroBindings(): Map<string, string | null> {
 describe('hero code bindings', () => {
   const heroVariants = getMarketingSection('hero').variants;
 
-  it('maps every locked Pen hero to an active code variant or an explicit gap', () => {
+  it('maps every locked hero to an active code variant or an explicit gap', () => {
     expect(
       Object.fromEntries(
         Object.entries(HERO_CODE_BINDING_BY_VARIANT).map(([name, binding]) => [
@@ -141,6 +168,7 @@ describe('hero code bindings', () => {
     ).toMatchInlineSnapshot(`
       {
         "centered-homepage": null,
+        "centered-stage": "centered-stage",
         "f-layout-desktop-screenshot": "split-screenshot-right",
         "left-buttons": null,
         "left-content": "left-none",
@@ -158,7 +186,7 @@ describe('hero code bindings', () => {
     }
   });
 
-  it('round-trips each bound code variant to exactly one Pen hero', () => {
+  it('round-trips each bound code variant to exactly one locked hero', () => {
     for (const [name, binding] of Object.entries(
       HERO_CODE_BINDING_BY_VARIANT
     )) {
@@ -188,6 +216,26 @@ describe('hero code bindings', () => {
 });
 
 describe('route hero audit', () => {
+  it('only accepts a centered-stage decision for routes with an approved picture', () => {
+    const centered = HERO_DECISION_TABLE.find(
+      contract => contract.variant === 'centered-stage'
+    )!;
+    const input = { useCase: 'centered-product' } as const;
+    for (const url of Object.keys(centered.pictures)) {
+      const [row] = auditHeroRoutes(new Map([[url, 'centered-stage']]), [
+        { url, input, why: '' },
+      ]);
+      expect(row).toMatchObject({ expected: 'centered-stage', mismatch: null });
+    }
+    for (const url of [
+      ...activeHeroBindings().keys(),
+      '/not-in-the-manifest',
+    ]) {
+      if (Object.hasOwn(centered.pictures, url)) continue;
+      expect(() => selectHeroDecision(input, url)).toThrow('approved picture');
+    }
+  });
+
   it('keeps the planned Card announcement on the existing informational hero', () => {
     const card = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === '/card')!;
     const intent = HERO_ROUTE_INTENTS.find(entry => entry.url === '/card')!;
