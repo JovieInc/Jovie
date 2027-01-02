@@ -1,7 +1,7 @@
 import XCTest
 
-/// Offline, didn't load and turned off: every state is made up by the launch
-/// arguments. Nothing here uses the network.
+/// Offline, didn't load, turned off and paying: every state is made up by the
+/// launch arguments. Nothing here opens billing or uses the network.
 final class StateVisualUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
@@ -83,10 +83,66 @@ final class StateVisualUITests: XCTestCase {
     XCTAssertTrue(bar.waitForExistence(timeout: 5))
   }
 
+  func testPayingInChat() {
+    let out = show("plan-out", ["-ui-testing-chat", "-plan", "out"], "That’s your 15 this week")
+    XCTAssertTrue(says(out, "Pro gives you 70, $20 a month"))
+    XCTAssertTrue(out.buttons["Get Pro"].isHittable)
+    let abroad = show(
+      "plan-out-outside-us", ["-ui-testing-chat", "-plan", "out", "-outside-us"], "That’s your 15 this week")
+    XCTAssertFalse(abroad.buttons["Get Pro"].exists)
+    XCTAssertFalse(says(abroad, "$"))
+    _ = show("plan-wait", ["-ui-testing-chat", "-plan", "wait"], "That’s your 70 this week")
+    let few = show("plan-few", ["-ui-testing-chat", "-plan", "few"], "3 messages left this week")
+    XCTAssertTrue(few.textFields["chat-composer-input"].isHittable)
+    let unchecked = show("plan-unchecked", ["-ui-testing-chat", "-plan", "unchecked"], "Couldn’t check your plan")
+    XCTAssertTrue(unchecked.buttons["Try again"].isHittable)
+    let card = launch(["-ui-testing-chat", "-plan", "card"])
+    XCTAssertTrue(card.buttons["Update"].firstMatch.waitForExistence(timeout: 8))
+    settle()
+    capture("plan-card-failed", card)
+    let web = show("finish-on-web", ["-ui-testing-chat", "-finish-on-web"], "Finish on the web")
+    XCTAssertTrue(web.buttons["chat-finish-on-web"].isHittable)
+  }
+
+  func testPlan() {
+    let free = openPlan("free")
+    XCTAssertTrue(free.buttons["plan-get-pro"].waitForExistence(timeout: 8))
+    XCTAssertTrue(says(free, "15 messages a week, 4 left"))
+    settle()
+    capture("plan-free", free)
+    let pro = openPlan("pro")
+    XCTAssertTrue(pro.buttons["plan-manage"].waitForExistence(timeout: 8))
+    XCTAssertTrue(says(pro, "Renews January 12"))
+    settle()
+    capture("plan-pro", pro)
+    let abroad = openPlan("free", ["-outside-us"])
+    XCTAssertTrue(says(abroad, "15 messages a week, 4 left"))
+    XCTAssertFalse(abroad.buttons["plan-get-pro"].exists)
+    XCTAssertFalse(says(abroad, "$", wait: 0))
+  }
+
   func testLargestText() {
     let size = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    let out = show("plan-out-large-text", ["-ui-testing-chat", "-plan", "out"] + size, "That’s your 15 this week")
+    XCTAssertTrue(out.buttons["Get Pro"].isHittable)
     let cut = show("talk-cut-off-large-text", ["-ui-testing-chat", "-talk-cut-off"] + size, "That got cut off")
     XCTAssertTrue(cut.buttons["Send"].isHittable)
+    let plan = openPlan("free", size)
+    XCTAssertTrue(plan.buttons["plan-get-pro"].waitForExistence(timeout: 8))
+    settle()
+    capture("plan-free-large-text", plan)
+  }
+
+  private func openPlan(_ kind: String, _ extra: [String] = []) -> XCUIApplication {
+    let app = launch(["-ui-testing-settings", "-plan", kind] + extra)
+    let row = app.descendants(matching: .any)["settings-plan"].firstMatch
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8), app.debugDescription)
+    // The list only makes a row once it's near the screen, and large text pushes this one far down.
+    for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+    XCTAssertTrue(row.exists, app.debugDescription)
+    row.tap()
+    XCTAssertTrue(app.navigationBars["Plan"].waitForExistence(timeout: 8), app.debugDescription)
+    return app
   }
 
   private func show(_ name: String, _ arguments: [String], _ words: String) -> XCUIApplication {
@@ -112,8 +168,45 @@ final class StateVisualUITests: XCTestCase {
     let app = XCUIApplication()
     app.terminate()
     app.launchArguments = arguments
+    if let index = arguments.firstIndex(of: "-plan") {
+      app.launchEnvironment["JOVIE_UI_TEST_PLAN"] = planAnswer(arguments[index + 1])
+    }
     app.launch()
     return app
+  }
+
+  /// What the web would answer for each kind of plan. No one here can pay.
+  private func planAnswer(_ kind: String) -> String {
+    let pro = kind == "pro" || kind == "wait"
+    let left = ["few": 3, "free": 4, "pro": 52][kind] ?? 0
+    func next(_ parts: DateComponents) -> String {
+      let date = Calendar.current.nextDate(after: .now, matching: parts, matchingPolicy: .nextTime) ?? .now
+      return date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+    }
+    var answer: [String: Any] = [
+      "contract": "jovie.plan/v1", "verified": kind != "unchecked", "paid": pro,
+      "name": pro ? "Jovie Pro" : "Free", "cardFailed": kind == "card"
+    ]
+    if kind != "unchecked" {
+      answer["messages"] = [
+        "limit": pro ? 70 : 15, "remaining": left, "nearLimit": kind == "few",
+        "resetAt": next(DateComponents(hour: 9, weekday: 3))
+      ] as [String: Any]
+    }
+    if pro {
+      answer["nextDate"] = ["word": "Renews", "at": next(DateComponents(month: 1, day: 12, hour: 12))]
+    } else {
+      let adds = [
+        ("Messages to Jovie", "70 a week"), ("Saved contacts", "No limit"), ("Playlist pitches", "5 a release"),
+        ("Merch from your covers", "Included"), ("Verified badge", "Included")
+      ].map { ["label": $0.0, "value": $0.1] }
+      answer["offer"] = [
+        "name": "Jovie Pro", "amountCents": 2000, "currency": "usd", "cadence": "a month",
+        "messages": 70, "adds": adds
+      ] as [String: Any]
+    }
+    guard let data = try? JSONSerialization.data(withJSONObject: answer) else { return "" }
+    return String(decoding: data, as: UTF8.self)
   }
 
   private func capture(_ name: String, _ app: XCUIApplication) {
