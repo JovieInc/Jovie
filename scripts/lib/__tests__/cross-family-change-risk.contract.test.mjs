@@ -240,6 +240,26 @@ for (const filename of [
   'apps/web/components/guide/ProfileEditor.tsx',
   'apps/web/app/(marketing)/offers/page.tsx',
   'packages/ui/src/Providers.tsx',
+  'apps/web/components/molecules/PaySelector.tsx',
+  'apps/web/components/organisms/PaySection.tsx',
+  'apps/web/components/organisms/PayPromo.tsx',
+  'apps/web/components/features/pay/PayLanding.tsx',
+  'apps/web/components/features/pay/EmptyStates.tsx',
+  'apps/web/components/marketing/PaySheetPreview.tsx',
+  'apps/web/components/marketing/artist-profile/ArtistProfileOutcomePay.tsx',
+  'apps/web/app/(marketing)/pay/PayHero.tsx',
+  'apps/web/components/guide/PayoutsCard.tsx',
+  'apps/web/components/guide/TipsCard.tsx',
+  'apps/web/components/guide/DonateCard.tsx',
+  'apps/web/components/guide/DonationsCard.tsx',
+  'apps/web/components/guide/RefundsCard.tsx',
+  'apps/web/components/guide/InvoicesCard.tsx',
+  'apps/web/components/guide/FeesCard.tsx',
+  'apps/web/components/guide/UserButton.tsx',
+  'apps/web/components/guide/ConnectorsCard.tsx',
+  'apps/web/components/guide/FeedbackCard.tsx',
+  'apps/web/components/guide/SurveyCard.tsx',
+  'apps/web/components/guide/LibraryAssetShareCard.tsx',
 ]) {
   test(`allowlist holds ${filename}`, () => {
     assert.equal(
@@ -252,6 +272,19 @@ for (const filename of [
 const marketingScreen = 'apps/web/components/marketing/LandingHero.tsx';
 for (const [name, patch] of Object.entries({
   'a payment call': linePatch('void startPayment();'),
+  'a changed amount': linePatch('const amount = 10;', 'const amount = 5;'),
+  'a changed price': linePatch('const price = 10;', 'const price = 5;'),
+  'a changed currency': linePatch(
+    'const currency = "EUR";',
+    'const currency = "USD";'
+  ),
+  'a pay call': linePatch('void pay();'),
+  'payout data': linePatch('return payouts;'),
+  'a donation call': linePatch('void donate();'),
+  'donation data': linePatch('return donations;'),
+  'refund data': linePatch('return refunds;'),
+  'invoice data': linePatch('return invoices;'),
+  'fee data': linePatch('return fees;'),
   'a sign-in call': linePatch('void signIn();'),
   'a customer-data fetch': linePatch('void fetch("/api/customers");'),
   'a cookie write': linePatch('document.cookie = "seen=1";'),
@@ -279,6 +312,18 @@ for (const [name, patch] of Object.entries({
     );
   });
 }
+
+test('tooltip and display are not tip or pay tokens in paths or patches', () => {
+  const filename = 'apps/web/components/guide/TooltipDisplay.tsx';
+  const patch = linePatch(
+    'return <Tooltip display="block" />;',
+    'return <Tooltip display="inline" />;'
+  );
+  assert.equal(
+    classify([row(filename, 1, 1, 'modified', patch)]).reason,
+    'everyday'
+  );
+});
 
 test('screen with fewer changed lines than GitHub counts holds', () => {
   assert.equal(

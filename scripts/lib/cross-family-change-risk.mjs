@@ -48,11 +48,11 @@ const EVERYDAY_ASSET = /\.(?:md|css|avif|gif|ico|jpe?g|png|svg|webp)$/i;
 const SCREEN_PATH =
   /^(?:apps\/web\/(?:components|app\/(?:\(home\)|\(marketing\)|brand|demo|ui))|packages\/ui)\/.+\.tsx$/i;
 const SCREEN_SENSITIVE_NAME =
-  /\b(?:accounts?|alerts?|clerk|turnstile|captcha|cookies?|consent|tracking|pixels?|analytics|upgrades?|plans?|offers?|prices?|subscribe|subscriptions?|referrals?|claims?|uploads?|downloads?|permissions?|access|flags?|admins?|operators?|settings?|providers?)\b/;
+  /\b(?:accounts?|alerts?|clerk|turnstile|captcha|cookies?|consent|tracking|pixels?|analytics|upgrades?|plans?|offers?|prices?|subscribe|subscriptions?|referrals?|claims?|uploads?|downloads?|permissions?|access|flags?|admins?|operators?|settings?|providers?|pay|payouts?|tips?|donate|donations?|refunds?|invoices?|fees?|user button|connectors?|feedback|survey|library asset share)\b/;
 const PROFILE_WRITE_NAME =
   /\b(?:add|create|creation|edit|editing|editor|new|save|update|delete|remove)\b/;
 const SENSITIVE_SCREEN_LINE =
-  /\b(?:fetch(?:ed|es|ing)?|requests?|axios|xml http request|ajax|quer(?:y|ies)|mutations?|actions?|server|auth(?:entication|orization)?|sign (?:in|up|out)|sign(?:in|up|out)|log (?:in|out)|login|logout|sessions?|clerk|payments?|billing|checkout|stripe|plans?|pricing|subscribe|subscriptions?|entitlements?|cookies?|storage|indexed db|indexeddb|env|environment variables?|tracking|track(?:ed|ing)?|analytics|pixels?|gtag|posthog|mixpanel|telemetry|beacon)\b/;
+  /\b(?:fetch(?:ed|es|ing)?|requests?|axios|xml http request|ajax|quer(?:y|ies)|mutations?|actions?|server|auth(?:entication|orization)?|sign (?:in|up|out)|sign(?:in|up|out)|log (?:in|out)|login|logout|sessions?|clerk|payments?|billing|checkout|stripe|plans?|pricing|subscribe|subscriptions?|entitlements?|cookies?|storage|indexed db|indexeddb|env|environment variables?|tracking|track(?:ed|ing)?|analytics|pixels?|gtag|posthog|mixpanel|telemetry|beacon|pay|payouts?|prices?|amounts?|currency|donate|donations?|refunds?|invoices?|fees?)\b/;
 const SENSITIVE_SCREEN_IMPORT =
   /(?:['"`]|\/)(?:lib|actions?|hooks|api)(?=\/|['"`])/i;
 const PATCH_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/;
