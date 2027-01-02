@@ -6,6 +6,7 @@ export type CreatorDocumentsWorkspaceProps = Readonly<{
   initialDocumentId?: string | null;
   initialNextCursor?: string | null;
   initialLoadFailed?: boolean;
+  onCreated?: (id: string) => void;
   onUnsavedDraftChange?: (hasDraft: boolean) => void;
   onDiscardDraftsReady?: (discard: (() => void) | null) => void;
 }>;

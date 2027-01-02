@@ -1,47 +1,64 @@
 'use client';
 
+import { Circle } from 'lucide-react';
+import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { DocumentReleasePicker } from './DocumentReleasePicker';
 
 const stageLabels = {
-  private_draft: 'Private Draft',
-  evidence_review: 'Evidence Review',
-  creator_approved: 'Creator Approved',
-  capture_ready: 'Capture Ready',
+  private_draft: 'Private draft',
+  evidence_review: 'Evidence review',
+  creator_approved: 'Creator approved',
+  capture_ready: 'Capture ready',
 } satisfies Record<CreatorDocumentListItem['stage'], string>;
+
+const updatedDateFormat = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+});
 
 export function DocumentHeaderMetadata({
   document,
+  kind,
+  onKindChange,
   onReleaseChanged,
 }: Readonly<{
   document: CreatorDocumentListItem;
+  kind: CreatorDocumentListItem['kind'];
+  onKindChange: (kind: CreatorDocumentListItem['kind']) => void;
   onReleaseChanged: (releaseId: string | null) => void;
 }>) {
+  const updatedDate = new Date(document.updatedAt);
   return (
-    <>
-      <DocumentReleasePicker
-        documentId={document.id}
-        releaseId={document.releaseId ?? null}
-        onChange={onReleaseChanged}
+    <section
+      aria-label='Document Properties'
+      className='flex flex-wrap items-center gap-x-4 gap-y-1 text-app text-secondary-token'
+    >
+      <FixedChoiceField
+        id={`document-type-${document.id}`}
+        label='Document Type'
+        value={kind}
+        options={['idea', 'research', 'script']}
+        labels={{ idea: 'Idea', research: 'Research', script: 'Script' }}
+        onValueChange={onKindChange}
       />
-      <div className='grid grid-cols-2 gap-x-3 gap-y-2 py-1 text-xs text-secondary-token'>
-        <span>Stage</span>
-        <span className='text-right'>{stageLabels[document.stage]}</span>
-        <span>Revision</span>
-        <span className='text-right'>R{document.currentRevision}</span>
-        <span>Evidence</span>
-        <span className='text-right'>
-          {document.stage === 'private_draft'
-            ? 'Open for review'
-            : 'Ledger frozen'}
-        </span>
-        <span>Capture</span>
-        <span className='text-right'>
-          {document.stage === 'capture_ready'
-            ? `R${document.currentRevision} handed to capture`
-            : 'Not handed off'}
-        </span>
+      <span className='inline-flex items-center gap-1.5'>
+        <Circle className='size-3' aria-hidden />
+        {stageLabels[document.stage]}
+      </span>
+      <span className='tabular-nums'>R{document.currentRevision}</span>
+      <div className='flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1'>
+        {Number.isFinite(updatedDate.getTime()) ? (
+          <time className='tabular-nums' dateTime={document.updatedAt}>
+            Updated {updatedDateFormat.format(updatedDate)}
+          </time>
+        ) : null}
+        <DocumentReleasePicker
+          documentId={document.id}
+          releaseId={document.releaseId ?? null}
+          onChange={onReleaseChanged}
+        />
       </div>
-    </>
+    </section>
   );
 }

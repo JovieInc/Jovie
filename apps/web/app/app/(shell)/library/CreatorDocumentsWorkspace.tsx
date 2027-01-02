@@ -1,13 +1,14 @@
 'use client';
 
 import { Button, ConfirmDialog } from '@jovie/ui';
-import { ChevronLeft, FileText, Plus } from 'lucide-react';
+import { ChevronLeft, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
 import {
   RichTextEditor,
   type RichTextEditorChange,
+  type RichTextEditorHandle,
 } from '@/components/organisms/RichTextEditor';
 import {
   type ClaimKind,
@@ -19,16 +20,13 @@ import {
   readDocumentDraft,
 } from '@/lib/creator-documents/types';
 import { CreatorDocumentList } from './CreatorDocumentList';
+import styles from './CreatorDocumentsWorkspace.module.css';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
+import { DocumentTitle, useIdeaCapture } from './DocumentComposer';
 import { DocumentHeaderMetadata } from './DocumentHeaderMetadata';
+import { DocumentListLoading } from './DocumentsLoading';
 import { applyDocumentChange, useDocumentActions } from './document-actions';
-
-const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
-
-const updatedDateFormat = new Intl.DateTimeFormat('en-US', {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-});
+import { defaultCopyText } from './library-browser-actions';
 
 function DocumentEditor({
   document,
@@ -41,7 +39,7 @@ function DocumentEditor({
 }: Readonly<{
   document: CreatorDocumentListItem;
   onClose: () => void;
-  onTitleMount: (node: HTMLInputElement | null) => void;
+  onTitleMount: (node: HTMLTextAreaElement | null) => void;
   onSaved: (
     revision: number,
     title: string,
@@ -53,11 +51,19 @@ function DocumentEditor({
   onStageChanged: (stage: CreatorDocumentListItem['stage']) => void;
   onDraftStateChange: (hasDraft: boolean) => void;
 }>) {
-  const updatedDate = new Date(document.updatedAt);
+  const editorRef = useRef<RichTextEditorHandle>(null);
+  const writingArea = useRef<HTMLElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const restoreSaveFocus = useRef(false);
   const [title, setTitle] = useState(document.title);
-  const [kind, setKind] = useState(document.kind);
+  const [editedKind, setKind] = useState<
+    CreatorDocumentListItem['kind'] | null
+  >(null);
+  const kind = editedKind ?? document.kind;
   const [status, setStatus] = useState<EditorStatus>('idle');
-  const [isDirty, setIsDirty] = useState(false);
+  const [draftRevision, setDraftRevision] = useState<number | null>(null);
+  const isDirty = draftRevision !== null;
+  const baseRevision = draftRevision ?? document.currentRevision;
   const [editorContent, setEditorContent] = useState(document.content);
   const [editorPlainText, setEditorPlainText] = useState(document.plainText);
   const [claimText, setClaimText] = useState('');
@@ -68,19 +74,17 @@ function DocumentEditor({
   const editVersionRef = useRef(0);
   const claimVersionRef = useRef(0);
   const claimIdempotencyKeyRef = useRef<string | null>(null);
-  const baseRevisionRef = useRef(document.currentRevision);
   const draftRestoredRef = useRef(false);
   const router = useRouter();
 
   useEffect(() => {
     const { edit, claim } = readDocumentDraft(document.id);
     if (edit) {
-      baseRevisionRef.current = edit.baseRevision;
+      setDraftRevision(edit.baseRevision);
       setTitle(edit.title);
       setKind(edit.kind);
       setEditorContent(edit.content);
       setEditorPlainText(edit.plainText);
-      setIsDirty(true);
       editVersionRef.current += 1;
     }
     if (claim.claimText !== undefined) setClaimText(claim.claimText);
@@ -94,12 +98,17 @@ function DocumentEditor({
     }
     draftRestoredRef.current = true;
   }, [document.id]);
-  const handleEditorChange = (change: RichTextEditorChange) => {
+  const markEdited = () => {
     editVersionRef.current += 1;
+    setDraftRevision(baseRevision);
+    setStatus(current =>
+      current === 'saving' || current === 'conflict' ? current : 'idle'
+    );
+  };
+  const handleEditorChange = (change: RichTextEditorChange) => {
+    markEdited();
     setEditorContent(change.content);
     setEditorPlainText(change.plainText);
-    setIsDirty(true);
-    setStatus('idle');
   };
 
   const post = async (
@@ -135,8 +144,14 @@ function DocumentEditor({
     }
   };
 
+  const canSave =
+    isDirty &&
+    title.trim().length > 0 &&
+    status !== 'saving' &&
+    status !== 'conflict';
   const save = async () => {
-    if (status === 'saving') return;
+    if (!canSave) return;
+    restoreSaveFocus.current = saveButton.current?.matches(':focus') ?? false;
     const editVersionAtSave = editVersionRef.current;
     const savedTitle = title;
     const savedKind = kind;
@@ -148,7 +163,7 @@ function DocumentEditor({
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          expectedRevision: baseRevisionRef.current,
+          expectedRevision: baseRevision,
           title: savedTitle,
           kind: savedKind,
           content: savedContent,
@@ -161,7 +176,12 @@ function DocumentEditor({
       }
       if (!response.ok) throw new Error('Save failed');
       const payload = (await response.json()) as { revision: number };
-      baseRevisionRef.current = payload.revision;
+      if (
+        !Number.isSafeInteger(payload.revision) ||
+        payload.revision !== baseRevision + 1
+      ) {
+        throw new Error('Missing saved revision');
+      }
       onSaved(
         payload.revision,
         savedTitle,
@@ -170,15 +190,29 @@ function DocumentEditor({
         savedPlainText
       );
       if (editVersionRef.current === editVersionAtSave) {
-        setIsDirty(false);
+        setDraftRevision(null);
+        setKind(null);
         setStatus('saved');
       } else {
+        setDraftRevision(payload.revision);
         setStatus('idle');
       }
     } catch {
-      setStatus('error');
+      setStatus('save-error');
     }
   };
+
+  useEffect(() => {
+    if (status === 'saving' || !restoreSaveFocus.current) return;
+    restoreSaveFocus.current = false;
+    const button = saveButton.current;
+    if (
+      button &&
+      button.ownerDocument.activeElement === button.ownerDocument.body
+    ) {
+      if (status === 'save-error') button.focus();
+    }
+  }, [status]);
 
   const addClaim = async () => {
     if (status === 'saving') return;
@@ -192,7 +226,7 @@ function DocumentEditor({
         JSON.stringify({
           title,
           kind,
-          baseRevision: baseRevisionRef.current,
+          baseRevision,
           content: editorContent,
           plainText: editorPlainText,
           claimText,
@@ -283,7 +317,7 @@ function DocumentEditor({
         JSON.stringify({
           title,
           kind,
-          baseRevision: baseRevisionRef.current,
+          baseRevision,
           content: editorContent,
           plainText: editorPlainText,
           claimText,
@@ -300,6 +334,7 @@ function DocumentEditor({
     claimKind,
     claimText,
     document.id,
+    baseRevision,
     editorContent,
     editorPlainText,
     evidenceState,
@@ -315,16 +350,36 @@ function DocumentEditor({
     return () => onDraftStateChange(false);
   }, [hasClaimDraft, isDirty, onDraftStateChange, status]);
 
+  useEffect(() => {
+    const area = writingArea.current;
+    if (!area) return;
+    const saveWithKeyboard = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.shiftKey ||
+        event.altKey ||
+        event.key.toLowerCase() !== 's'
+      )
+        return;
+      event.preventDefault();
+      saveButton.current?.click();
+    };
+    area.addEventListener('keydown', saveWithKeyboard);
+    return () => area.removeEventListener('keydown', saveWithKeyboard);
+  }, []);
+
   return (
     <section
       aria-label='Private Creator Document'
       className='@container flex min-h-0 min-w-0 flex-1 flex-col'
     >
-      <header className='flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-subtle px-3 py-1.5 @2xl:px-5'>
+      <header className='flex min-h-12 shrink-0 items-center gap-2 px-3 py-1.5'>
         <Button
           type='button'
           variant='ghost'
-          size='sm'
+          size='icon-xl'
           aria-label='Back To Documents'
           className='shrink-0 @3xl/documents:hidden'
           onClick={onClose}
@@ -332,68 +387,85 @@ function DocumentEditor({
           <ChevronLeft aria-hidden='true' className='size-4' />
         </Button>
         <div className='flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1'>
-          <div className='hidden min-w-0 flex-1 items-center gap-2 @2xl:flex'>
-            <FileText
-              aria-hidden='true'
-              className='size-4 shrink-0 text-tertiary-token'
-            />
-            <span className='truncate text-sm font-medium text-primary-token'>
-              {document.title}
-            </span>
-          </div>
           <span
+            id={`document-status-${document.id}`}
             aria-live='polite'
-            className='min-w-0 flex-1 text-xs text-secondary-token @2xl:max-w-64 @2xl:flex-none'
+            className='min-w-0 flex-1 text-right text-app text-pretty text-secondary-token'
           >
-            {editorStatusLabel(status, isDirty)}
+            {isDirty && !title.trim() && status === 'idle'
+              ? 'Add a title to save.'
+              : status === 'idle' && !isDirty
+                ? null
+                : editorStatusLabel(status, isDirty)}
           </span>
+          {status === 'conflict' ? (
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={() =>
+                defaultCopyText(`${title}\n\n${editorPlainText}`, 'draft text')
+              }
+            >
+              Copy Draft
+            </Button>
+          ) : null}
           <Button
+            ref={saveButton}
             size='sm'
             className='shrink-0'
+            aria-label={
+              status === 'save-error' ? 'Retry Save' : 'Save Revision'
+            }
+            aria-describedby={`document-status-${document.id}`}
+            aria-keyshortcuts='Meta+S Control+S'
             onClick={save}
-            disabled={status === 'saving' || !isDirty}
+            disabled={!canSave}
           >
-            Save Revision
+            {status === 'save-error' ? 'Retry Save' : 'Save'}
           </Button>
           {document.stage === 'evidence_review' ? (
             <Button
               size='sm'
               variant='secondary'
+              aria-label='Approve For Capture'
+              aria-describedby={`document-status-${document.id}`}
               onClick={approveForCapture}
               disabled={status === 'saving' || isDirty}
             >
-              Approve For Capture
+              Approve
             </Button>
           ) : null}
         </div>
       </header>
-      <div className='min-h-0 min-w-0 flex-1 overflow-auto @2xl:flex @2xl:overflow-hidden'>
+      <div className='min-h-0 min-w-0 flex-1 overflow-y-auto @4xl:flex @4xl:overflow-hidden'>
         <section
+          ref={writingArea}
           aria-label='Document Editor'
-          className='min-w-0 @2xl:flex-1 @2xl:overflow-auto'
+          className='min-w-0 px-3 pt-6 pb-12 @xl:px-8 @xl:pt-10 @4xl:flex-1 @4xl:overflow-y-auto'
         >
-          <div className='mx-auto flex w-full max-w-prose-canonical flex-col gap-3 px-5 py-8 @2xl:px-9 @2xl:py-12'>
-            <input
-              ref={onTitleMount}
-              aria-label='Document Title'
+          <div className='mx-auto flex w-full max-w-prose-canonical flex-col gap-3'>
+            <DocumentTitle
+              onMount={onTitleMount}
+              label='Document Title'
               value={title}
-              onChange={event => {
-                editVersionRef.current += 1;
-                setTitle(event.target.value);
-                setIsDirty(true);
-                setStatus('idle');
+              onEnter={() => editorRef.current?.focus()}
+              onChange={nextTitle => {
+                markEdited();
+                setTitle(nextTitle);
               }}
-              className='w-full bg-transparent text-2xl leading-tight font-semibold tracking-tight text-primary-token outline-none @2xl:text-3xl focus-visible:outline-2 focus-visible:outline-offset-2'
             />
-            {Number.isFinite(updatedDate.getTime()) ? (
-              <p className='text-xs text-tertiary-token'>
-                Updated{' '}
-                <time dateTime={document.updatedAt}>
-                  {updatedDateFormat.format(updatedDate)}
-                </time>
-              </p>
-            ) : null}
+            <DocumentHeaderMetadata
+              document={document}
+              kind={kind}
+              onKindChange={value => {
+                markEdited();
+                setKind(value);
+              }}
+              onReleaseChanged={onReleaseChanged}
+            />
             <RichTextEditor
+              ref={editorRef}
+              className={`${styles.body} mt-4`}
               content={editorContent}
               onChange={handleEditorChange}
               ariaLabel='Document Content'
@@ -403,136 +475,126 @@ function DocumentEditor({
                   : 'Start writing…'
               }
               surface='page'
-              minHeight='22rem'
+              minHeight={kind === 'script' ? '12rem' : '22rem'}
             />
           </div>
         </section>
-        <section
-          aria-label='Document Properties'
-          className='min-w-0 space-y-4 border-t border-subtle px-5 py-4 @2xl:w-64 @2xl:shrink-0 @2xl:overflow-auto @2xl:border-t-0 @2xl:pr-7 @2xl:pl-1 @2xl:pt-10'
-        >
-          <h2 className='truncate text-xs font-medium text-secondary-token'>
-            Properties
-          </h2>
-          <label
-            htmlFor={`document-type-${document.id}`}
-            className='flex items-center justify-between gap-3 text-xs text-secondary-token'
+        {kind === 'script' || document.stage !== 'private_draft' ? (
+          <section
+            aria-label='Evidence And Capture'
+            className='mx-auto w-full min-w-0 max-w-prose-canonical space-y-4 px-3 py-6 @4xl:w-64 @4xl:shrink-0 @4xl:overflow-y-auto @4xl:pt-10'
           >
-            <span>Document Type</span>
-            <FixedChoiceField
-              id={`document-type-${document.id}`}
-              label='Document Type'
-              value={kind}
-              options={['idea', 'research', 'script']}
-              labels={{ idea: 'Idea', research: 'Research', script: 'Script' }}
-              onValueChange={value => {
-                editVersionRef.current += 1;
-                setKind(value);
-                setIsDirty(true);
-                setStatus('idle');
-              }}
-            />
-          </label>
-          <DocumentHeaderMetadata
-            document={document}
-            onReleaseChanged={onReleaseChanged}
-          />
-          {kind === 'script' && document.stage === 'private_draft' ? (
-            <fieldset
-              className='flex flex-col gap-2 border-t border-subtle pt-3'
-              disabled={isDirty}
-            >
-              <legend className='text-sm font-medium text-primary-token'>
-                Evidence Claim
-              </legend>
-              <textarea
-                aria-label='Claim Text'
-                value={claimText}
-                onChange={event => {
-                  claimVersionRef.current += 1;
-                  claimIdempotencyKeyRef.current = null;
-                  setClaimText(event.target.value);
-                }}
-                placeholder='One factual statement from this exact script revision'
-                className='min-h-20 resize-y rounded-md border border-subtle bg-surface-1 p-2 text-base sm:text-sm'
-              />
-              <div className='grid grid-cols-2 gap-2'>
-                <FixedChoiceField
-                  label='Claim Type'
-                  value={claimKind}
-                  options={['fact', 'inference', 'opinion', 'anecdote']}
-                  labels={{
-                    fact: 'Fact',
-                    inference: 'Inference',
-                    opinion: 'Opinion',
-                    anecdote: 'Anecdote',
-                  }}
-                  onValueChange={value => {
-                    claimVersionRef.current += 1;
-                    claimIdempotencyKeyRef.current = null;
-
-                    setClaimKind(value);
-                    if (value === 'fact') setEvidenceState('supported');
-                  }}
-                />
-                <FixedChoiceField
-                  label='Evidence State'
-                  value={evidenceState}
-                  options={
-                    claimKind === 'fact'
-                      ? ['supported']
-                      : ['supported', 'contested', 'unresolved']
-                  }
-                  labels={{
-                    supported: 'Supported',
-                    contested: 'Contested',
-                    unresolved: 'Unresolved',
-                  }}
-                  onValueChange={value => {
-                    claimVersionRef.current += 1;
-                    claimIdempotencyKeyRef.current = null;
-                    setEvidenceState(value);
-                  }}
-                />
-              </div>
-              <input
-                aria-label='Memory Source Record ID'
-                value={sourceRecordId}
-                onChange={event => {
-                  claimVersionRef.current += 1;
-                  claimIdempotencyKeyRef.current = null;
-                  setSourceRecordId(event.target.value);
-                }}
-                placeholder='Private memory source record ID'
-                className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
-              />
-              <div className='flex flex-wrap gap-2'>
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={addClaim}
-                  disabled={!canAddClaim}
-                >
-                  Add Claim
-                </Button>
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={completeEvidenceReview}
-                  disabled={status === 'saving' || isDirty || hasClaimDraft}
-                >
-                  Complete Evidence Review
-                </Button>
-              </div>
-              <p
-                aria-hidden={!isDirty}
-                className={`min-h-4 text-xs text-secondary-token ${isDirty ? '' : 'invisible'}`}
+            <dl className='grid grid-cols-2 gap-x-3 gap-y-2 text-app text-secondary-token'>
+              <dt>Evidence</dt>
+              <dd className='text-right'>
+                {document.stage === 'private_draft'
+                  ? 'Open for review'
+                  : 'Ledger frozen'}
+              </dd>
+              <dt>Capture</dt>
+              <dd className='text-right'>
+                {document.stage === 'capture_ready'
+                  ? `R${document.currentRevision} handed to capture`
+                  : 'Not handed off'}
+              </dd>
+            </dl>
+            {kind === 'script' && document.stage === 'private_draft' ? (
+              <fieldset
+                className='flex min-w-0 flex-col gap-3 pt-3'
+                disabled={isDirty}
               >
-                Save this revision before reviewing its claims.
-              </p>
-            </fieldset>
-          ) : null}
-        </section>
+                <legend className='text-sm font-medium text-primary-token'>
+                  Evidence claim
+                </legend>
+                <textarea
+                  aria-label='Claim Text'
+                  value={claimText}
+                  onChange={event => {
+                    claimVersionRef.current += 1;
+                    claimIdempotencyKeyRef.current = null;
+                    setClaimText(event.target.value);
+                  }}
+                  placeholder='One factual statement from this exact script revision'
+                  className='min-h-20 resize-y rounded-md bg-transparent text-base sm:text-sm'
+                />
+                <div className='grid grid-cols-2 gap-2'>
+                  <FixedChoiceField
+                    label='Claim Type'
+                    value={claimKind}
+                    options={['fact', 'inference', 'opinion', 'anecdote']}
+                    labels={{
+                      fact: 'Fact',
+                      inference: 'Inference',
+                      opinion: 'Opinion',
+                      anecdote: 'Anecdote',
+                    }}
+                    onValueChange={value => {
+                      claimVersionRef.current += 1;
+                      claimIdempotencyKeyRef.current = null;
+
+                      setClaimKind(value);
+                      if (value === 'fact') setEvidenceState('supported');
+                    }}
+                  />
+                  <FixedChoiceField
+                    label='Evidence State'
+                    value={evidenceState}
+                    options={
+                      claimKind === 'fact'
+                        ? ['supported']
+                        : ['supported', 'contested', 'unresolved']
+                    }
+                    labels={{
+                      supported: 'Supported',
+                      contested: 'Contested',
+                      unresolved: 'Unresolved',
+                    }}
+                    onValueChange={value => {
+                      claimVersionRef.current += 1;
+                      claimIdempotencyKeyRef.current = null;
+                      setEvidenceState(value);
+                    }}
+                  />
+                </div>
+                <input
+                  aria-label='Memory Source Record ID'
+                  value={sourceRecordId}
+                  onChange={event => {
+                    claimVersionRef.current += 1;
+                    claimIdempotencyKeyRef.current = null;
+                    setSourceRecordId(event.target.value);
+                  }}
+                  placeholder='Private memory source record ID'
+                  className='min-w-0 rounded-md bg-transparent py-1 text-base sm:text-sm'
+                />
+                <div className='flex flex-wrap gap-2'>
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={addClaim}
+                    disabled={!canAddClaim}
+                  >
+                    Add Claim
+                  </Button>
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={completeEvidenceReview}
+                    disabled={status === 'saving' || isDirty || hasClaimDraft}
+                  >
+                    Complete Evidence Review
+                  </Button>
+                </div>
+                <p
+                  aria-hidden={!isDirty}
+                  className={`min-h-4 text-xs text-secondary-token ${isDirty ? '' : 'invisible'}`}
+                >
+                  Save this revision before reviewing its claims.
+                </p>
+              </fieldset>
+            ) : null}
+          </section>
+        ) : null}
       </div>
     </section>
   );
@@ -544,6 +606,7 @@ export function CreatorDocumentsWorkspace({
   initialDocumentId = null,
   initialNextCursor = null,
   initialLoadFailed = false,
+  onCreated,
   onUnsavedDraftChange,
   onDiscardDraftsReady,
 }: CreatorDocumentsWorkspaceProps) {
@@ -555,69 +618,25 @@ export function CreatorDocumentsWorkspace({
   const [selectedId, setSelectedId] = useState<string | null>(
     initialDocumentId
   );
-  const [showCapture, setShowCapture] = useState(false);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [ideaStatus, setIdeaStatus] = useState<'idle' | 'saving' | 'error'>(
-    'idle'
-  );
-  const ideaIdempotencyKey = useRef<string | null>(null);
-  const ideaDraftKey = `${IDEA_DRAFT_KEY_PREFIX}${creatorProfileId}`;
-  const ideaDraftRestoredRef = useRef(false);
+  const {
+    composer,
+    showCapture,
+    hasIdeaDraft,
+    ideaStatus,
+    discardIdea,
+    startCapture,
+  } = useIdeaCapture(creatorProfileId, onCreated, setSelectedId);
   const [hasDocumentDraft, setHasDocumentDraft] = useState(false);
   const [pendingSelectId, setPendingSelectId] = useState<
     string | null | undefined
   >(undefined);
-  const [pendingDiscardCapture, setPendingDiscardCapture] = useState(false);
-  const hasIdeaDraft =
-    ideaStatus === 'saving' ||
-    title.trim().length > 0 ||
-    body.trim().length > 0;
+  const [pendingCapture, setPendingCapture] = useState<'open' | 'close' | null>(
+    null
+  );
   const hasUnsavedDraft = hasDocumentDraft || hasIdeaDraft;
   const selected =
     documents.find(document => document.id === selectedId) ?? null;
-
-  useEffect(() => {
-    try {
-      const raw = globalThis.sessionStorage.getItem(ideaDraftKey);
-      if (raw) {
-        const draft = JSON.parse(raw) as Record<string, unknown>;
-        if (typeof draft.title === 'string' && typeof draft.body === 'string') {
-          setTitle(draft.title);
-          setBody(draft.body);
-          setShowCapture(true);
-          if (typeof draft.idempotencyKey === 'string') {
-            ideaIdempotencyKey.current = draft.idempotencyKey;
-          }
-        }
-      }
-    } catch {
-      // Ignore malformed or unavailable browser storage.
-    } finally {
-      ideaDraftRestoredRef.current = true;
-    }
-  }, [ideaDraftKey]);
-
-  useEffect(() => {
-    if (!ideaDraftRestoredRef.current) return;
-    try {
-      if (!title.trim() && !body.trim()) {
-        globalThis.sessionStorage.removeItem(ideaDraftKey);
-      } else {
-        globalThis.sessionStorage.setItem(
-          ideaDraftKey,
-          JSON.stringify({
-            title,
-            body,
-            idempotencyKey: ideaIdempotencyKey.current,
-          })
-        );
-      }
-    } catch {
-      // Keep the in-memory draft even when browser storage is unavailable.
-    }
-  }, [body, ideaDraftKey, title]);
-
+  const empty = documents.length === 0;
   useEffect(() => {
     onUnsavedDraftChange?.(hasUnsavedDraft);
     return () => onUnsavedDraftChange?.(false);
@@ -635,7 +654,6 @@ export function CreatorDocumentsWorkspace({
 
   const discardPersistedDrafts = useCallback(() => {
     try {
-      globalThis.sessionStorage.removeItem(ideaDraftKey);
       if (selectedId) {
         globalThis.sessionStorage.removeItem(
           `${DOCUMENT_DRAFT_KEY_PREFIX}${selectedId}`
@@ -644,13 +662,9 @@ export function CreatorDocumentsWorkspace({
     } catch {
       // The in-memory draft is still discarded if storage is unavailable.
     }
-    setTitle('');
-    setBody('');
-    setShowCapture(false);
-    setIdeaStatus('idle');
-    ideaIdempotencyKey.current = null;
+    discardIdea();
     setHasDocumentDraft(false);
-  }, [ideaDraftKey, selectedId]);
+  }, [discardIdea, selectedId]);
 
   useEffect(() => {
     onDiscardDraftsReady?.(discardPersistedDrafts);
@@ -680,7 +694,7 @@ export function CreatorDocumentsWorkspace({
     []
   );
   const focusTitle = useCallback(
-    (node: HTMLInputElement | null) => focusTarget(selectedId, node),
+    (node: HTMLTextAreaElement | null) => focusTarget(selectedId, node),
     [focusTarget, selectedId]
   );
   useEffect(() => {
@@ -725,6 +739,14 @@ export function CreatorDocumentsWorkspace({
     [commitSelection, discardPersistedDrafts, hasUnsavedDraft, selectedId]
   );
 
+  const openCapture = () => {
+    if (hasDocumentDraft) {
+      setPendingCapture('open');
+      return;
+    }
+    startCapture();
+  };
+
   const updateDocument = useCallback(
     (
       doc: CreatorDocumentListItem,
@@ -752,7 +774,7 @@ export function CreatorDocumentsWorkspace({
     () =>
       selected ? (
         <DocumentEditor
-          key={selected.id + '-' + selected.kind}
+          key={selected.id}
           document={selected}
           onClose={() => selectDocument(null)}
           onTitleMount={focusTitle}
@@ -775,6 +797,7 @@ export function CreatorDocumentsWorkspace({
     [focusTitle, selectDocument, selected, updateSelected]
   );
 
+  const failedCursor = useRef<string | null>(null);
   const loadDocuments = useCallback(async (cursor: string | null) => {
     setListStatus('loading');
     try {
@@ -798,169 +821,106 @@ export function CreatorDocumentsWorkspace({
       setNextCursor(page.nextCursor);
       setListStatus('idle');
     } catch {
+      failedCursor.current = cursor;
       setListStatus('error');
     }
   }, []);
-
-  const saveIdea = useCallback(async () => {
-    if (ideaStatus === 'saving') return;
-    ideaIdempotencyKey.current ??= globalThis.crypto.randomUUID();
-    try {
-      globalThis.sessionStorage.setItem(
-        ideaDraftKey,
-        JSON.stringify({
-          title,
-          body,
-          idempotencyKey: ideaIdempotencyKey.current,
-        })
-      );
-    } catch {
-      // The request remains idempotent for this mounted session.
-    }
-    setIdeaStatus('saving');
-    try {
-      const response = await fetch('/api/library/documents', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          body,
-          idempotencyKey: ideaIdempotencyKey.current,
-        }),
-      });
-      if (!response.ok) throw new Error('Capture failed');
-      try {
-        globalThis.sessionStorage.removeItem(ideaDraftKey);
-      } catch {
-        // The durable server write succeeded even if browser cleanup is blocked.
-      }
-      globalThis.location.reload();
-    } catch {
-      setIdeaStatus('error');
-    }
-  }, [body, ideaDraftKey, ideaStatus, title]);
 
   return (
     <section
       ref={workspaceRef}
       aria-label='Private Creator Documents'
-      className='@container/documents flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+      className={`${styles.workspace} @container/documents flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden`}
+      onPointerDownCapture={event => {
+        if (event.target instanceof Element) {
+          event.target
+            .closest('input, textarea, [contenteditable]')
+            ?.setAttribute('data-pointer-edit', '');
+        }
+      }}
+      onBlurCapture={event => event.target.removeAttribute('data-pointer-edit')}
     >
       <div className='flex min-h-0 min-w-0 flex-1'>
         <section
           aria-label='Documents List'
-          className={`min-w-0 flex-1 overflow-auto @3xl/documents:block @3xl/documents:w-64 @5xl/documents:w-80 @7xl/documents:w-96 @3xl/documents:flex-none @3xl/documents:border-r @3xl/documents:border-subtle ${selected ? 'hidden' : ''}`}
+          className={
+            selected
+              ? 'hidden min-w-0 shrink-0 flex-col @3xl/documents:flex @3xl/documents:w-64 @5xl/documents:w-80'
+              : 'flex min-w-0 flex-1 flex-col'
+          }
         >
-          <div className='flex min-w-0 flex-col'>
+          <div className='flex min-h-12 shrink-0 items-center justify-between gap-2 px-3'>
+            {selected ? (
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={() => selectDocument(null)}
+              >
+                <ChevronLeft className='size-4' aria-hidden />
+                All Documents
+              </Button>
+            ) : (
+              <h2 className='truncate text-sm font-semibold text-primary-token'>
+                Documents
+              </h2>
+            )}
+            {showCapture ? (
+              <Button
+                size='sm'
+                variant='ghost'
+                disabled={ideaStatus === 'saving'}
+                onClick={() => {
+                  if (hasIdeaDraft) setPendingCapture('close');
+                  else discardPersistedDrafts();
+                }}
+              >
+                Cancel
+              </Button>
+            ) : !empty ? (
+              <Button
+                size='sm'
+                variant={selected ? 'ghost' : 'primary'}
+                className='shrink-0 whitespace-nowrap'
+                onClick={openCapture}
+              >
+                <Plus className='size-4' aria-hidden /> Save Idea
+              </Button>
+            ) : null}
+          </div>
+          <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto'>
+            {composer}
+            {dialogs}
+            {listStatus === 'loading' && empty ? (
+              <DocumentListLoading />
+            ) : !showCapture || !empty ? (
+              <CreatorDocumentList
+                getItems={getItems}
+                documents={documents}
+                loadFailed={listStatus === 'error'}
+                onCreate={openCapture}
+                onSelect={selectDocument}
+                selectedId={selectedId}
+              />
+            ) : null}
             {listStatus === 'error' ? (
               <div
                 role='alert'
-                className='flex min-h-12 items-center justify-between gap-3 rounded-lg border border-subtle bg-surface-1 px-3 py-2 text-sm'
+                className={`flex items-center gap-3 px-3 py-4 text-sm text-pretty text-secondary-token ${empty ? 'flex-1 flex-col justify-center text-center' : 'flex-wrap'}`}
               >
                 <span>
-                  Private documents could not be loaded. Your work is still
-                  saved.
+                  {empty
+                    ? 'Private documents could not be loaded. Your work is still saved.'
+                    : 'Couldn’t load older documents.'}
                 </span>
                 <Button
                   size='sm'
                   variant='secondary'
-                  onClick={() => void loadDocuments(null)}
+                  onClick={() => void loadDocuments(failedCursor.current)}
                 >
                   Retry
                 </Button>
               </div>
-            ) : null}
-            <div className='flex flex-col'>
-              <div className='flex min-h-12 items-center justify-between gap-2 border-b border-subtle px-4'>
-                <h2 className='truncate text-sm font-semibold text-primary-token'>
-                  Documents
-                </h2>
-                <Button
-                  size='sm'
-                  className='shrink-0 whitespace-nowrap'
-                  onClick={() => {
-                    if (showCapture) {
-                      if (!hasUnsavedDraft) {
-                        discardPersistedDrafts();
-                        return;
-                      }
-                      setPendingDiscardCapture(true);
-                      return;
-                    }
-                    setShowCapture(true);
-                  }}
-                >
-                  <Plus className='h-4 w-4' aria-hidden='true' /> Save Idea
-                </Button>
-              </div>
-              <p className='px-4 pt-3 pb-2 text-xs text-pretty text-secondary-token'>
-                Private until you approve one exact script revision.
-              </p>
-            </div>
-            {showCapture ? (
-              <div className='mx-3 flex flex-col gap-2 border-y border-subtle py-3'>
-                <input
-                  aria-label='Idea Title'
-                  value={title}
-                  disabled={ideaStatus === 'saving'}
-                  onChange={event => {
-                    if (ideaStatus === 'error') {
-                      ideaIdempotencyKey.current = null;
-                      setIdeaStatus('idle');
-                    }
-                    setTitle(event.target.value);
-                  }}
-                  placeholder='What is the idea?'
-                  className='bg-transparent text-base font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
-                />
-                <textarea
-                  aria-label='Idea Details'
-                  value={body}
-                  disabled={ideaStatus === 'saving'}
-                  onChange={event => {
-                    if (ideaStatus === 'error') {
-                      ideaIdempotencyKey.current = null;
-                      setIdeaStatus('idle');
-                    }
-                    setBody(event.target.value);
-                  }}
-                  placeholder='Dump the thought here. Research comes later.'
-                  className='min-h-28 resize-y rounded-md border border-subtle bg-surface-1 p-3 text-base sm:text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
-                />
-                <div className='flex items-center gap-3'>
-                  <Button
-                    size='sm'
-                    onClick={saveIdea}
-                    disabled={
-                      !title.trim() || !body.trim() || ideaStatus === 'saving'
-                    }
-                  >
-                    {ideaStatus === 'error'
-                      ? 'Retry Private Save'
-                      : 'Save Privately'}
-                  </Button>
-                  <span
-                    aria-live='polite'
-                    className='text-xs text-secondary-token'
-                  >
-                    {ideaStatus === 'saving'
-                      ? 'Saving…'
-                      : ideaStatus === 'error'
-                        ? 'Not confirmed. Retry uses the same private capture key.'
-                        : ''}
-                  </span>
-                </div>
-              </div>
-            ) : null}
-            {dialogs}
-            <CreatorDocumentList
-              getItems={getItems}
-              documents={documents}
-              loadFailed={listStatus === 'error'}
-              onSelect={selectDocument}
-              selectedId={selectedId}
-            />
-            {nextCursor ? (
+            ) : nextCursor ? (
               <Button
                 type='button'
                 variant='ghost'
@@ -973,18 +933,14 @@ export function CreatorDocumentsWorkspace({
             ) : null}
           </div>
         </section>
-        {panel || (
-          <div className='hidden flex-1 place-items-center p-6 text-sm text-secondary-token @3xl/documents:grid'>
-            Select a document to start editing.
-          </div>
-        )}
+        {panel}
       </div>
       <ConfirmDialog
-        open={pendingSelectId !== undefined || pendingDiscardCapture}
+        open={pendingSelectId !== undefined || pendingCapture !== null}
         onOpenChange={open => {
           if (!open) {
             setPendingSelectId(undefined);
-            setPendingDiscardCapture(false);
+            setPendingCapture(null);
           }
         }}
         title='Discard Unsaved Changes?'
@@ -995,9 +951,11 @@ export function CreatorDocumentsWorkspace({
           discardPersistedDrafts();
           if (pendingSelectId !== undefined) {
             commitSelection(pendingSelectId);
+          } else if (pendingCapture === 'open') {
+            startCapture();
           }
           setPendingSelectId(undefined);
-          setPendingDiscardCapture(false);
+          setPendingCapture(null);
         }}
       />
     </section>
