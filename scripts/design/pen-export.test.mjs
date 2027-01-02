@@ -74,6 +74,83 @@ const SECTIONS = [
   parseSection('proof=1440:P1,390:P2'),
 ];
 
+function htmlJob() {
+  const s = sandbox();
+  const penFile = join(s.root, 'home-canonical-v3', 'index.html');
+  mkdirSync(dirname(penFile));
+  writeFileSync(penFile, '<section data-section="hero">Example</section>');
+  return {
+    ...s,
+    route: '/',
+    penFile,
+    sections: [
+      parseSection('hero=1440:data-section=hero,390:data-section=hero'),
+    ],
+  };
+}
+
+test('HTML export preserves the drawing folder and hashes each still without approval', () => {
+  const job = htmlJob();
+  const before = sha256File(job.penFile);
+  assert.equal(exportRoute(job).exported, 2);
+  assert.equal(sha256File(job.penFile), before);
+  const home = loadBindings(job.root).routes['/'];
+  assert.equal(home.approved, undefined);
+  assert.equal(home.enforce, false);
+  for (const viewport of ['1440', '390']) {
+    const [frame] = home.viewports[viewport];
+    assert.equal(frame.nodeId, 'data-section=hero');
+    assert.equal(frame.penFile, 'home-canonical-v3/index.html');
+    assert.equal(frame.still, `docs/pen-stills/home/${viewport}/hero.png`);
+    assert.equal(frame.sha256, sha256File(join(job.root, frame.still)));
+  }
+});
+
+test('export refuses other extensions before invoking the exporter', () => {
+  const job = htmlJob();
+  const penFile = join(job.root, 'index.txt');
+  copyFileSync(job.penFile, penFile);
+  assert.throws(
+    () => exportRoute({ ...job, penFile }),
+    /--file.*\.pen.*\.html/
+  );
+  assert.equal(job.calls.length, 0);
+});
+
+test('a missing HTML section aborts export without publishing staged stills', () => {
+  const job = htmlJob();
+  job.sections.push(parseSection('missing=1440:data-section=missing'));
+  const exporter = frame => {
+    if (frame.nodeId === 'data-section=missing')
+      throw new Error('data-section=missing matched 0 elements');
+    job.exporter(frame);
+  };
+  assert.throws(() => exportRoute({ ...job, exporter }), /missing matched 0/);
+  assert.deepEqual(loadBindings(job.root).routes['/'].viewports, {});
+  assert.ok(!existsSync(join(job.root, 'docs/pen-stills/home/1440/hero.png')));
+});
+
+test('HTML re-export preserves approval only for identical stills', () => {
+  const job = htmlJob();
+  exportRoute(job);
+  const { approved } = approveRoute({
+    root: job.root,
+    route: '/',
+    by: 'reviewer',
+    receipt: 'fixture',
+    at: '2026-11-08T00:00:00Z',
+  });
+  assert.equal(exportRoute(job).changed, false);
+  const same = loadBindings(job.root).routes['/'];
+  assert.deepEqual(same.approved, approved);
+  assert.equal(same.enforce, true);
+  job.setSeed('changed');
+  assert.equal(exportRoute(job).clearedApproval, true);
+  const changed = loadBindings(job.root).routes['/'];
+  assert.equal(changed.approved, undefined);
+  assert.equal(changed.enforce, false);
+});
+
 test('parseSection handles explicit viewports, bare ids and bad input', () => {
   assert.deepEqual(parseSection('hero=1440:A,390:B'), {
     section: 'hero',
