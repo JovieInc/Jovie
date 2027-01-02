@@ -2,10 +2,7 @@
 
 Jovie helps artists who upload to YouTube regularly connect thumbnails, release planning, smart links, and a public profile where fans can opt in to hear from them again.
 
-<!-- Product preview captured from https://jov.ie/tim on 2026-12-04. -->
-[![Tim White's Jovie profile showing his latest release, selected music, social links, and fan updates.](docs/screenshots/jovie-public-profile.jpg)](https://jov.ie/tim)
-
-[Explore the live profile](https://jov.ie/tim) · [Visit Jovie](https://jov.ie/)
+[Visit Jovie](https://jov.ie/)
 
 The homepage and its authoring contracts follow [`youtube-artist-closed-loop-mvp-v1`](docs/marketing/YOUTUBE_ARTIST_MVP.md) (JOV-5885, under JOV-5881).
 
