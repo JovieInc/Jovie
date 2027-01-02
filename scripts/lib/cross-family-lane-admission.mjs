@@ -485,7 +485,10 @@ export async function evaluateCrossFamilyLaneAdmissionWithEvidence(
   readJson
 ) {
   const initial = evaluateCrossFamilyLaneAdmission(input);
-  if (initial.reason !== 'capy-review-model-missing' || initial.gate)
+  if (
+    initial.reason !== 'capy-review-model-missing' ||
+    ('gate' in initial && initial.gate)
+  )
     return initial;
   const head = String(input.headSha ?? '').toLowerCase();
   const evidence = await readEverydayReviewEvidence(pullPath, head, readJson);

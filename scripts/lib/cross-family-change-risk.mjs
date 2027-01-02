@@ -57,7 +57,7 @@ const SENSITIVE_SCREEN_IMPORT =
   /(?:['"`]|\/)(?:lib|actions?|hooks|api)(?=\/|['"`])/i;
 const PATCH_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/;
 const TEST_CONTROL =
-  /\b(?:skip|skipIf|runIf|only|todo|fixme|fails|xit|xdescribe|xtest|retry|retries)\b(?:['"]\s*\]|['"]?(?:\s*[:.=(]|\s*$))/i;
+  /\b(?:skip|skipIf|runIf|only|todo|fixme|fails|x(?:it|describe|test)|retry|retries)\b(?:['"]\s*\]|['"]?(?:\s*[:.=(]|\s*$))/i;
 const TEST_IMPORT =
   /^[ \t]*import[ \t]+(?:(?:type[ \t]+)?(?:[\w$]+[ \t]*,[ \t]*)?(?:\{[\w$,\s]*\}|\*[ \t]+as[ \t]+[\w$]+|[\w$]+)\s+from\s+)?(?:'[^'\r\n]+'|"[^"\r\n]+")[ \t]*;?[ \t]*$/gm;
 

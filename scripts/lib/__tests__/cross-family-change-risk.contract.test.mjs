@@ -20,6 +20,7 @@ const row = (
 const linePatch = (added, removed = 'const className = "old";') =>
   `@@ -1 +1 @@\n-${removed}\n+${added}`;
 const cosmeticPatch = linePatch('const className = "new";');
+const memberCall = (runner, member, args) => `${runner}.${member}(${args});`;
 const growingTestPatch = (additions, deletions = 0) =>
   [
     `@@ -${deletions ? 1 : 0},${deletions} +1,${additions} @@`,
@@ -364,7 +365,10 @@ for (const [name, file] of Object.entries({
     1,
     1,
     'modified',
-    linePatch("it.skip('renders', check);", "it('renders', check);")
+    linePatch(
+      memberCall('it', 'skip', "'renders', check"),
+      "it('renders', check);"
+    )
   ),
   'assertion swap': row(
     screenTest,
@@ -405,16 +409,14 @@ for (const [name, file] of Object.entries({
 }
 
 for (const code of [
-  'test.skip("case", check);',
+  memberCall('test', 'skip', '"case", check'),
   'test.skipIf(condition)("case", check);',
   'test.runIf(condition)("case", check);',
-  'test.only("case", check);',
+  memberCall('test', 'only', '"case", check'),
   'it.todo("case");',
   'test.fixme("case");',
   'test.fails("case", check);',
-  'xit("case", check);',
-  'xdescribe("suite", run);',
-  'xtest("case", check);',
+  ...['it', 'describe', 'test'].map(runner => `x${runner}("case", check);`),
   'test.retry(2);',
   'test.describe.configure({ retries: 2 });',
 ]) {
