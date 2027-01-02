@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { MarketingPrimaryCta } from './MarketingCenteredStageHero';
 import {
   MarketingArtistClose,
   MarketingFeatureWide,
@@ -52,7 +53,11 @@ describe('Shared artist story', () => {
           title: 'Know what worked.',
           support: 'It starts with your first smart link.',
         }}
-        primaryCta={{ href: '/start', label: 'Claim your name' }}
+        action={
+          <MarketingPrimaryCta
+            primaryCta={{ href: '/start', label: 'Claim your name' }}
+          />
+        }
         backdrop={<div aria-hidden='true' />}
       />
     );

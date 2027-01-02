@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { AudienceOverview } from '@/components/features/dashboard/audience/AudienceOverview';
 import { audienceDemoProps } from '@/components/features/dashboard/audience/AudienceOverview.fixtures';
 import { LinkAnalyticsPanel } from '@/components/features/link-analytics/LinkAnalyticsPanel';
@@ -10,7 +11,6 @@ import {
 } from '@/components/marketing/MarketingFeatureLayouts';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingPageShell } from '@/components/marketing/MarketingPageShell';
-import { QRCode } from '@/components/molecules/QRCode';
 import { BASE_URL, PUBLIC_DISPLAY_HOST } from '@/constants/domains';
 import { LINK_ANALYTICS_COPY } from '@/data/linkAnalyticsCopy';
 import { FEATURE_DEMO_RELEASE } from '@/data/marketing/featureDemoRelease';
@@ -24,11 +24,15 @@ import './LinkAnalyticsLanding.css';
 const OWNER =
   'apps/web/app/(marketing)/product/link-analytics/LinkAnalyticsLanding.tsx';
 const COVER = demoArtistColourCover('slowWeather', 'pink');
+export const LINK_ANALYTICS_QR_URL = new URL(
+  LINK_ANALYTICS_COPY.qr.path,
+  BASE_URL
+).href;
+export const LINK_ANALYTICS_QR_SIZE = 240;
 
-export function LinkAnalyticsLanding() {
+export function LinkAnalyticsLanding({ qrSrc }: Readonly<{ qrSrc: string }>) {
   const copy = LINK_ANALYTICS_COPY;
   const claim = getClaimProfileIntent();
-  const qrUrl = new URL(copy.qr.path, BASE_URL).href;
 
   return (
     <MarketingPageShell className='story-feature story-link-analytics bg-base text-primary-token'>
@@ -76,6 +80,7 @@ export function LinkAnalyticsLanding() {
           <ShareMenuShowcaseView
             release={{ ...FEATURE_DEMO_RELEASE, coverSrc: COVER }}
             columns={getShareMenuPreview().slice(1)}
+            compact
           />
         </div>
       </MarketingFeatureWide>
@@ -91,7 +96,13 @@ export function LinkAnalyticsLanding() {
             {PUBLIC_DISPLAY_HOST}
             {copy.qr.path}
           </figcaption>
-          <QRCode data={qrUrl} size={240} label={qrUrl} />
+          <Image
+            src={qrSrc}
+            alt={LINK_ANALYTICS_QR_URL}
+            width={LINK_ANALYTICS_QR_SIZE}
+            height={LINK_ANALYTICS_QR_SIZE}
+            unoptimized
+          />
         </figure>
       </MarketingFeatureWide>
       <MarketingFeatureWide
@@ -107,7 +118,7 @@ export function LinkAnalyticsLanding() {
       <MarketingArtistClose
         owner={OWNER}
         words={{ headingId: 'link-analytics-close-title', ...copy.close }}
-        primaryCta={claim}
+        action={<MarketingPrimaryCta primaryCta={claim} />}
         backdrop={
           <ImageryStage
             src='/img/marketing-backdrops/link-analytics-close.webp'

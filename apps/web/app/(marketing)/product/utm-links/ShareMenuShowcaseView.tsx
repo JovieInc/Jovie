@@ -74,6 +74,7 @@ interface ShareMenuShowcaseViewProps {
     readonly coverSrc: string;
   };
   readonly columns: readonly ShareMenuPreviewColumn[];
+  readonly compact?: boolean;
 }
 
 /**
@@ -84,6 +85,7 @@ interface ShareMenuShowcaseViewProps {
 export function ShareMenuShowcaseView({
   release,
   columns,
+  compact = false,
 }: Readonly<ShareMenuShowcaseViewProps>) {
   const icons = new Map<string, ShareMenuPreviewIcon>();
   for (const row of columns.flatMap(column => column.rows)) {
@@ -125,10 +127,11 @@ export function ShareMenuShowcaseView({
       <div
         className={`share-menu-showcase__menus ${SHARE_MENU_WRAPPER_CLASSES} [&_li>span]:min-w-0 [&_li>span]:flex-1 [&_li>span]:truncate`}
       >
-        {columns.map(column => (
+        {columns.map((column, index) => (
           <ul
             key={column.label}
             aria-label={column.label}
+            className={compact && index > 0 ? 'max-md:hidden' : undefined}
             data-offset-rows={column.offsetRows}
           >
             {column.rows.map(row => (

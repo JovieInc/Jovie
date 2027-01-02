@@ -19,8 +19,11 @@ describe('AudienceOverview', () => {
     const slider = screen.getByRole('slider');
     fireEvent.focus(slider);
     expect(screen.getByText('Dec 23 · 1,204 people')).toBeVisible();
+    const marker = container.querySelector('line[x1="100%"]');
+    expect(marker).toHaveAttribute('x2', '100%');
     fireEvent.change(slider, { target: { value: '0' } });
     expect(slider).toHaveAttribute('aria-valuetext', 'Sep 24 · 1,118 people');
+    expect(marker).toHaveAttribute('x1', '0%');
     expect(screen.queryByRole('list')).toBeNull();
     await expectNoA11yViolations(container);
   });

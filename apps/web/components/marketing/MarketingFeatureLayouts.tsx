@@ -4,10 +4,6 @@ import type { ReactNode } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 import { cn } from '@/lib/utils';
-import {
-  type MarketingHeroLink,
-  MarketingPrimaryCta,
-} from './MarketingCenteredStageHero';
 import './MarketingStory.css';
 
 interface Words {
@@ -81,7 +77,7 @@ export function MarketingArtistClose(
     | Readonly<{
         words: Words;
         owner: string;
-        primaryCta: MarketingHeroLink;
+        action: ReactNode;
         backdrop: ReactNode;
       }>
     | Record<string, never>
@@ -104,14 +100,12 @@ export function MarketingArtistClose(
           : 'apps/web/components/marketing/MarketingFeatureLayouts.tsx'
       }
       data-marketing-variant='final-single-claim'
-      data-accent={props.words ? undefined : 'ion'}
+      data-accent='ion'
     >
       {props.words ? props.backdrop : null}
       <MarketingWords {...words} />
       {props.words ? (
-        <div className='story-feature-action'>
-          <MarketingPrimaryCta primaryCta={props.primaryCta} />
-        </div>
+        <div className='story-feature-action'>{props.action}</div>
       ) : (
         <>
           <form

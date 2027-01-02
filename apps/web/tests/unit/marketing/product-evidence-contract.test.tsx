@@ -174,7 +174,9 @@ const RENDERERS: Readonly<Record<string, () => ReactElement>> = {
   ),
   '(marketing)/download/page.tsx': () => <DownloadPage />,
   '(marketing)/pay/page.tsx': () => <PayLanding />,
-  '(marketing)/product/link-analytics/page.tsx': () => <LinkAnalyticsLanding />,
+  '(marketing)/product/link-analytics/page.tsx': () => (
+    <LinkAnalyticsLanding qrSrc='data:image/png;base64,dGVzdA==' />
+  ),
   '(marketing)/product/page.tsx': () => <ProductLanding />,
   '(marketing)/product/command-palette/page.tsx': () => (
     <CommandPaletteLanding />

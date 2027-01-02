@@ -54,7 +54,7 @@
 @container (min-width: 25rem) {
   .share-menu-showcase__menus {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
     align-items: start;
   }
 

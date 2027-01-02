@@ -30,11 +30,15 @@ import {
   LINK_ANALYTICS_SSR_NOW,
 } from '@/lib/marketing/linkAnalyticsFixture';
 import { formatShortDateUTC } from '@/lib/utils/date-formatting';
+import { generateQrCodeDataUrl } from '@/lib/utils/qr-code';
 import { LinkAnalyticsLanding } from './LinkAnalyticsLanding';
+import LinkAnalyticsPage from './page';
+
+const QR_SRC = 'data:image/png;base64,dGVzdA==';
 
 describe('LinkAnalyticsLanding', () => {
   it('renders the live analytics panel in the hero', () => {
-    render(<LinkAnalyticsLanding />);
+    render(<LinkAnalyticsLanding qrSrc={QR_SRC} />);
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
@@ -63,7 +67,7 @@ describe('LinkAnalyticsLanding', () => {
   });
 
   it('shows share, scan and audience without promising unsupported attribution', () => {
-    render(<LinkAnalyticsLanding />);
+    render(<LinkAnalyticsLanding qrSrc={QR_SRC} />);
 
     const headings = screen.getAllByRole('heading', { level: 2 });
     const { share, qr, audience, close } = LINK_ANALYTICS_COPY;
@@ -82,8 +86,11 @@ describe('LinkAnalyticsLanding', () => {
     ).toBeNull();
   });
 
-  it('server-renders the analytics panel without wall-clock text', () => {
-    const html = renderToString(<LinkAnalyticsLanding />);
+  it('server-renders the analytics panel and QR without wall-clock text', async () => {
+    const html = renderToString(await LinkAnalyticsPage());
+    const url = 'https://jov.ie/product/link-analytics';
+    expect(html).toContain(`data-alt="${url}"`);
+    expect(html).toContain(await generateQrCodeDataUrl(url, 240));
 
     expect(html).toContain(
       formatShortDateUTC(
