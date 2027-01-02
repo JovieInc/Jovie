@@ -56,8 +56,10 @@ export function useIdeaCapture(
     title.trim().length > 0 ||
     body.trim().length > 0;
   const focusCapture = useRef(false);
+  const ideaTitle = useRef<HTMLTextAreaElement>(null);
   const ideaBody = useRef<HTMLTextAreaElement>(null);
   const focusCaptureTitle = useCallback((node: HTMLTextAreaElement | null) => {
+    ideaTitle.current = node;
     if (node && focusCapture.current) {
       focusCapture.current = false;
       node.focus();
@@ -169,7 +171,9 @@ export function useIdeaCapture(
       className='mx-auto flex w-full max-w-prose-canonical flex-col gap-4 px-5 py-8'
       onSubmit={event => {
         event.preventDefault();
-        if (title.trim() && body.trim()) void saveIdea();
+        if (!title.trim()) ideaTitle.current?.focus();
+        else if (!body.trim()) ideaBody.current?.focus();
+        else void saveIdea();
       }}
     >
       <fieldset
@@ -225,7 +229,6 @@ export function useIdeaCapture(
           className='shrink-0'
           aria-describedby='idea-save-status'
           loading={ideaStatus === 'saving'}
-          disabled={!title.trim() || !body.trim()}
         >
           {ideaStatus === 'error' ? 'Retry Private Save' : 'Save Privately'}
         </Button>

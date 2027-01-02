@@ -125,9 +125,7 @@ export function CreatorDocumentList({
                 ) : null}
               </span>
               {getItems ? (
-                <span
-                  className={`${styles.menu} system-b-table-contextual-action relative flex h-full w-11 shrink-0 items-center justify-center overflow-clip`}
-                >
+                <span className='system-b-table-contextual-action relative flex h-full w-11 shrink-0 items-center justify-center overflow-clip'>
                   <TableActionMenu
                     trigger='custom'
                     items={convertContextMenuItems(

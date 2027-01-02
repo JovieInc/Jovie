@@ -64,6 +64,14 @@ it('does not announce an empty library while the first page is pending', async (
   fireEvent.click(button('Save Idea'));
   expect(screen.getByLabelText('Idea Title')).toHaveFocus();
   expect(screen.queryByText('Write your first idea')).toBeNull();
+  fireEvent.click(button('Save Privately'));
+  expect(screen.getByLabelText('Idea Title')).toHaveFocus();
+  fireEvent.change(screen.getByLabelText('Idea Title'), {
+    target: { value: 'North Pier' },
+  });
+  fireEvent.click(button('Save Privately'));
+  expect(screen.getByLabelText('Idea Details')).toHaveFocus();
+  expect(request).toHaveBeenCalledTimes(1);
 });
 
 it('retries the same older page without replacing the selected document', async () => {

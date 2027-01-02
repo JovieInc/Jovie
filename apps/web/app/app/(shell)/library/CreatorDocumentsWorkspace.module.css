@@ -5,7 +5,7 @@
 }
 
 @media (hover: none), (any-pointer: coarse) {
-  .menu {
+  .row :global(.system-b-table-contextual-action) {
     opacity: 1;
     pointer-events: auto;
   }
