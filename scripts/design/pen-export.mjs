@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * Approved-frame export for the Pen-to-code pipeline. Runs on the Mac that
- * has the .pen file and the Pen CLI. READ-ONLY on .pen files: the CLI opens a
- * scratch copy, never the source.
+ * Approved-frame export for the Pen-to-code pipeline. Pen opens a scratch
+ * copy; Chromium reads local HTML in place so relative assets resolve.
  *
  *   pnpm design:pen-export --route / --file <path.pen> \
  *       --section hero=1440:<nodeId>,390:<nodeId> --section proof=1440:<id>,390:<id>
+ *   pnpm design:pen-export --route / --file drawing/index.html \
+ *       --section hero=1440:data-section=hero,390:data-section=hero
  *   pnpm design:pen-export approve --route / --by tim --receipt <url|id> [--at <iso>]
  *
  * export  writes docs/pen-stills/<slug>/<viewport>/<section>.png, hashes each,
@@ -116,6 +117,22 @@ export function penCliExporter({ penFile, nodeId, outPath }) {
   }
 }
 
+function htmlExporter({ penFile, nodeId, viewport, outPath }) {
+  const script = fileURLToPath(
+    new URL('./pen-export-html.mjs', import.meta.url)
+  );
+  const run = spawnSync(
+    process.execPath,
+    [script, penFile, nodeId, viewport, outPath],
+    { encoding: 'utf8', timeout: 180_000 }
+  );
+  if (run.error) throw run.error;
+  if (run.status !== 0)
+    throw new Error(
+      `HTML export failed for ${nodeId}@${viewport}: ${run.stderr}`
+    );
+}
+
 /**
  * Serialize like Biome: two-space indent, and arrays of plain strings that fit
  * in 80 columns collapse to one line, so the file passes `biome check` after a write.
@@ -149,7 +166,7 @@ export function exportRoute({
   route,
   penFile,
   sections,
-  exporter = penCliExporter,
+  exporter,
   maxBytes = MAX_STILL_BYTES,
   now = () => new Date(),
 }) {
@@ -161,8 +178,14 @@ export function exportRoute({
       `route ${route} is not in ${BINDINGS_PATH}; add it with sources first`
     );
   if (!sections.length) throw new Error('at least one --section is required');
-  if (!penFile.endsWith('.pen')) throw new Error('--file must be a .pen file');
+  const html = penFile.endsWith('.html');
+  if (!html && !penFile.endsWith('.pen'))
+    throw new Error('--file must be a .pen or .html file');
   if (!existsSync(penFile)) throw new Error(`pen file not found: ${penFile}`);
+  const render = exporter ?? (html ? htmlExporter : penCliExporter);
+  const source = html
+    ? `${basename(dirname(resolve(penFile)))}/${basename(penFile)}`
+    : basename(penFile);
   const startedAt = now();
 
   const staged = [];
@@ -172,7 +195,7 @@ export function exportRoute({
         const still = stillPathFor(route, viewport, section);
         const outPath = join(root, `${still}.next`);
         mkdirSync(dirname(outPath), { recursive: true });
-        exporter({ penFile, nodeId, viewport, outPath });
+        render({ penFile, nodeId, viewport, outPath });
         if (!existsSync(outPath))
           throw new Error(`exporter wrote no file for ${section}@${viewport}`);
         const buf = readFileSync(outPath);
@@ -205,7 +228,7 @@ export function exportRoute({
     const idx = list.findIndex(f => f.section === s.section);
     const next = {
       section: s.section,
-      penFile: basename(penFile),
+      penFile: source,
       nodeId: s.nodeId,
       still: s.still,
       sha256: s.sha256,
@@ -305,12 +328,7 @@ function parseArgs(argv) {
 
 export function main(
   argv = process.argv.slice(2),
-  {
-    root = REPO_ROOT,
-    exporter = penCliExporter,
-    out = console.log,
-    err = console.error,
-  } = {}
+  { root = REPO_ROOT, exporter, out = console.log, err = console.error } = {}
 ) {
   const sub = argv[0] === 'approve' ? 'approve' : 'export';
   const a = parseArgs(sub === 'approve' ? argv.slice(1) : argv);
@@ -342,7 +360,7 @@ export function main(
       return 0;
     }
     if (!a.file || a.file === true)
-      throw new Error('--file <path.pen> is required');
+      throw new Error('--file <path.pen|path.html> is required');
     const result = exportRoute({
       root,
       route: a.route,
