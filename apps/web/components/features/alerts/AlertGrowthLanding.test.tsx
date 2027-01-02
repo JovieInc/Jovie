@@ -38,6 +38,13 @@ beforeEach(() => {
 });
 
 describe('AlertGrowthLanding', () => {
+  it('keeps the Jovie link in the touch-safe public footer', () => {
+    render(<AlertGrowthLanding artist={artist} />);
+    const link = screen.getByRole('link', { name: 'Jovie' });
+    expect(link).toHaveAttribute('href', '/');
+    expect(link.closest('footer')).toHaveClass('public-footer');
+  });
+
   it('preserves an existing query client for the subscription mutation', () => {
     const client = new QueryClient();
     render(
