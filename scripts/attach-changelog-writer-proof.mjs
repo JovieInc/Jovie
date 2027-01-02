@@ -66,7 +66,7 @@ export const RELEASE_PR_WRITER_EVIDENCE = Object.freeze({
   ticketEvidence:
     'attached: JOV-7447 verified daily publication receipt, retained with the Production Controller run artifacts',
   prEvidence:
-    'attached: CHANGELOG.md-only release diff on release/daily-changelog-* bound to the exact verified head and deployment',
+    'attached: release diff of CHANGELOG.md and its editorial overlay on release/daily-changelog-* bound to the exact verified head and deployment',
 });
 
 export function buildChangelogWriterProofReceipt({

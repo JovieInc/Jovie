@@ -105,6 +105,26 @@ function normalizeSetupNodeStep(step, opts = {}) {
   return next;
 }
 /** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
+const MERGED_TREE_SETUP = 'Setup Node.js and pnpm on the merged tree';
+const MERGED_TREE_REUSE_IF =
+  " && steps.merged-workspace.outputs.reuse != 'true'";
+const MERGED_TREE_PREFER =
+  "${{ matrix.parity_group == 'structural' && 'true' || 'false' }}";
+
+/** @param {Step} step */
+function normalizeMergedTreeSetup(step) {
+  if (step?.name !== MERGED_TREE_SETUP) return step;
+  const ifExpr = String(step.if ?? '');
+  if (!ifExpr.includes(MERGED_TREE_REUSE_IF.trim())) return step;
+  assert.equal(step.with?.prefer_prepared_workspace, MERGED_TREE_PREFER);
+  const { prefer_prepared_workspace: _prefer, ...withRest } = step.with ?? {};
+  return {
+    ...step,
+    if: ifExpr.replace(MERGED_TREE_REUSE_IF, ''),
+    with: withRest,
+  };
+}
+
 function normalizeUnitJob(job, opts = {}) {
   return {
     ...job,
@@ -356,15 +376,27 @@ export function assertOriginalJobsRetained(current, baseline) {
         QUEUE_TWIN_STEPS.includes(name) &&
         added[0].if?.includes("matrix.parity_group == 'structural'")
       ) {
+        const moved = value =>
+          value?.replace(
+            "matrix.parity_group == 'remaining'",
+            "matrix.parity_group == 'structural'"
+          );
         assert.deepEqual(
-          added,
-          kept.map(step => ({
-            ...step,
-            if: step.if?.replace(
-              "matrix.parity_group == 'remaining'",
-              "matrix.parity_group == 'structural'"
-            ),
-          })),
+          added.map(normalizeMergedTreeSetup),
+          kept
+            .map(step => ({
+              ...step,
+              if: moved(step.if),
+              ...(step.with?.prefer_prepared_workspace && {
+                with: {
+                  ...step.with,
+                  prefer_prepared_workspace: moved(
+                    step.with.prefer_prepared_workspace
+                  ),
+                },
+              }),
+            }))
+            .map(normalizeMergedTreeSetup),
           `${id}: ${name}`
         );
         continue;
@@ -384,9 +416,13 @@ export function assertOriginalJobsRetained(current, baseline) {
         continue;
       }
       assert.deepEqual(
-        added.map(normalizeSourceGenerationStep).map(normalizeWebPartition),
+        added
+          .map(normalizeMergedTreeSetup)
+          .map(normalizeSourceGenerationStep)
+          .map(normalizeWebPartition),
         kept
           .map(normalizeFirstAttemptEventBase)
+          .map(normalizeMergedTreeSetup)
           .map(normalizeSourceGenerationStep)
           .map(normalizeWebPartition),
         `${id}: ${name}`

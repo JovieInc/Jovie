@@ -134,7 +134,7 @@ export function buildFactoryPageRecord(
       ),
     },
     heroVariant: HERO_DECISION_TABLE.find(
-      contract => contract.penId === artifactOf(ctx, 'hero-variant').variantId
+      c => 'penId' in c && c.penId === artifactOf(ctx, 'hero-variant').variantId
     )?.variant,
     proof: artifactOf(ctx, 'proof').items.map(item => item.registryId),
     seo: {

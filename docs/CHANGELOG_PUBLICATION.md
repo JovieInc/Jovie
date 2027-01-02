@@ -75,3 +75,5 @@ node scripts/check-customer-changelog-editorial.mjs
 ## Editorial overlay
 
 `apps/web/data/customer-changelog-editorial.json` lets maintainers refine a published entry's `headline`, `lead`, `audience` (`"artists"` or `"developers"`), `media`, or withdraw a stale entry (`"hide": true, "reason": "..."`) without rewriting historical receipts in `CHANGELOG.md`.
+
+The publisher adds an overlay entry with `fallback: "sidebar-announcement"` for each new story in the same release PR. To show the product instead, replace `fallback` with `media` that points at a picture from `apps/web/scripts/capture-changelog-pictures.mjs`.
