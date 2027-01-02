@@ -94,6 +94,40 @@ export function buildFactoryFailure({
   };
 }
 
+export const CAPY_CREDIT_STALL_FINGERPRINT =
+  'factory-capy-cloud-credits-exhausted';
+
+/**
+ * Factory HUD event for Capy org cloud credit stalls (dispatch fence + watchdog).
+ *
+ * @param {{ link: string, detail?: string, source?: string, firstSeen?: string }} input
+ */
+export function buildCapyCreditStallFailure({
+  link,
+  detail = '',
+  source = 'ovie-factory:capy-cloud-credits',
+  firstSeen = new Date().toISOString(),
+}) {
+  return buildFactoryFailure({
+    source,
+    severity: 'P0',
+    owner: 'tim',
+    link,
+    firstSeen,
+    fingerprint: CAPY_CREDIT_STALL_FINGERPRINT,
+    needsTim: true,
+    detail,
+  });
+}
+
+/**
+ * @param {object} event
+ * @param {Parameters<typeof emitFactoryFailure>[1]} [options]
+ */
+export async function emitCapyCreditStallFailure(event, options) {
+  return emitFactoryFailure(event, options);
+}
+
 /**
  * Emit onto the existing Linear remediation fingerprint.
  * Red opens or updates; recovered resolves. Dry-runs when intake is disabled
