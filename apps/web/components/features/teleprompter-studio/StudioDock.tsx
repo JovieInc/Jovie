@@ -174,7 +174,7 @@ export function StudioDock({
         >
           <Layers className={ICON} aria-hidden='true' />
           <span className='whitespace-nowrap'>
-            Takes {takeCount > 0 ? takeCount : ''}
+            Takes {takeCount > 0 && takeCount}
           </span>
         </Button>
         <span className='ml-1 @max-2xl:hidden'>

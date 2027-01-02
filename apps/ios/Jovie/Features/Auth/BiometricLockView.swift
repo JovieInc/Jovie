@@ -31,10 +31,30 @@ enum BiometricLockPolicy {
   }
 }
 
+/// Why the last try to open Jovie didn't work, and what to do about it.
+enum BiometricLockProblem: Equatable {
+  case failed
+  case noPasscode
+
+  var title: String {
+    switch self {
+    case .failed: "That didn’t work"
+    case .noPasscode: "Set a passcode first"
+    }
+  }
+
+  var detail: String {
+    switch self {
+    case .failed: "Try again, or use your passcode."
+    case .noPasscode: "It’s in Settings, under Face ID & Passcode."
+    }
+  }
+}
+
 enum BiometricLockState: Equatable {
   case resolvingSession
   case unlocked
-  case locked(message: String?)
+  case locked(BiometricLockProblem?)
   case authenticating
 
   var requiresUnlock: Bool {
@@ -46,9 +66,9 @@ enum BiometricLockState: Equatable {
     }
   }
 
-  var message: String? {
-    guard case let .locked(message) = self else { return nil }
-    return message
+  var problem: BiometricLockProblem? {
+    guard case let .locked(problem) = self else { return nil }
+    return problem
   }
 }
 
@@ -109,9 +129,9 @@ struct BiometricLockView: View {
       GeometryReader { proxy in
         ScrollView {
           JovieEmptyState(
-            artwork: .lock, title: "Locked",
-            detail: state.message ?? "Use Face ID or your passcode.",
-            action: .init(label: "Unlock", id: "biometric-unlock") {
+            artwork: .lock, title: state.problem?.title ?? "Locked",
+            detail: state.problem?.detail ?? "Use Face ID or your passcode.",
+            action: .init(label: state.problem == nil ? "Unlock" : "Try again", id: "biometric-unlock") {
               Task { await onAuthenticate() }
             },
             footer: .init(label: "Log out", id: "biometric-logout") {
@@ -133,7 +153,7 @@ struct BiometricLockView: View {
     }
     .accessibilityIdentifier("biometric-lock")
     .task {
-      guard !didRequestInitialAuthentication, LaunchFixtures.overlay != .locked else { return }
+      guard !didRequestInitialAuthentication, LaunchFixtures.lock == nil else { return }
       didRequestInitialAuthentication = true
       await onAuthenticate()
     }
@@ -141,21 +161,19 @@ struct BiometricLockView: View {
 
 }
 
+/// What other people see while you switch apps: the name and nothing of yours.
 struct BiometricPrivacyShieldView: View {
   var body: some View {
     ZStack {
       JovieColor.backgroundBase.ignoresSafeArea()
 
-      VStack(spacing: JovieSpacing.medium) {
-        Image(systemName: "lock.fill")
-          .font(.system(size: 32, weight: .semibold))
-          .foregroundStyle(JovieColor.textPrimary)
-          .accessibilityHidden(true)
-
-        Text("Jovie is locked")
-          .font(JovieFont.body(size: 16, weight: .semibold))
-          .foregroundStyle(JovieColor.textPrimary)
-      }
+      Image("Jovie-wordmark")
+        .resizable()
+        .renderingMode(.template)
+        .scaledToFit()
+        .foregroundStyle(JovieColor.imageForeground)
+        .frame(width: 150)
+        .accessibilityLabel("Jovie")
     }
     .accessibilityIdentifier("biometric-privacy-shield")
   }

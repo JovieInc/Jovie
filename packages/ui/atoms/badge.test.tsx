@@ -46,6 +46,15 @@ function readSource(filePath: string): string {
 }
 
 describe('Badge', () => {
+  it('types variants and className through design-system primitive props', () => {
+    const source = readFileSync(
+      path.join(path.dirname(fileURLToPath(import.meta.url)), 'badge.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('DesignSystemPrimitiveVariant');
+    expect(source).toMatch(/className\?: string/);
+  });
+
   describe('Basic Rendering', () => {
     it('renders with text content', () => {
       render(<Badge>New</Badge>);

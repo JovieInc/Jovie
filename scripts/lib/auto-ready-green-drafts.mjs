@@ -57,17 +57,30 @@ function exactSha(value) {
     : '';
 }
 
-/** @param {{state?: any, suites?: any, repository?: string, prNumber?: number}} input */
+/** @param {{state?: any, suites?: any, repository?: string, prNumber?: number, capWriter?: string}} input */
 export function withVerifiedDraftPush({
   state,
   suites,
   repository,
   prNumber,
+  capWriter = process.env.CAP_WRITER,
 } = {}) {
   if (state?.parkedDraft !== true) return state;
   const head = exactSha(state.head);
   const parkedAt = Date.parse(state.parkedAt ?? '');
   if (!head || !state.branch || !Number.isFinite(parkedAt)) return state;
+  const markedAt = Date.parse(state.capEvent?.createdAt ?? '');
+  if (
+    capWriter &&
+    state.labels?.includes('open-pr-cap') &&
+    [state.parkedBy, state.capEvent?.actor].every(
+      actor => actor?.__typename === 'Bot' && actor.login === capWriter
+    ) &&
+    markedAt >= parkedAt &&
+    markedAt - parkedAt <= 300_000
+  ) {
+    return { ...state, parkedDraft: false };
+  }
   // A bounded, complete page only. Later CI suites retain the original
   // before/after pair, so only the earliest matching creation can end a park.
   const rows = suites?.check_suites;

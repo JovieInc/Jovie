@@ -22,6 +22,7 @@ import {
 import type { AboutFacts } from '@/lib/profile/person-facts/about';
 import { getPublicAboutFacts } from '@/lib/profile/person-facts/person-facts.server';
 import { toPublicArtist } from '@/lib/profile/public-profile-settings';
+import { withSongBio } from '@/lib/profile/song-bio';
 import { resolveSpotifyArtistIdentity } from '@/lib/spotify/artist-id';
 import { logger } from '@/lib/utils/logger';
 import { getProfileAndLinks } from '../_lib/public-profile-loader';
@@ -189,6 +190,26 @@ export default async function AboutPage({ params }: Props) {
     }
   })();
 
+  // No bio yet: say one true sentence from the songs already on the page.
+  // A failed catalogue read leaves the bio out, never the page.
+  const artistWithBioPromise = (async () => {
+    if (typeof profile.bio === 'string' || !profile.is_claimed) return artist;
+    try {
+      return withSongBio(artist, {
+        isClaimed: true,
+        savedBio: profile.bio,
+        releases: await getReleasesForProfileLite(profile.id),
+      });
+    } catch (error) {
+      logger.error(
+        'Error building the bio from songs',
+        { error, profileId: profile.id, route: '/[username]/about' },
+        'public-profile'
+      );
+      return artist;
+    }
+  })();
+
   // Role-specific About blocks read public facts only through
   // getPublicPersonFacts. Failures drop the blocks, never the page.
   const aboutFactsPromise = (async (): Promise<AboutFacts | null> => {
@@ -210,11 +231,13 @@ export default async function AboutPage({ params }: Props) {
     }
   })();
 
-  const [creditSegments, bioSegments, aboutFacts] = await Promise.all([
-    creditSegmentsPromise,
-    bioSegmentsPromise,
-    aboutFactsPromise,
-  ]);
+  const [creditSegments, bioSegments, aboutFacts, artistWithBio] =
+    await Promise.all([
+      creditSegmentsPromise,
+      bioSegmentsPromise,
+      aboutFactsPromise,
+      artistWithBioPromise,
+    ]);
 
   return (
     <ProfileIntentPage
@@ -223,7 +246,7 @@ export default async function AboutPage({ params }: Props) {
       artistHandle={artist.handle}
     >
       <AboutView
-        artist={artist}
+        artist={artistWithBio}
         genres={result.genres}
         pressPhotos={[...result.pressPhotos]}
         allowPhotoDownloads={allowPhotoDownloads}

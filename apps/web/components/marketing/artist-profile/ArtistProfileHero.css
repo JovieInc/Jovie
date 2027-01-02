@@ -1,3 +1,54 @@
+/* Canon positioning hero is longer than the legacy two-beat line. Size the
+   title against the split-column width (cqi) like system-b-launch-hero-copy,
+   and keep section h2s on the marketing-type-section ramp so the page h1
+   outranks them in route DOM while both lines stay inside the clamp. */
+.artist-profiles-home-system:has(.ap-hero__profile)
+  .marketing-feature-hero__copy {
+  container-type: inline-size;
+}
+
+.artist-profiles-home-system:has(.ap-hero__profile)
+  .marketing-feature-hero__copy
+  h1.marketing-h1-max-two-lines {
+  font-size: clamp(var(--text-3xl), 8cqi, var(--ds-marketing-title-size));
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--ds-marketing-display-tracking);
+  line-height: 1.1;
+  padding-block-end: 0.3em;
+  max-block-size: calc(2 * 1lh + 0.3em);
+}
+
+.artist-profiles-home-system:has(.ap-hero__profile) .ap-shell-h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+@media (max-width: 767.98px) {
+  .artist-profiles-home-system:has(.ap-hero__profile)
+    .marketing-feature-hero__copy
+    h1.marketing-h1-max-two-lines {
+    /* Title-size's vw floor is 36px on phones; size to the column so the
+       canon headline does not wrap a hidden third line inside the clamp. */
+    font-size: clamp(1.75rem, 7.5cqi, var(--text-4xl));
+    max-block-size: calc(2 * 1lh + 0.35em);
+    padding-block-end: 0.35em;
+  }
+
+  .artist-profiles-home-system:has(.ap-hero__profile) .ap-shell-h2 {
+    font-size: clamp(1.5rem, 4.8vw, 2rem);
+  }
+
+  @media (min-width: 360px) {
+    .artist-profiles-home-system:has(.ap-hero__profile)
+      .marketing-feature-hero__copy
+      h1.marketing-h1-max-two-lines {
+      padding-block-end: 0.42em;
+      max-block-size: calc(2 * 1lh + 0.42em);
+    }
+  }
+}
+
 /* The live profile fills the phone; it is a picture here, not a control. */
 .ap-hero__profile,
 .ap-hero__profile-surface {

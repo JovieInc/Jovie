@@ -12,6 +12,8 @@
  */
 import { Browser, expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { getAuthShellErrorCallbackUrl } from '@/lib/auth/auth-shell-callbacks';
+import { socialWalk } from '../../lib/auth/__tests__/social-emulator';
 
 // Anonymous context — no stored auth.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -19,28 +21,6 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const AUTH_TIMEOUT = 60_000;
 const BANNER_TIMEOUT = 20_000;
 const EMPTY_STATE = { cookies: [], origins: [] };
-
-const AUTH_UNAVAILABLE_PHRASES = [
-  'auth unavailable',
-  'authentication unavailable',
-  'temporarily unavailable',
-  'clerk is not configured',
-];
-
-function hasAuthUnavailableCopy(text: string | null | undefined): boolean {
-  const normalized = (text ?? '').toLowerCase();
-  return AUTH_UNAVAILABLE_PHRASES.some(phrase => normalized.includes(phrase));
-}
-
-async function isAuthUnavailable(
-  page: import('@playwright/test').Page
-): Promise<boolean> {
-  const bodyText = await page
-    .locator('body')
-    .textContent()
-    .catch(() => '');
-  return hasAuthUnavailableCopy(bodyText);
-}
 
 async function blockAnalytics(
   page: import('@playwright/test').Page
@@ -64,8 +44,6 @@ async function blockAnalytics(
 async function createAnonPage(browser: Browser) {
   const context = await browser.newContext({ storageState: EMPTY_STATE });
   const page = await context.newPage();
-
-  // Clerk → Better Auth migration: setupClerkTestingToken removed.
 
   return { page, context };
 }
@@ -91,13 +69,6 @@ test.describe('/signin — oauth_error=access_denied banner', () => {
         timeout: 10_000,
       });
 
-      if (await isAuthUnavailable(page)) {
-        // If auth is unavailable, at minimum verify no unhandled error
-        const bodyText = await page.locator('body').textContent();
-        expect(bodyText).not.toContain('Unhandled Runtime Error');
-        return;
-      }
-
       // The oauth_error banner must be visible — regression guard for #86
       const banner = page.getByRole('alert').first();
       await expect(banner).toBeVisible({ timeout: BANNER_TIMEOUT });
@@ -122,13 +93,6 @@ test.describe('/signin — oauth_error=access_denied banner', () => {
         waitUntil: 'load',
         timeout: AUTH_TIMEOUT,
       });
-
-      if (await isAuthUnavailable(page)) {
-        console.log(
-          '[auth-oauth-deny] Auth unavailable in test env — skipping banner text assertion'
-        );
-        return;
-      }
 
       const banner = page.getByRole('alert').first();
       await expect(banner).toBeVisible({ timeout: BANNER_TIMEOUT });
@@ -161,12 +125,6 @@ test.describe('/signup — oauth_error=access_denied banner', () => {
         timeout: 10_000,
       });
 
-      if (await isAuthUnavailable(page)) {
-        const bodyText = await page.locator('body').textContent();
-        expect(bodyText).not.toContain('Unhandled Runtime Error');
-        return;
-      }
-
       // The oauth_error banner must be visible — regression guard for #26 / #86
       const banner = page.getByRole('alert').first();
       await expect(banner).toBeVisible({ timeout: BANNER_TIMEOUT });
@@ -192,13 +150,6 @@ test.describe('/signup — oauth_error=access_denied banner', () => {
         timeout: AUTH_TIMEOUT,
       });
 
-      if (await isAuthUnavailable(page)) {
-        console.log(
-          '[auth-oauth-deny] Auth unavailable in test env — skipping banner text assertion'
-        );
-        return;
-      }
-
       const banner = page.getByRole('alert').first();
       await expect(banner).toBeVisible({ timeout: BANNER_TIMEOUT });
       const bannerText = (await banner.textContent()) ?? '';
@@ -209,3 +160,23 @@ test.describe('/signup — oauth_error=access_denied banner', () => {
     }
   });
 });
+
+for (const provider of ['google', 'apple'] as const) {
+  for (const error of ['access_denied', 'server_error'] as const) {
+    test(`Better Auth ${provider} ${error}`, async () => {
+      const path =
+        error === 'access_denied' ? APP_ROUTES.SIGNIN : APP_ROUTES.SIGNUP;
+      const errorCallback = getAuthShellErrorCallbackUrl(
+        path === APP_ROUTES.SIGNIN ? 'sign-in' : 'sign-up',
+        '/app',
+        new URLSearchParams()
+      );
+      const result = await socialWalk(provider, error, errorCallback);
+      expect(result.url.pathname).toBe(path);
+      expect(result.url.searchParams.getAll('error').at(-1)).toBe(error);
+      expect(result.session).toBeNull();
+      expect(result.users).toBe(0);
+      expect(result.accounts).toBe(0);
+    });
+  }
+}

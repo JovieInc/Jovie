@@ -40,6 +40,8 @@ import {
   getActionWeight,
   inferDeviceType,
   mergeAudienceTags,
+  resolveAudienceIntent,
+  trafficTags,
 } from '../audience/lib/audience-utils';
 import { recordSmartLinkTap } from './smart-link';
 import { validateTrackRequest } from './validation';
@@ -136,11 +138,11 @@ async function upsertAudienceMember(
     utmParams: Record<string, string> | null | undefined;
     linkType: string;
     target: string;
-    isBot: boolean;
+    trafficTags: string[];
   }
 ): Promise<string> {
   const attribution = deriveAttributionSource(opts.utmParams);
-  const audienceTags = opts.isBot ? ['bot'] : [];
+  const audienceTags = opts.trafficTags;
 
   const fan = await returningFan(tx, opts.profileId, opts.browserHash);
   const [insertedMember] = fan
@@ -220,7 +222,7 @@ async function upsertAudienceMember(
       lastSeenAt: now,
       updatedAt: now,
       engagementScore: updatedScore,
-      intentLevel,
+      intentLevel: resolveAudienceIntent(intentLevel, tags),
       deviceType: opts.audienceDeviceType,
       geoCity: opts.geoCity ?? resolvedMember.geoCity ?? null,
       geoCountry: opts.geoCountry ?? resolvedMember.geoCountry ?? null,
@@ -443,7 +445,6 @@ export async function POST(request: NextRequest) {
 
     // Monitoring probes keep their existing isBot rows for certification.
     if (
-      linkType === 'listen' &&
       clickClassification.isBot &&
       !clickClassification.synthetic &&
       clickClassification.reason !== 'self_declared_synthetic'
@@ -457,14 +458,13 @@ export async function POST(request: NextRequest) {
     // Audience member enrichment is valuable, but it cannot be allowed to make
     // a public click-tracking request fail. Keep it outside the click insert
     // transaction so a DB-shape or conflict error does not poison the click write.
-    const audienceMemberId = hasMarketingConsent
+    const enrich = hasMarketingConsent && !clickClassification.isBot;
+    const audienceMemberId = enrich
       ? await withSystemIngestionSession(async tx =>
           upsertAudienceMember(tx, {
             profileId: profile.id,
             fingerprint,
-            browserHash: clickClassification.isBot
-              ? null
-              : browserKey(request, profile.id),
+            browserHash: browserKey(request, profile.id),
             audienceDeviceType,
             referrer,
             geoCity,
@@ -472,7 +472,7 @@ export async function POST(request: NextRequest) {
             utmParams,
             linkType,
             target,
-            isBot: clickClassification.isBot,
+            trafficTags: trafficTags(botDetection),
           })
         ).catch(async error => {
           await captureError('Track audience member upsert failed', error, {
@@ -555,6 +555,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const success = NextResponse.json(
+      { success: true, id: trackingResult.clickEvent.id },
+      { headers: NO_STORE_HEADERS }
+    );
+    if (clickClassification.isBot) return success;
+
     // Synthetic certification clicks never inflate the public click counter.
     if (linkType === 'social' && linkId && !clickClassification.synthetic) {
       try {
@@ -582,10 +588,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json(
-      { success: true, id: trackingResult.clickEvent.id },
-      { headers: NO_STORE_HEADERS }
-    );
+    return success;
   } catch (error) {
     await captureError('Track API error', error, {
       route: '/api/track',

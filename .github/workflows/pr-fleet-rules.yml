@@ -69,6 +69,8 @@ jobs:
           base=$(git rev-parse --verify 'HEAD^1^{commit}')
           TURBO_SCM_BASE="$base" node scripts/watcher-cost-guard.mjs
           node --test scripts/watcher-cost-guard.test.mjs
+      # Owned-orchestration growth is enforced in owned-orchestration-growth-evidence.yml
+      # (PR Ready, no lane-fix-relay). JOV-18503.
       # The policy self-test depends only on the checked-out scripts, which a
       # label or body edit cannot change (a script change arrives as opened or
       # synchronize). Label and edit events still run the verdict step below.

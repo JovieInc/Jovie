@@ -3,7 +3,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { periodEndFor, project, serviceAnomalies } from '../spend-guard.mjs';
+import {
+  billingCyclePeriodKey,
+  isBillingCycleClosed,
+  periodEndFor,
+  project,
+  serviceAnomalies,
+} from '../spend-guard.mjs';
 
 test('periodEndFor derives the cycle end so a stored date can never go stale', () => {
   // 2026-11-15 is the first day of a new cycle; the old stored end (2026-11-14) made every read throw.
@@ -31,6 +37,24 @@ test('periodEndFor derives the cycle end so a stored date can never go stale', (
   assert.throws(
     () => periodEndFor(new Date('2026-12-06T05:00:00Z'), 0),
     /cycle start day/
+  );
+  assert.equal(
+    billingCyclePeriodKey(new Date('2026-12-29T18:00:00Z'), 15),
+    '2026-12-15..2027-01-14'
+  );
+  assert.equal(
+    isBillingCycleClosed(
+      '2026-11-14..2026-12-14',
+      new Date('2026-12-29T18:00:00Z')
+    ),
+    true
+  );
+  assert.equal(
+    isBillingCycleClosed(
+      '2026-12-15..2027-01-14',
+      new Date('2026-12-29T18:00:00Z')
+    ),
+    false
   );
   // The derived end always passes project(): it is never before now.
   const now = new Date('2026-12-15T06:00:00Z');

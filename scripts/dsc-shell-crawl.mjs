@@ -1,3 +1,4 @@
+import { syntheticBrowser } from './lib/synthetic-browser.cjs';
 /**
  * Ad-hoc shell route crawl for design-system certification (Playwright).
  * Usage: E2E_SKIP_WEB_SERVER=1 node scripts/dsc-shell-crawl.mjs
@@ -133,12 +134,14 @@ async function bootstrapAuth(context) {
 }
 
 async function crawlViewport(browser, label, viewport, authBootstrap) {
-  const context = await browser.newContext({
-    ...viewport,
-    reducedMotion: 'reduce',
-    // The iPhone preset sends a real phone's user agent (JOV-16049).
-    extraHTTPHeaders: { 'x-synthetic-monitoring': 'dsc-shell-crawl' },
-  });
+  const context = await browser.newContext(
+    syntheticBrowser({
+      ...viewport,
+      reducedMotion: 'reduce',
+      // The iPhone preset sends a real phone's user agent (JOV-16049).
+      extraHTTPHeaders: { 'x-synthetic-monitoring': 'dsc-shell-crawl' },
+    })
+  );
   if (authBootstrap?.ok) {
     await bootstrapAuth(context);
   }
@@ -185,10 +188,12 @@ async function crawlViewport(browser, label, viewport, authBootstrap) {
 
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch({ headless: true });
-const probe = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
-  reducedMotion: 'reduce',
-});
+const probe = await browser.newContext(
+  syntheticBrowser({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+  })
+);
 const authBootstrap = await bootstrapAuth(probe);
 await probe.close();
 

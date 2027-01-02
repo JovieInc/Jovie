@@ -7,6 +7,7 @@ import { MARKETING_EXACT_PUBLIC_ROUTE_TARGETS } from '@/data/marketing';
 import { MARKETING_EXACT_ROUTE_VISUAL_QA_ENTRIES } from '@/lib/agent-os/visual-qa/coverage';
 import { SCREENSHOT_VIEWPORTS } from '@/lib/screenshots/registry';
 import { measureBufferedLayoutShifts } from '../helpers/cls-measurement';
+import { expectedMarketingDocumentPath } from '../helpers/marketing-document-path';
 import {
   assertRegisteredQualityChecks,
   collectBrowserErrors,
@@ -72,7 +73,9 @@ test.describe('Exact marketing route screenshots', () => {
           new URL(testInfo.project.use.baseURL as string).origin
         );
         expect(documentStatus, target.url).toBeLessThan(400);
-        expect(finalPath, `${target.url} redirected`).toBe(target.expectedPath);
+        expect(finalPath, `${target.url} redirected`).toBe(
+          await expectedMarketingDocumentPath(target.expectedPath, response)
+        );
         await expect(
           page.locator(target.expectedRuntimeSelector).first()
         ).toBeVisible({ timeout: TIMEOUTS.CONTENT_VISIBLE });

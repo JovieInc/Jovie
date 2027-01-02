@@ -140,7 +140,7 @@ for (const width of [390, 1440]) {
         const preview = page.getByTestId('onboarding-live-page');
         await expect(preview).toBeVisible();
         await expect(preview.locator('img')).toHaveCount(0);
-        await expect(preview.getByText('Get Updates')).toHaveCSS(
+        await expect(preview.getByText('Get Alerts')).toHaveCSS(
           'height',
           '34px'
         );

@@ -53,11 +53,16 @@ describe('MarketingHeader states', () => {
       const { unmount } = render(<MarketingHeader canonicalMarketing />);
       const logo = screen.getByTestId('site-logo-link');
       // One drawing of five letters: no mark, no typed name beside it.
-      expect(logo.querySelectorAll('svg')).toHaveLength(1);
-      expect(logo.querySelectorAll('svg > path')).toHaveLength(5);
+      expect(logo.querySelectorAll('.jovie-wordmark')).toHaveLength(1);
+      expect(
+        [...logo.querySelectorAll('[data-glyph]')].map(
+          glyph => (glyph as SVGElement).dataset.glyph
+        )
+      ).toEqual(['J', 'v', 'i', 'e', 'o']);
       expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
-      expect(logo.textContent).toBe('');
-      const markup = logo.outerHTML;
+      expect(logo).not.toHaveTextContent('Jovie');
+      // Each mount draws its own mask ids.
+      const markup = logo.outerHTML.replace(/_r_\w+?_/g, '');
       unmount();
       return markup;
     };
@@ -205,16 +210,53 @@ describe('MarketingHeader states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('keeps the name, and only the name, once the page is scrolled', () => {
-    for (const file of [
-      'site/MarketingChrome.css',
-      'site/MarketingHeader.css',
-    ]) {
-      const css = readFileSync(
-        resolve(process.cwd(), 'components', file),
-        'utf8'
-      ).replace(/\/\*[\s\S]*?\*\//g, '');
-      expect(css, file).not.toMatch(/logo|wordmark/i);
+  // Tim, 2026-12-27: "compact to icon only on scroll". The shared wordmark
+  // folds into its own O, so the header never swaps in or draws another mark.
+  it('folds the name into its O by transform only', () => {
+    const [chrome, header] = ['MarketingChrome.css', 'MarketingHeader.css'].map(
+      file =>
+        readFileSync(
+          resolve(process.cwd(), 'components/site', file),
+          'utf8'
+        ).replace(/\/\*[\s\S]*?\*\//g, '')
+    );
+    expect(chrome).not.toMatch(/logo|wordmark/i);
+    const rules = [
+      ...(header ?? '').matchAll(/\.jovie-wordmark[^{]*\{([^}]*)\}/g),
+    ].map(([, body = '']) =>
+      [...body.matchAll(/^\s*([\w-]+):/gm)].map(([, name]) => name)
+    );
+    expect(rules.length).toBeGreaterThan(0);
+    for (const property of rules.flat()) {
+      expect([
+        'transform-origin',
+        'transition',
+        'scale',
+        'translate',
+      ]).toContain(property);
     }
+  });
+
+  it('puts the claim in the phone bar and leads the phone menu with it', async () => {
+    const user = userEvent.setup();
+    render(<MarketingHeader canonicalMarketing />);
+    // One link in the bar: a short word on a phone, its full name spoken.
+    const claim = screen.getByRole('link', {
+      name: HOME_MARKETING_HEADER_CTA.label,
+    });
+    expect(within(claim).getByText('Claim')).toHaveClass('lg:hidden');
+    const actions = claim.closest('.marketing-header-actions')?.parentElement;
+    expect(actions).toHaveClass('flex');
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const menu = await screen.findByRole('dialog');
+    expect(
+      within(menu)
+        .getAllByRole('link')
+        .map(link => link.textContent)
+        .slice(-2)
+    ).toEqual([HOME_MARKETING_HEADER_CTA.label, 'Log in']);
+    // The open menu repeats the claim, so the bar's own steps back.
+    expect(actions).toHaveClass('hidden', 'lg:flex');
   });
 });

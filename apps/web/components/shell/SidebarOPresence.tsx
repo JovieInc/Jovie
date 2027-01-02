@@ -176,13 +176,13 @@ export function SidebarOPresence({
   const [drawnPose, setDrawnPose] = useState<OStrokePose>('circle');
   useEffect(() => setDrawnPose(pose), [pose]);
   // Attend: a 6 degree lean, rotate only, for one pointer open of the composer.
-  const attendCount = composer?.attendCount ?? 0;
+  const attendCount = composer?.attendCount;
   const [attending, setAttending] = useState(false);
   const seenAttend = useRef(attendCount);
   useEffect(() => {
     if (attendCount === seenAttend.current) return;
     seenAttend.current = attendCount;
-    setAttending(true);
+    setAttending(attendCount !== undefined && attendCount > 0);
   }, [attendCount]);
   // Settle: a 2 degree counter-turn, once per real update, from the gesture
   // budget; never as a player, inert, under a caret or with reduced motion.
@@ -298,7 +298,6 @@ export function SidebarOPresence({
           variant='ghost'
           size='icon-sm'
           aria-label={`${player.isPlaying ? 'Pause' : 'Play'} ${player.title}`}
-          data-press-scale='none'
           data-sidebar-o-button=''
           data-o-handoff-anchor='mini'
           onClick={player.onToggle}
@@ -336,7 +335,6 @@ export function SidebarOPresence({
           aria-label={composer.open ? 'Close Composer' : 'Open Composer'}
           aria-expanded={composer.open}
           aria-controls={composer.controlsId}
-          data-press-scale='none'
           data-sidebar-o-button=''
           onClick={event =>
             composer.onToggle(event.detail > 0 ? 'pointer' : 'keyboard')
@@ -354,7 +352,6 @@ export function SidebarOPresence({
           href={href}
           prefetch={false}
           aria-label='Open Chat'
-          data-press-scale='none'
           data-sidebar-o-button=''
           className={buttonClass}
         >

@@ -83,9 +83,11 @@ export const RELEASES_CSV_COLUMNS: CSVColumn<ReleaseViewModel>[] = [
   {
     header: 'Smart Link',
     accessor: row =>
-      typeof window === 'undefined'
-        ? row.smartLinkPath
-        : `${globalThis.location.origin}${row.smartLinkPath}`,
+      !row.isPublicLink
+        ? ''
+        : typeof window === 'undefined'
+          ? row.smartLinkPath
+          : `${globalThis.location.origin}${row.smartLinkPath}`,
   },
   {
     header: 'Spotify URL',

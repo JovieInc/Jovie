@@ -1,4 +1,5 @@
 import { chromium } from '@playwright/test';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 
 /**
  * Global Setup for Synthetic Monitoring
@@ -39,7 +40,7 @@ async function globalSetup() {
     console.log('🏥 Performing pre-flight health check...');
 
     const browser = await chromium.launch();
-    const page = await browser.newPage();
+    const page = await browser.newPage(syntheticBrowser());
 
     try {
       // Quick health check - just ensure the site is reachable

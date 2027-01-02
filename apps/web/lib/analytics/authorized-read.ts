@@ -17,6 +17,7 @@ import type {
   DashboardAnalyticsResponse,
   DashboardAnalyticsView,
 } from '@/types/analytics';
+import { readMeasuredDashboardCount } from './evidence-receipt';
 
 /**
  * One authorized analytics read for the dashboard API, the mobile API, and
@@ -122,11 +123,14 @@ export async function readAuthorizedDashboardAnalytics(input: {
  */
 export async function readAuthorizedProfileViews(
   userId: string
-): Promise<number> {
+): Promise<number | null> {
   const read = await readAuthorizedDashboardAnalytics({
     userId,
     range: DEFAULT_RANGE,
     view: 'traffic',
   });
-  return read.analytics.profile_views ?? 0;
+  const value = readMeasuredDashboardCount(read.analytics, 'profile_views');
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : null;
 }

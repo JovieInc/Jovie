@@ -45,6 +45,10 @@ function renderSection(
 }
 
 describe('PlanComparisonSection', () => {
+  it('never marks Free as current when the plan is unavailable', () => {
+    renderSection({ currentPlan: null });
+    expect(screen.queryByText('Current Plan')).toBeNull();
+  });
   it('renders the plan comparison header and plan prices', () => {
     renderSection();
     expect(screen.getByText('Compare Plans')).toBeTruthy();

@@ -1,4 +1,7 @@
 'use strict';
+const {
+  syntheticHeaders,
+} = require('../../../scripts/lib/synthetic-browser.cjs');
 
 const {
   closeSync,
@@ -124,6 +127,7 @@ function validateCookieOriginBoundaryHeaders(
 
 async function captureBrowserRequestCookieHeader(browser, url) {
   const page = await browser.newPage();
+  await page.setExtraHTTPHeaders(syntheticHeaders('lighthouse'));
   let timeout;
   try {
     await page.setRequestInterception(true);

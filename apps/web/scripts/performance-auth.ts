@@ -11,6 +11,7 @@ import {
   TEST_PERSONA_COOKIE,
   TEST_USER_ID_COOKIE,
 } from '@/lib/auth/test-mode-constants';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 
 export interface PerfAuthCliOptions {
   readonly baseUrl: string;
@@ -51,7 +52,9 @@ interface PerformanceAuthContext {
 
 interface PerformanceAuthBrowser {
   close(): Promise<void>;
-  newContext(): Promise<PerformanceAuthContext>;
+  newContext(
+    options?: import('playwright').BrowserContextOptions
+  ): Promise<PerformanceAuthContext>;
 }
 
 export interface PerformanceAuthRuntime {
@@ -255,7 +258,7 @@ export async function bootstrapPerformanceAuth(
   let context: PerformanceAuthContext | null = null;
 
   try {
-    context = await browser.newContext();
+    context = await browser.newContext(syntheticBrowser());
     const page = await context.newPage();
     const response = await page.goto(enterUrl.toString(), {
       timeout: 60_000,

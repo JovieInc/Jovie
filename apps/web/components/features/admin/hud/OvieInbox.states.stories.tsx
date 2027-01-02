@@ -3,6 +3,10 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
+import {
+  forgetUnsavedDecision,
+  keepUnsavedDecision,
+} from '@/lib/ovie/inbox-decision-outcome';
 import { parseLinearAsk } from '@/lib/ovie/linear-ask';
 import { prepareOperatorInboxBody } from '@/lib/ovie/linear-inbox-body';
 import { PEN_DRAFT_JOV16823_BODY } from '@/lib/ovie/linear-inbox-body.fixtures';
@@ -160,4 +164,24 @@ export const PenDraftInlineImage: Story = {
     ],
     issues: [],
   }),
+};
+
+const summerCase: OvieInboxCase = {
+  ...reviewCase,
+  id: 'summer-card:release',
+  kind: 'autonomous_action',
+  source: { system: 'summer', id: 'release', revision: null },
+  decisionTarget: { kind: 'summer', id: 'release' },
+};
+
+/**
+ * AnswerNotSaved: a rejection the server refused is still here after a
+ * refresh, says it was not saved and offers Retry (JOV-18373).
+ */
+export const AnswerNotSaved: Story = {
+  beforeEach: () => {
+    keepUnsavedDecision(summerCase.id, { decision: 'reject', notes: '' });
+    return () => forgetUnsavedDecision(summerCase.id);
+  },
+  decorators: withInbox({ cases: [summerCase], issues: [] }),
 };

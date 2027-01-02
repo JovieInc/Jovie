@@ -2,12 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { devices, expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { RETURNING_CANARY_SEED } from '@/lib/synthetic/returning-canary-seed-spec';
+import { syntheticBrowser } from '../../../../../scripts/lib/synthetic-browser.cjs';
 import {
   assertExactNavigationUrl,
   primeOriginBoundVercelBypass,
 } from '../../helpers/vercel-preview';
-import { AUDIENCE_VISITS_LABEL } from './audience-visits-row';
-import { syntheticTrafficHeaders } from './vercel-automation-headers';
 
 export function requireReturningArtist(
   profile: { id?: unknown; username?: unknown } | undefined,
@@ -39,11 +38,13 @@ async function visitAsGuest(
   if (!browser) throw new Error('Audience verification requires a browser');
   const profile = new URL('/' + RETURNING_CANARY_SEED.handle, origin);
   profile.searchParams.set('utm_campaign', campaign);
-  const guest = await browser.newContext({
-    ...devices['Desktop Chrome'],
-    storageState: { cookies: [], origins: [] },
-    extraHTTPHeaders: { 'x-vercel-ip-country': 'DE' },
-  });
+  const guest = await browser.newContext(
+    syntheticBrowser({
+      ...devices['Desktop Chrome'],
+      storageState: { cookies: [], origins: [] },
+      extraHTTPHeaders: { 'x-vercel-ip-country': 'DE' },
+    })
+  );
   try {
     await primeOriginBoundVercelBypass(guest, origin);
     const page = await guest.newPage();
@@ -52,8 +53,7 @@ async function visitAsGuest(
     await page.addInitScript(() => {
       document.cookie = 'jv_cc_required=1; Path=/; SameSite=Lax';
     });
-    // The only countable traffic is this guest's visit to the owned fixture.
-    // Keep other product telemetry marked synthetic, including acquisition.
+    // Fail closed before sending an unmarked probe, even to our own fixture.
     let blockedVisit = '';
     await page.route('**/*', async route => {
       const request = route.request();
@@ -66,6 +66,10 @@ async function visitAsGuest(
       if (url.origin !== origin) return route.continue();
       if (url.pathname === visitPath && request.method() === 'POST') {
         const body = request.postDataJSON();
+        if (!request.headers()['x-synthetic-monitoring']) {
+          blockedVisit = 'Missing synthetic marker';
+          return route.abort();
+        }
         if (body?.profileId !== profileId) {
           blockedVisit = 'Blocked a visit for an unexpected profile';
           return route.abort();
@@ -76,9 +80,7 @@ async function visitAsGuest(
         }
         return route.continue();
       }
-      return route.continue({
-        headers: { ...request.headers(), ...syntheticTrafficHeaders(origin) },
-      });
+      return route.continue();
     });
     let visits = 0;
     page.on('request', request => {
@@ -122,13 +124,7 @@ async function visitAsGuest(
     if (response) {
       expect(response.status(), 'Profile visit failed').toBe(200);
       const result = await response.json();
-      expect(
-        result.success === true &&
-          !result.filtered &&
-          result.fingerprint &&
-          result.fingerprint !== 'self-filtered',
-        'Profile visit was filtered or not recorded'
-      ).toBeTruthy();
+      expect(result).toMatchObject({ success: true, filtered: true });
     }
   } finally {
     await guest.close();
@@ -141,14 +137,12 @@ export async function verifyAudienceConsent(
   profileId: string
 ) {
   return test.step(
-    'Audience counts Accept all and stays unchanged after Reject all',
+    'Accept sends a marked visit, Reject sends none and neither adds a visitor',
     async () => {
       const campaign = 'cert-' + randomUUID();
       const audience = await owner.context().newPage();
-      // Keep retries disjoint even against older deployments that cache by
-      // size. The 30s poll with 1.5s then 3s gaps plus rejection fits in 16.
       let size = 20 + test.info().retry * 16;
-      const readNewest = async () => {
+      const checkAudience = async () => {
         const url = new URL(APP_ROUTES.CONTACTS_AUDIENCE_LIST, origin);
         url.searchParams.set('pageSize', String(++size));
         url.searchParams.set('sort', 'lastSeen');
@@ -158,58 +152,38 @@ export async function verifyAudienceConsent(
           timeout: 12000,
         });
         assertExactNavigationUrl(audience.url(), origin);
-        const row = audience
+        // The loading shell is a different test id. Wait until it is gone so
+        // the click runs on the painted Audience page.
+        await expect(
+          audience.getByTestId('dashboard-audience-loading')
+        ).toHaveCount(0, { timeout: 15000 });
+        // Count only the painted table. A hidden shell copy keeps the same
+        // test id, and Playwright strict mode treats that as two matches.
+        const table = audience
           .getByTestId('dashboard-audience-table')
-          .locator('tbody tr[data-index]')
-          .first();
+          .filter({ visible: true });
+        await expect(table).toHaveCount(1, { timeout: 15000 });
+        await expect(table).toBeVisible({ timeout: 5000 });
+        // Header actions register after the table mounts. Wait for that
+        // control so the row click runs on the mounted table.
+        await expect(
+          audience.getByRole('button', { name: 'Open contact details' })
+        ).toBeVisible({ timeout: 15000 });
+        const row = table.locator('tbody tr[data-index]').first();
+        await expect(row).toBeVisible({ timeout: 15000 });
         await row.click({ timeout: 5000 });
         const details = audience.getByTestId('audience-details-card');
-        // A panel still opening is "not there yet": the 30s poll decides.
-        const opened = await details
-          .waitFor({ state: 'visible', timeout: 5000 })
-          .then(() => true)
-          .catch(() => false);
-        if (!opened) return null;
-        if (!(await details.getByText(campaign, { exact: true }).isVisible()))
-          return null;
-        const visits = details
-          .getByText(AUDIENCE_VISITS_LABEL)
-          .locator('xpath=following-sibling::span[1]');
-        return Number(await visits.innerText({ timeout: 3000 }));
+        // A panel still opening is "not there yet", as on slow deploys.
+        await expect(details).toBeVisible({ timeout: 15000 });
+        await expect(details.getByText(campaign, { exact: true })).toHaveCount(
+          0
+        );
       };
       try {
         await visitAsGuest(owner, origin, profileId, campaign, true);
-        let accepted: number | null = null;
-        await expect
-          .poll(
-            async () => {
-              accepted = await readNewest();
-              return accepted ?? 0;
-            },
-            {
-              timeout: 30000,
-              intervals: [1500, 3000],
-              message:
-                'Accepted visit did not appear in the signed-in Audience panel within 30 seconds',
-            }
-          )
-          .toBeGreaterThan(0);
-        await visitAsGuest(
-          owner,
-          origin,
-          profileId,
-          'cert-' + randomUUID(),
-          false
-        );
-        expect(
-          await readNewest(),
-          'Reject all changed the newest Audience row or its visit count'
-        ).toBe(accepted);
-        console.info(
-          'Audience visit verified on the test artist: new campaign visible, visits=' +
-            accepted +
-            ', unchanged after Reject all'
-        );
+        await checkAudience();
+        await visitAsGuest(owner, origin, profileId, campaign, false);
+        await checkAudience();
       } finally {
         await audience.close();
       }

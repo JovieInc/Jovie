@@ -1,3 +1,4 @@
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 /**
  * Journey Scout — exploratory crawler for the Production Journey Auditor.
  *
@@ -395,7 +396,7 @@ async function main(): Promise<void> {
   try {
     browser = await chromium.launch();
     for (const promise of PRODUCT_PROMISES) {
-      const context = await browser.newContext();
+      const context = await browser.newContext(syntheticBrowser());
       const page = await context.newPage();
       try {
         if (!promise.anonymous) await bootstrapAuth(page, 'creator-ready');

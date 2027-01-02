@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   cacheDir,
   isAskPreflight,
+  jovieRoutes,
   readCiPin,
   resolveCiSource,
   runAskPreflight,
@@ -14,8 +21,8 @@ import {
 const SHA = 'a'.repeat(40);
 const MATCHER = [
   "const ask = process.argv.slice(2).filter((a) => a !== '--json').join(' ');",
-  "if (process.argv[1] === new URL(import.meta.url).pathname) console.log(JSON.stringify({ schema: 'company-preflight-result/v1', version: 'abc123def456', ask, catches: [{ id: 'capy-captain-model' }] }));",
-  "export const render = (r) => 'Pre-flight ' + r.version + ': ' + r.catches.map((c) => c.id).join(',');",
+  "if (process.argv[1] === new URL(import.meta.url).pathname) console.log(JSON.stringify({ schema: 'company-preflight-result/v1', version: 'abc123def456', ask, catches: [{ id: 'capy-captain-model' }], routes: [{id: 'company', how: 'Shared check'}] }));",
+  "export const render = (r) => 'Pre-flight ' + r.version + ': ' + r.catches.map((c) => c.id).join(',') + '\\n' + r.routes.map(x => x.how).join('\\n');",
 ].join('\n');
 const FILES = {
   'canon/preflight/manifest.json': JSON.stringify({
@@ -122,6 +129,60 @@ describe('ask pre-flight loader', () => {
       stderr: () => {},
     });
     assert.deepEqual(JSON.parse(json).ci, { repo: 'JovieInc/ci', ref: SHA });
+  });
+
+  it('adds scoped guidance to both outputs and preserves company routes', async t => {
+    const root = repoWithPin();
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const env = { XDG_CACHE_HOME: root };
+    async function preflight(ask, json = true) {
+      let out = '';
+      await runAskPreflight(json ? [ask, '--json'] : [ask], {
+        root,
+        env,
+        fetchImpl: fakeFetch().impl,
+        stdout: t => {
+          out += t;
+        },
+      });
+      return json ? JSON.parse(out).routes : out;
+    }
+
+    const ask = 'Fix Stripe webhook';
+    const [company, stripe] = await preflight(ask);
+    assert.equal(company.id, 'company');
+    assert.ok(stripe);
+    assert.match(stripe.how, /webhooks\.test-utils\.ts/);
+    assert.match(stripe.how, /vitest run .*webhooks\.idempotency\.test\.ts/);
+    assert.ok((await preflight(ask, false)).includes(stripe.how));
+
+    assert.deepEqual(await preflight('Copy the file'), [company]);
+  });
+
+  it('routes engineering and writing asks without matching unrelated requests', () => {
+    for (const request of [
+      'Fix GitHub webhooks',
+      'Add event delivery retries',
+      'Change retry logic',
+    ]) {
+      const [route] = jovieRoutes(request);
+      assert.match(route.how, /seed/);
+      assert.match(route.how, /replay/i);
+      assert.doesNotMatch(route.how, /stripe/i);
+    }
+    for (const request of [
+      'Draft a creator bio',
+      'Rewrite landing page copy',
+      'Shorten this product line',
+    ]) {
+      const [route] = jovieRoutes(request);
+      assert.match(route.how, /pnpm copy:check/);
+      assert.match(route.how, /pnpm output:check/);
+    }
+    assert.equal(jovieRoutes('Fix webhooks and rewrite the hero').length, 2);
+    for (const request of ['Check package delivery', 'Retry the deploy']) {
+      assert.deepEqual(jovieRoutes(request), []);
+    }
   });
 
   it('JOVIE_CI_DIR loads a local checkout and the receipt says local', async () => {

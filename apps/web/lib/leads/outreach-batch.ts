@@ -69,7 +69,7 @@ function getPendingEmailWhereClause(now = new Date()) {
   const claimCutoff = new Date(now.getTime() - OUTREACH_QUEUE_CLAIM_TTL_MS);
 
   return and(
-    or(eq(leads.outreachRoute, 'email'), eq(leads.outreachRoute, 'both')),
+    eq(leads.outreachRoute, 'email'),
     eq(leads.outreachStatus, 'pending'),
     outreachApprovedWhere(),
     eq(leads.emailInvalid, false),
@@ -448,7 +448,7 @@ export async function processOutreachBatch(
       const instantlyLeadId = await pushLeadToInstantly({
         email: lead.contactEmail,
         firstName: lead.displayName ?? lead.linktreeHandle,
-        claimLink: getOutboundClaimUrl(lead.claimToken),
+        claimLink: getOutboundClaimUrl(lead.claimToken, { tracked: true }),
         artistName: lead.displayName ?? lead.linktreeHandle,
         priorityScore: lead.priorityScore ?? 0,
         approvedCopy: permission.copy,

@@ -117,6 +117,10 @@ const IDENTITY_SKIP_DIRS = new Set([
   '.context',
 ]);
 
+const IDENTITY_SKIP_RELATIVE_PATHS = Object.freeze([
+  'packages/ui/tests/typecheck-design-system-enforcement/fixtures/',
+]);
+
 function walkArbitraryFiles(dir, out) {
   if (!existsSync(dir)) return;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -155,7 +159,17 @@ function walkIdentityFiles(dir, extensions, out) {
     }
     if (LINEAR_TEST_FILE.test(entry.name)) continue;
     if (entry.name.endsWith('.d.ts')) continue;
-    if (extensions.test(entry.name)) out.push(full);
+    if (extensions.test(entry.name)) {
+      const repoRelative = relative(REPO_ROOT, full).split('\\').join('/');
+      if (
+        IDENTITY_SKIP_RELATIVE_PATHS.some(prefix =>
+          repoRelative.startsWith(prefix)
+        )
+      ) {
+        continue;
+      }
+      out.push(full);
+    }
   }
 }
 

@@ -1,0 +1,76 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: Runs only main's guard script against the PR head/base diff; no PR-controlled shell. Verdict is read by PR Ready. Not listed on lane-fix-relay (policy hold, not a repair target).
+# removal-trigger: Remove when merge queue reads this verdict natively without a separate workflow.
+name: Owned orchestration growth evidence
+run-name: "${{ format('owned-orchestration-growth #{0} base={1}', github.event.pull_request.number, github.event.pull_request.base.ref) }}"
+
+# Tim 2026-12-30 freeze: block new owned schedulers/controllers at PR Ready.
+# Intentionally separate from PR Fleet Rules so a policy red does not queue lane repair agents.
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, edited, synchronize, labeled, unlabeled, reopened]
+
+permissions: {}
+
+concurrency:
+  group: ${{ format('owned-orchestration-growth-{0}-{1}', github.event.pull_request.number, github.event.pull_request.head.sha) }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Owned orchestration growth
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          # sparse-closure: .nvmrc canon/owned-orchestration-growth-exceptions.json canon/schedulers.json scripts/lanes/build_cache_metric.py scripts/lanes/cloud_lane_dispatch.py
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            canon/owned-orchestration-growth-exceptions.json
+            canon/schedulers.json
+            scripts/lanes/atomic_state.py
+            scripts/lanes/build_cache_metric.py
+            scripts/lanes/ci_pin_backstop.py
+            scripts/lanes/cloud_lane.py
+            scripts/lanes/cloud_lane_dispatch.py
+            scripts/lanes/cloud_lane_process.py
+            scripts/lanes/cloud_lane_quarantine.py
+            scripts/lanes/cloud_lane_state.py
+            scripts/lanes/throughput_sentinel.py
+            scripts/lib/__tests__/owned-orchestration-classify.contract.test.mjs
+            scripts/lib/owned-orchestration-classify.mjs
+            scripts/lib/owned-orchestration-exceptions.mjs
+            scripts/owned-orchestration-growth-guard.contract.test.mjs
+            scripts/owned-orchestration-growth-guard.mjs
+            scripts/schedule-trigger-guard.mjs
+          sparse-checkout-cone-mode: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Fail on new owned orchestration growth
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=250 origin "$BASE_SHA" "$HEAD_SHA"
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git cat-file -e "$BASE_SHA^{commit}"
+          git cat-file -e "$HEAD_SHA^{commit}"
+          TURBO_SCM_BASE="$BASE_SHA" OWNED_ORCH_HEAD_REF="$HEAD_SHA" node scripts/owned-orchestration-growth-guard.mjs
+          node --test scripts/owned-orchestration-growth-guard.contract.test.mjs
+          node --test scripts/lib/__tests__/owned-orchestration-classify.contract.test.mjs

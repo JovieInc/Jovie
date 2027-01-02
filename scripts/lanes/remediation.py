@@ -949,9 +949,13 @@ def surface_body(pr: dict, classified: dict, reason: str) -> str:
     evidence = "; ".join(classified.get("evidence") or [])[:800] or "none"
     decision = classified.get("next_action") or reason
     subtype = f" ({classified['subtype']})" if classified.get("subtype") else ""
+    outcome = ("Non-blocking: nothing waits on this; a default ships if unanswered."
+               if classified["cls"] == "needs-human-decision" else
+               f"Owning captain: repair `{pr.get('headRefOid')}` or return this PR to draft with the blocker above. "
+               "Keep existing holds in place.")
     return (f"🤖 lanes: `{classified['cls']}`{subtype} — {reason}.\n"
             f"Evidence: {evidence}.\n"
-            f"Decision: {decision}. Non-blocking: nothing waits on this; a default ships if unanswered.\n"
+            f"Decision: {decision}. {outcome}\n"
             + surface_marker(pr.get("number"), pr.get("headRefOid") or ""))
 
 

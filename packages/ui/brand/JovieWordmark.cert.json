@@ -1,0 +1,8 @@
+{
+  "waivers": {
+    "empty": "It always draws the one word Jovie from fixed glyphs; there is no input that leaves it with nothing to show.",
+    "partial": "It takes a height, a folded flag and a pose, never partially loaded data.",
+    "long-content": "The word is five fixed glyphs, so no caller content can grow it.",
+    "permission-denied": "A graphic has no account, role or gated action."
+  }
+}

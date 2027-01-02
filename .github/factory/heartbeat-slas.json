@@ -1,0 +1,46 @@
+{
+  "schema": "jovie.factory-heartbeat-slas/v1",
+  "updatedAt": "2026-12-30T19:42:00.000Z",
+  "comment": "Freshness and heartbeat SLAs for factory subjects that are not already covered by canon/automation-registry.jsonl (loops/routines) or .github/factory/ratchets.json (metrics). On a miss: heal first, then emit jovie.factory-failure/v1 onto Linear remediations.",
+  "subjects": [
+    {
+      "id": "project-thread",
+      "kind": "project-thread",
+      "measures": "Cursor Project thread heartbeat",
+      "slaMinutes": 120,
+      "heal": "reassign",
+      "owner": "jovie-ci",
+      "runtime": "structural-sla-only",
+      "note": "Stall emitter is the fail-loudly seam. CI requires the SLA; runtime reassignment stays with the Project coordinator."
+    },
+    {
+      "id": "merge-queue",
+      "kind": "queue",
+      "measures": "Native merge queue progress while non-empty",
+      "slaMinutes": 60,
+      "heal": "re-enqueue",
+      "owner": "gem",
+      "runtime": "merge-queue-stall-guard",
+      "source": "canon/automation-registry.jsonl#github:jovie:merge-queue-progress"
+    },
+    {
+      "id": "shipping-slo-snapshot",
+      "kind": "metric",
+      "measures": "docs/metrics/shipping-slo-latest.json freshness",
+      "slaMinutes": 2160,
+      "heal": "re-run",
+      "owner": "jovie-ci",
+      "healWorkflow": "shipping-slo.yml",
+      "source": "docs/metrics/shipping-slo-latest.json"
+    },
+    {
+      "id": "factory-named-metrics",
+      "kind": "metric",
+      "measures": "docs/metrics/factory-named-metrics.json freshness",
+      "slaMinutes": 10080,
+      "heal": "re-run",
+      "owner": "jovie-ci",
+      "source": "docs/metrics/factory-named-metrics.json"
+    }
+  ]
+}

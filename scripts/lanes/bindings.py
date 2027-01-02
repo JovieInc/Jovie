@@ -45,6 +45,7 @@ import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import append_json_object, atomic_write_text  # noqa: E402
 import checkout_capacity, checkout_claim, checkout_recovery  # noqa: E402
+import bindings_enqueue_gate  # noqa: E402
 
 POLICY = Path(__file__).resolve().parent / "routing.json"
 REPAIR_STATES = frozenset({"BEHIND", "DIRTY"})
@@ -224,6 +225,7 @@ def pr_row(node: dict, required: list[str]) -> dict:
         "isDraft": bool(node.get("isDraft")), "crossRepository": bool(node.get("isCrossRepository")),
         "headRefName": node.get("headRefName") or "", "headRefOid": node.get("headRefOid") or "",
         "mergeStateStatus": node.get("mergeStateStatus"), "reviewDecision": node.get("reviewDecision"),
+        "body": node.get("body") or "",
         "author": (node.get("author") or {}).get("login") or "",
         "labels": sorted(label["name"].lower() for label in (node.get("labels") or {}).get("nodes") or []),
         "committedAt": commit.get("committedDate") or "",
@@ -416,7 +418,9 @@ def maintenance_actions(binding: Binding, prs: list[dict], now: float) -> list[t
     return actions
 
 
-def _enqueue(lane, pr: dict) -> bool:
+def _enqueue(lane, binding: Binding, pr: dict) -> bool:
+    if not bindings_enqueue_gate.cross_family_allows_enqueue(binding, pr):
+        return False
     return lane.sh(["gh", "api", "graphql", "-f", f"query={ENQUEUE_MUTATION}", "-f", f"id={pr['id']}",
                     "-f", f"head={pr['headRefOid']}"]).returncode == 0
 
@@ -424,7 +428,7 @@ def _enqueue(lane, pr: dict) -> bool:
 def _apply(lane, binding: Binding, kind: str, pr: dict) -> bool:
     number = str(pr["number"])
     if kind == "enqueue":
-        return _enqueue(lane, pr)
+        return _enqueue(lane, binding, pr)
     if kind == "ready":
         if lane.sh(["gh", "pr", "ready", number, "--repo", binding.slug]).returncode:
             return False

@@ -107,7 +107,7 @@ import design_gate  # noqa: E402  (IA-first admission for UI and landing work)
 import qualification_guard  # noqa: E402
 import dependency_diff  # noqa: E402  (immutable dependency-version chore evidence)
 import binding_turns, bindings, issue_turns, ledger_read  # noqa: E401,E402  (extra Linear team -> repo bindings, e.g. LYB)
-import binding_refill, pr_wip, pool_feed  # noqa: E401,E402  (Backlog -> Todo refill per extra binding; per-producer PR WIP cap; seat-based feed)
+import binding_refill, pr_wip, pool_feed, release_closure  # noqa: E401,E402  (WIP cap; seat feed; release runtime closure)
 import priority_admission  # noqa: E402  (Urgent/Summer-ranked admission, Todo WIP sanity, claim rank; JOV-7073)
 import macos_pool  # noqa: E402  (shared hosted-macOS pool: measure, record, gate LYB iOS intake)
 import decompose_pass  # noqa: E402  (standing epic decomposition when Todo < half target)
@@ -195,12 +195,10 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/tests/test_cloud_lane_cases/__tests__/cloud_lane_authorization_cases.py",
                   "scripts/tests/test_cloud_lane_cases/__tests__/cloud_lane_publication_cases.py",
                   "scripts/tests/test_cloud_lane_cases/__tests__/cloud_lane_reconcile_cases.py",
-                  "scripts/tests/test_cloud_lane_cases/__init__.py",
-                  "scripts/tests/test_cloud_lane_cases/__tests__/__init__.py",
                   # Subsidy pool burn policy (floor, burn order) that codex_lane reads at runtime.
                   "apps/web/lib/ai/routing.json",
                   # Shared client layer (budgeted gh) used by the throughput sentinel.
-                  "scripts/apiclient/__init__.py", "scripts/apiclient/__main__.py", "scripts/apiclient/cache.py", "scripts/apiclient/client.py", "scripts/apiclient/contract.py", "scripts/apiclient/credentials.py", "scripts/apiclient/fake.py", "scripts/apiclient/gh.py", "scripts/apiclient/github.py", "scripts/apiclient/headers.py", "scripts/apiclient/legacy.py", "scripts/apiclient/linear.py", "scripts/apiclient/policy.py", "scripts/apiclient/store.py", "scripts/tests/tim212_phase_timing.py",
+                  "scripts/apiclient/__init__.py", "scripts/apiclient/cache.py", "scripts/apiclient/client.py", "scripts/apiclient/contract.py", "scripts/apiclient/credentials.py", "scripts/apiclient/gh.py", "scripts/apiclient/github.py", "scripts/apiclient/headers.py", "scripts/apiclient/legacy.py", "scripts/apiclient/linear.py", "scripts/apiclient/policy.py", "scripts/apiclient/store.py", "scripts/tests/repair_customer_decision_cases.py", "scripts/tests/tim212_phase_timing.py",
                   "packages/api-client/providers.json",
                   "scripts/lib/github-rate-limit.mjs",
                   # The shipped failure-hold module uses the canonical Node client.
@@ -222,17 +220,17 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/usage-ledger.mjs", "scripts/lib/usage-ledger-cursor.mjs",
                   "scripts/lib/usage-ledger-store.mjs", "scripts/lib/usage-ledger-admission.mjs",
                   "scripts/lib/wins-measure/classify.mjs", "scripts/lib/ci-pin-bump.mjs",
-                  "scripts/tests/repair_customer_decision_cases.py", "scripts/lib/daily-changelog-evidence.mjs", "scripts/lib/daily-changelog-publication.mjs", "scripts/lib/daily-changelog-receipts.mjs", "scripts/lib/daily-changelog.mjs", "scripts/lib/changelog-filter-rules.mjs", "scripts/lib/merge-group-member-policy.mjs",
+                  "scripts/lib/daily-changelog-evidence.mjs", "scripts/lib/daily-changelog-publication.mjs", "scripts/lib/daily-changelog-receipts.mjs", "scripts/lib/daily-changelog.mjs", "scripts/lib/changelog-filter-rules.mjs", "scripts/lib/merge-group-member-policy.mjs",
                   "scripts/lib/pr-size-exclusions.mjs",
-                  "scripts/lib/product-lane-classifier.mjs",
+                  "scripts/lib/product-lane-classifier.mjs", "scripts/lib/ci-pr-class.mjs", "scripts/lib/pr-lanes.mjs", "scripts/lib/marketing-fast-track.mjs", "scripts/lib/admission-hold-labels.json", "scripts/quota-deferred-heads.mjs",
                   "scripts/lib/pr-size-guard-policy.mjs", "scripts/lib/repo-hygiene-limits.mjs",
                   "scripts/lib/pre-land-changelog.mjs", "scripts/version-fanout-guard.mjs", "scripts/drain-pr-queue.sh", "scripts/ci-merge-queue-check.mjs",
-                  "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs", "scripts/lib/ruleset-drift-report.mjs",
+                  "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs", "scripts/lib/ruleset-drift-report.mjs", "scripts/lib/lane-bindings-cross-family-enqueue.mjs", "scripts/lib/agent-pr-review.mjs", "scripts/lib/ci-branching-guard.mjs", "scripts/lib/cross-family-lane-admission.mjs", "scripts/lib/cross-family-builder-session.mjs", "scripts/lib/cross-family-review.mjs",
                   "scripts/lib/auto-ready-provenance.mjs", "scripts/lib/writer-owned-pr-promotion.mjs",
                   ".nvmrc", "pnpm-lock.yaml", "packages/agent-transport-contracts/work-order.ts",
                   "scripts/backlog-orchestrator/summer-triage-assessment-client.mjs",
-                  "scripts/backlog-orchestrator/admission-disposition.mjs",
                   "scripts/backlog-orchestrator/admission-policy.mjs",
+                  "scripts/backlog-orchestrator/admission-disposition.mjs",
                   "scripts/backlog-orchestrator/ownership-inventory.mjs",
                   "scripts/backlog-orchestrator/ownership-inventory.json",
                   # The doctor CLI must prepare/recheck deterministic receipts in an
@@ -248,12 +246,13 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/playwright-png.mjs", "scripts/invariants/screen-proof-final-paths.mjs", "scripts/invariants/screen-proof-attempt-checks.mjs", "scripts/invariants/screen-proof-transport.mjs",
                   # Six-hourly credentials/spend check (credentials_spend.py) reads the reviewed registry.
                   "scripts/credentials-spend-check.mjs", "scripts/lib/credentials-live-reads.mjs",
-                  "scripts/lib/credentials-registry.mjs", "scripts/lib/credentials-registry-rules.mjs", "scripts/lib/linear-issue-intake.mjs", "scripts/lib/linear-issue-evidence.mjs",
-                  "scripts/lib/linear-cooldown.mjs", "ops/registry/credentials.json",
+                  "scripts/lib/spend-guard.mjs", "scripts/lib/credentials-registry.mjs", "scripts/lib/credentials-registry-rules.mjs", "scripts/lib/linear-issue-intake.mjs", "scripts/lib/linear-issue-evidence.mjs",
+                  "scripts/lib/linear-cooldown.mjs",
+                  "scripts/lib/linear-cooldown-transport.mjs", "scripts/lib/linear-request.mjs",
+                  "ops/registry/credentials.json", "ops/registry/inventory.gen.json",
                   "ops/registry/spend.json", "ops/registry/capacity.json",
                   "scripts/backlog-orchestrator/config/model-registry.json",
-                  "scripts/tests/fixtures/capacity-pricing-vectors.json", "scripts/tests/fixtures/pool-feed-idle-stretch-2026-11-08.json",
-                  "ops/registry/inventory.gen.json"]
+                  "scripts/tests/fixtures/capacity-pricing-vectors.json", "scripts/tests/fixtures/pool-feed-idle-stretch-2026-11-08.json"]
 # Preserve legacy dated run prefixes; only Hyperagent also owns the exact
 # public 15-hex identity digest generated by run_hyperagent_issue.
 LANE_BRANCH = re.compile(
@@ -4509,10 +4508,9 @@ def red_dispatch_stamps(number: int, sha: str) -> dict | None:
 _CLAIM_OBSERVATIONS: dict = {}  # This worker's existing remote claim reads, never new census calls.
 
 
-def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None, *, timeout: float = 600) -> bool:
-    """True when another host recorded a live claim for this exact head and kind on the PR.
-    Local state files are per host; the PR's comments are the truth every host can see."""
-    active = pr_events.claim_active(number, sha, sh, now, kind=kind, exclude_host=HOST, timeout=timeout)
+def claimed_elsewhere(number: int, sha: str, kind: str | tuple, now: float | None = None, *, timeout: float = 600, include_self=False) -> bool:
+    """New reservations yield to any live claim. Continuations exclude their own host."""
+    active = pr_events.claim_active(number, sha, sh, now, kind=kind, exclude_host=None if include_self else HOST, timeout=timeout)
     _CLAIM_OBSERVATIONS[(number, sha, kind)] = {"active": active, "at": time.time()}
     return active
 
@@ -4520,7 +4518,8 @@ def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None
 def post_claim(number: int, sha: str, kind: str) -> bool:
     """True only when this host holds the claim: the comment posted and lane_claim_post.settle read
     it back as the earliest live claim on the head. A spent or unreadable budget is False too."""
-    if checkout_claim.host_block() or kind == "fix" and repair_budget.refuse_claim(number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh)):
+    if checkout_claim.host_block() or repair_budget.refuse_claim(
+            number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh), kind=kind):
         return False  # JOV-INV-052: the head holds its claim budget (or it is unreadable)
     claim_at, nonce = now_iso(), uuid.uuid4().hex[:12]
     row = None
@@ -6176,7 +6175,9 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
             continue
         # Head/custody reads can wait. Refresh both native repair kinds before
         # taking local accounting locks; a gate claim is also active custody.
-        if checkout_claim.stops_pass(host, live["number"], live["headRefOid"]) or checkout_claim.head_unworked(host, live["number"], live["headRefOid"]) or claimed_elsewhere(live["number"], live["headRefOid"], ("fix", "gate"), timeout=30):
+        if checkout_claim.stops_pass(host, live["number"], live["headRefOid"]) \
+                or checkout_claim.head_unworked(host, live["number"], live["headRefOid"]) \
+                or claimed_elsewhere(live["number"], live["headRefOid"], GATE_OWNER_KINDS, timeout=30, include_self=True):
             continue
         now = time.time()
 
@@ -10682,7 +10683,7 @@ def release_paths(repo: Path, revision: str) -> list[str]:
     ops/registry/third-party-grants.jsonl on 2026-10-28) made every later update refuse with
     release-bundle-incomplete for good, because the old updater could never install the release
     that no longer lists it. Missing extras and tests drop out of the bundle; scripts/lanes is mandatory."""
-    wanted = sorted({"scripts/lanes", *RELEASE_EXTRAS, *LANE_TESTS})
+    wanted = sorted({"scripts/lanes", *RELEASE_EXTRAS, *LANE_TESTS, *release_closure.referenced_runtime_files(repo, revision)})
     listing = subprocess.run(["git", "ls-tree", "--name-only", revision, "--", *wanted], cwd=repo,
                              capture_output=True, text=True)
     present = set(listing.stdout.splitlines())

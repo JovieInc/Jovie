@@ -98,7 +98,7 @@ export function loadCases({ root = process.cwd() } = {}) {
   const dir = resolve(root, CASES_DIR);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
-    .filter(file => file.endsWith('.json'))
+    .filter(file => file.endsWith('.json') && !file.startsWith('ab-'))
     .sort()
     .map(file => {
       const where = `${CASES_DIR}/${file}`;

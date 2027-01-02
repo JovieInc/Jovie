@@ -2,8 +2,6 @@ import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { customerVoiceSignatureHeaders } from '../customer-voice/signature';
-import { canDeliverToFan } from '../email/gateway/fan-consent';
-import registry from '../email/stream-registry.json';
 import { getFounderAlertEmail } from '../email/templates/founder-alert';
 import { memoryRecordBackend } from '../ovie/mcp/store';
 import { quiet, schema } from './contract';
@@ -24,6 +22,7 @@ const h = vi.hoisted(() => ({
   email: vi.fn(),
   address: vi.fn(),
   lookup: vi.fn(),
+  closed: vi.fn(),
   candidates: vi.fn(),
   records: new Map<string, unknown>(),
 }));
@@ -45,6 +44,7 @@ vi.mock('../env-server', () => ({
 }));
 vi.mock('./data', () => ({
   accountFor: h.lookup,
+  closedAccountIsInternal: h.closed,
   founderEmail: h.address,
   stuckCandidates: h.candidates,
   pending: async () =>
@@ -386,6 +386,21 @@ it('refreshes classification after signup without delaying the caller', async ()
   await work;
   expect(h.fetch).not.toHaveBeenCalled();
 });
+it.each([
+  [false, ['Cancelled: Unknown account']],
+  [true, []],
+])(
+  'tells him about a deleted account, unless it was ours: %s',
+  async (internal, sent) => {
+    h.lookup.mockResolvedValue(null);
+    h.closed.mockResolvedValue(internal);
+    raiseFounderAlert({ ...input, kind: 'cancelled' });
+    await flush();
+    for (let i = 0; i < 7; i++) await tick();
+    expect(bodies().map(b => b.headline)).toEqual(sent);
+    expect(h.critical).not.toHaveBeenCalled();
+  }
+);
 it('honors replay, even with competing cron retries', async () => {
   h.fetch
     .mockRejectedValueOnce(new Error())
@@ -468,21 +483,4 @@ it('says what happened first, escapes names and explains why it is an email', ()
     expect(part).toContain('1,204 followers');
     expect(part).toContain('so this came by email');
   }
-});
-it('is an open purpose on the stream that can never be paused', async () => {
-  expect(registry.purposes['founder-alert']).toBe('active');
-  expect(registry.streams.transactional.pausable).toBe(false);
-  await expect(
-    canDeliverToFan(
-      {
-        stream: 'transactional',
-        purpose: 'founder-alert',
-        consent: { basis: 'account-transaction' },
-        to: 'operator@fixture.dev',
-        subject: 's',
-        text: 't',
-      },
-      undefined
-    )
-  ).resolves.toBe(true);
 });

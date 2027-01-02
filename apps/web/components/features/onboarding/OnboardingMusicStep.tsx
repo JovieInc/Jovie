@@ -5,6 +5,7 @@ import Image from 'next/image';
 import NextLink from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
 import { fetchWithTimeoutResponse } from '@/lib/queries/fetch';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
@@ -32,7 +33,8 @@ const LOADING_SLOTS = ['far-left', 'left', 'middle', 'right', 'far-right'];
 export function arrangeCovers(
   catalog: OnboardingCatalogPreview | null | undefined
 ): readonly Cover[] {
-  const covers = (catalog?.releases ?? []).flatMap(release =>
+  if (!catalog?.releases) return [];
+  const covers = catalog.releases.flatMap(release =>
     release.artworkUrl
       ? [
           {
@@ -92,6 +94,7 @@ export function OnboardingMusicStep({
 
   // Step 1's field is gone, so the question itself takes focus.
   useEffect(() => {
+    trackSetupOnce({ step: 'catalog_preview' });
     stepRef.current?.focus({ preventScroll: true });
   }, []);
 
@@ -171,7 +174,7 @@ export function OnboardingMusicStep({
       data-testid='onboarding-music-step'
       data-onboarding-step='music'
       data-music-state={conflict ? 'conflict' : loading ? 'loading' : 'ready'}
-      data-catalog-releases={artist?.catalog?.releases.length ?? 0}
+      data-catalog-releases={artist?.catalog?.releases.length}
     >
       {light && !loading ? (
         <div aria-hidden='true' className='system-b-onboarding-music-light'>
@@ -277,7 +280,10 @@ export function OnboardingMusicStep({
         size='sm'
         className='mt-3.5'
         disabled={busy}
-        onClick={onReject}
+        onClick={() => {
+          trackSetupOnce({ step: 'catalog_preview', reason: 'not_me' });
+          onReject();
+        }}
         data-testid='onboarding-music-reject'
       >
         {MUSIC_STEP_REJECT_LABEL}

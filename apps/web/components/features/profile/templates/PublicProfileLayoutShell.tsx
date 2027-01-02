@@ -29,6 +29,7 @@ interface PublicProfileLayoutShellProps {
    *  (JOV-6434). */
   readonly desktopSurfaceReady?: boolean;
   readonly shouldRenderHeading: boolean;
+  readonly showCoverAccent?: boolean;
   readonly compactSurface: ReactNode;
   /** Wide desktop surface. `null` keeps every width on
    *  the compact surface, centered in a phone-width column at desktop widths
@@ -58,6 +59,7 @@ export function PublicProfileLayoutShell({
   isDesktopLayout,
   desktopSurfaceReady = false,
   shouldRenderHeading,
+  showCoverAccent = true,
   compactSurface,
   desktopSurface,
   desktopBanner,
@@ -97,10 +99,12 @@ export function PublicProfileLayoutShell({
           />
         </div>
         <div className='absolute inset-0 bg-(image:--profile-stage-scrim)' />
-        <div
-          className='profile-cover-accent-line pointer-events-none absolute left-1/2 h-px w-28 -translate-x-1/2 bg-(--profile-cover-accent-line)'
-          data-testid='profile-cover-accent-line'
-        />
+        {showCoverAccent && (
+          <div
+            className='profile-cover-accent-line pointer-events-none absolute left-1/2 h-px w-28 -translate-x-1/2 bg-(--profile-cover-accent-line)'
+            data-testid='profile-cover-accent-line'
+          />
+        )}
       </div>
 
       <div

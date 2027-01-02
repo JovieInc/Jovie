@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildWebVitestFastArgs,
@@ -44,33 +44,49 @@ describe('web test:fast runner', () => {
   });
 
   it('accepts the CI forwarded flag through the real Turbo runner path', () => {
-    const result = spawnSync(
-      'pnpm',
-      [
-        'turbo',
-        'test:fast',
-        '--filter=@jovie/web',
-        '--force',
-        '--',
-        '--pool=forks',
-        '--maxWorkers=1',
-        '--retry=0',
-        PASS_WITH_NO_TESTS,
-        'tests/unit/utils/capitalizeFirst.test.ts',
-      ],
-      {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-        env: { ...process.env, CI: 'true' },
-      }
-    );
+    const fixture = mkdtempSync(join(tmpdir(), 'turbo-runner-'));
+    const report = join(fixture, 'result.json');
+    const unitFile = 'tests/unit/utils/capitalizeFirst.test.ts';
+    try {
+      const result = spawnSync(
+        'pnpm',
+        [
+          'turbo',
+          'test:fast',
+          '--filter=@jovie/web',
+          '--force',
+          '--',
+          '--pool=forks',
+          '--maxWorkers=1',
+          '--retry=0',
+          PASS_WITH_NO_TESTS,
+          '--reporter=json',
+          `--outputFile=${report}`,
+          unitFile,
+        ],
+        {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          env: { ...process.env, CI: 'true' },
+        }
+      );
 
-    const output = `${result.stdout}\n${result.stderr}`;
-    expect(result.status, output).toBe(0);
-    expect(output).not.toContain(
-      'Expected a single value for option "--passWithNoTests"'
-    );
-    expect(output).toContain('capitalizeFirst.test.ts');
+      const output = `${result.stdout}\n${result.stderr}`;
+      expect(result.status, output).toBe(0);
+      expect(output).not.toContain(
+        'Expected a single value for option "--passWithNoTests"'
+      );
+      // Turbo echoes input paths even if the inner process exits without a test.
+      const { testResults } = JSON.parse(readFileSync(report, 'utf8'));
+      expect(testResults).toHaveLength(1);
+      expect(testResults[0].name).toBe(resolve(WEB_ROOT, unitFile));
+      expect(testResults[0].status).toBe('passed');
+      expect(
+        testResults[0].assertionResults.some(a => a.status === 'passed')
+      ).toBe(true);
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
+    }
     // Real pnpm -> turbo --force -> web Vitest boot: measured 7.8s idle and
     // 17.7s under ci-fast CPU contention, too close to the former 20s budget.
   }, 60_000);
@@ -152,10 +168,8 @@ describe('web test:fast runner', () => {
         expect(quarantined).toEqual(populated ? [unitFile] : []);
         expect(excludes).toEqual(populated ? [`--exclude=${unitFile}`] : []);
         const result = spawnSync(
-          'pnpm',
+          process.execPath,
           [
-            'exec',
-            'node',
             'scripts/test-fast.mjs',
             '--pool=forks',
             '--maxWorkers=1',
@@ -167,7 +181,14 @@ describe('web test:fast runner', () => {
           {
             cwd: WEB_ROOT,
             encoding: 'utf8',
-            env: { ...process.env, CI: 'true' },
+            // Resolve the same package-local binary without booting pnpm again.
+            env: {
+              ...process.env,
+              CI: 'true',
+              PATH: [join(WEB_ROOT, 'node_modules/.bin'), process.env.PATH]
+                .filter(Boolean)
+                .join(delimiter),
+            },
           }
         );
         const output = `${result.stdout}\n${result.stderr}`;

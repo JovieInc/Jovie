@@ -1,5 +1,5 @@
 {
-  "id": "b5765398-b3e9-480d-ae60-d906751b2ebe",
+  "id": "27b2a389-b330-4608-8a03-cfe15613c599",
   "prevId": "69afc36e-4154-4cf5-928d-af4535f993b1",
   "version": "7",
   "dialect": "postgresql",
@@ -30694,24 +30694,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_object_type": {
-          "name": "source_object_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_object_id": {
-          "name": "source_object_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_link_id": {
-          "name": "source_link_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -31576,6 +31558,96 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.playlist_drafts": {
+      "name": "playlist_drafts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "encrypted_token": {
+          "name": "encrypted_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "playlist_id": {
+          "name": "playlist_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "curator": {
+          "name": "curator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now() + interval '1440 hours'"
+        },
+        "disabled_at": {
+          "name": "disabled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "playlist_drafts_token_digest_unique": {
+          "name": "playlist_drafts_token_digest_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_digest"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "playlist_draft_lifetime": {
+          "name": "playlist_draft_lifetime",
+          "value": "\"playlist_drafts\".\"expires_at\" = \"playlist_drafts\".\"created_at\" + interval '1440 hours'"
+        },
+        "playlist_draft_spotify_id": {
+          "name": "playlist_draft_spotify_id",
+          "value": "\"playlist_drafts\".\"playlist_id\" ~ '^[a-zA-Z0-9]{22}$'"
+        },
+        "playlist_draft_names": {
+          "name": "playlist_draft_names",
+          "value": "char_length(\"playlist_drafts\".\"title\") between 1 and 240 and char_length(\"playlist_drafts\".\"curator\") between 1 and 120 and position('@' in \"playlist_drafts\".\"title\") = 0 and position('@' in \"playlist_drafts\".\"curator\") = 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.pre_save_tokens": {

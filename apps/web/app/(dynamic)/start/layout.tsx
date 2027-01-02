@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import '../../../styles/system-b-app.css';
+import { ProfileWebVitalsReporter as WebVitalsReporter } from '@/components/features/profile/ProfileWebVitalsReporter';
 import { ResolvedClientProviders } from '@/components/providers/ResolvedClientProviders';
 import { getRequestSession } from '@/lib/auth/request-session';
 import { env, isSecureEnv } from '@/lib/env-server';
@@ -54,6 +55,7 @@ export default async function StartLayout({
       forceSignedOutDefaults={forceSignedOutDefaults}
       skipCoreProviders
     >
+      <WebVitalsReporter />
       <AppFlagProvider initialFlags={initialFlags}>{children}</AppFlagProvider>
     </ResolvedClientProviders>
   );

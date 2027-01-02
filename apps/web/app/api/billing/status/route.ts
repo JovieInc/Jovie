@@ -27,13 +27,8 @@ import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
 
-// Cache billing status briefly to reduce Stripe API calls while maintaining freshness
-// private: Only browser can cache (not CDNs), max-age: 60s, stale-while-revalidate: 5 min
-const CACHE_HEADERS = {
-  'Cache-Control': 'private, max-age=60, stale-while-revalidate=300',
-} as const;
-
-// No caching for error responses
+// Never kept by the browser: a copy from before a payment would still say Free
+// after it. The app's own query cache already stops repeat calls (JOV-2201).
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
 const BILLING_STATUS_CACHE_TTL_SECONDS = 60 * 60; // 1 hour
@@ -179,7 +174,7 @@ export async function GET() {
       if (cached) {
         return NextResponse.json(
           buildStaleBillingStatusPayload(cached.payload),
-          { headers: CACHE_HEADERS }
+          { headers: NO_STORE_HEADERS }
         );
       }
 
@@ -216,7 +211,7 @@ export async function GET() {
         ...trialFields,
       });
       writeBillingStatusCache(userId, payload, cacheGeneration);
-      return NextResponse.json(payload, { headers: CACHE_HEADERS });
+      return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
     }
 
     const { isPro, stripeCustomerId, stripeSubscriptionId, plan } =
@@ -241,7 +236,7 @@ export async function GET() {
         { headers: NO_STORE_HEADERS }
       );
     }
-    return NextResponse.json(payload, { headers: CACHE_HEADERS });
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (error) {
     logger.error('Error getting billing status:', error);
 

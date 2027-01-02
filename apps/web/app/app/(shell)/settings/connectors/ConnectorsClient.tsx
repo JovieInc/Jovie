@@ -187,7 +187,7 @@ export function ConnectorsClient({
   return (
     <SettingsSection
       id='connectors'
-      title='Integrations'
+      title='Connections'
       // ui-casing-allow: sentence-case description (Found === Expected)
     >
       <SettingsPanel title='Connected accounts'>

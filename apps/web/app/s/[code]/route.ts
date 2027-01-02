@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   createFingerprint,
   mergeAudienceTags,
+  trafficTags,
 } from '@/app/api/audience/lib/audience-utils';
 import { isSmartLinkCrawler } from '@/lib/analytics/smart-link-admission';
 import { browserKey, returningFan } from '@/lib/audience/browser-key';
@@ -99,13 +100,14 @@ async function resolveAudienceMemberId(
     readonly fingerprint: string;
     readonly browserHash: string | null;
     readonly isBot: boolean;
+    readonly trafficTags: string[];
     readonly userAgent: string | null;
     readonly geoCity: string | null;
     readonly geoCountry: string | null;
   }
 ): Promise<string> {
   const now = new Date();
-  const tags = input.isBot ? ['bot'] : [];
+  const tags = input.trafficTags;
   const fan = await returningFan(tx, input.creatorProfileId, input.browserHash);
   const [inserted] = fan
     ? []
@@ -261,6 +263,7 @@ export async function GET(
             browserHash: browserKey(request, sourceLink.creatorProfileId),
             fingerprint: createFingerprint(clientIP, userAgent),
             isBot: isCrawler,
+            trafficTags: trafficTags(botDetection),
             userAgent,
             geoCity,
             geoCountry,

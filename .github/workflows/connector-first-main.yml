@@ -1,0 +1,72 @@
+# Post-merge connector-first scan: upsert/close Linear remediation issues per serviceId.
+name: Connector-first main intake
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'GEMINI.md'
+      - '.claude/**'
+      - '.cursor/rules/**'
+      - 'docs/agents/**'
+      - 'docs/runbooks/**'
+      - 'scripts/**'
+      - 'canon/agent-service-connectors.jsonl'
+      - 'scripts/agent-context/mcp-catalog-snapshot.json'
+      - '.github/workflows/connector-first-main.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: connector-first-main
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Full instruction scan
+        run: |
+          set -euo pipefail
+          node scripts/agent-context/connector-first-check.mjs --main --out /tmp/connector-first.jsonl
+          echo "finding_count=$(wc -l < /tmp/connector-first.jsonl | tr -d ' ')" >> "$GITHUB_OUTPUT"
+        id: scan
+
+      - name: Linear intake
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${LINEAR_API_KEY:-}" ]; then
+            echo "LINEAR_API_KEY not configured; scan artifact only."
+            exit 0
+          fi
+          node scripts/agent-context/connector-first-main-intake.mjs
+
+      - name: Report outcome
+        if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ job.status }}
+          setup-node: 'false'
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

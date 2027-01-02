@@ -52,6 +52,22 @@ describe('central Inbox bell', () => {
     expect(link.querySelector('span')).toBeNull();
   });
 
+  it('keeps the dot without announcing an exact total while tasks load', () => {
+    render(
+      <SidebarInboxLink
+        availability={{
+          state: 'available',
+          pendingCount: null,
+          minimumPendingCount: 3,
+        }}
+      />
+    );
+    const link = screen.getByRole('link', {
+      name: 'Home — At least 3 Items Need Attention',
+    });
+    expect(link.querySelector('[data-inbox-unread]')).not.toBeNull();
+  });
+
   it.each([
     [1, 'Home — 1 Item Needs Attention'],
     [2, 'Home — 2 Items Need Attention'],
@@ -279,7 +295,7 @@ it('qualifies the bell alongside Home without marking zero pending items as unre
     />
   );
   expect(
-    screen.getByRole('link', { name: 'Home: notifications' })
+    screen.getByRole('link', { name: 'Home — notifications' })
   ).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
   expect(container.querySelector('[data-inbox-unread]')).toBeNull();
 });

@@ -624,9 +624,9 @@ class MainReleaseReadySelectionTests(unittest.TestCase):
             [
                 "branches/main",
                 f"commits/{MAIN_SHA}/status",
-                f"commits/{MAIN_SHA}/check-runs?per_page=100&page=1",
                 f"commits/{MAIN_SHA}/check-runs?check_name=Main%20Release%20Ready&filter=all&per_page=100&page=1",
                 f"actions/runs?head_sha={MAIN_SHA}&event=push&per_page=30",
+                f"commits/{MAIN_SHA}/check-runs?per_page=100&page=1",
                 f"actions/artifacts?per_page=100&name=production-generation-verified-{MAIN_SHA}",
                 "actions/workflows/ci.yml/runs?branch=main&event=push&per_page=10",
             ],
@@ -679,7 +679,7 @@ class MainReleaseReadySelectionTests(unittest.TestCase):
         self.assertEqual(observed["failedChecks"], ["Main Release Ready"])
         self.assertNotIn("error", observed)
         sleep.assert_not_called()
-        # Branch, status, unfiltered check-runs, name-filtered check-runs, marker.
+        # Branch, status, name-filtered check-runs, marker, optional unfiltered page 1.
         self.assertEqual(run_mock.call_count, 5)
 
     def test_observe_main_uses_ci_job_when_check_runs_are_flooded(self):

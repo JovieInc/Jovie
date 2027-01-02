@@ -15,6 +15,11 @@ const share = vi.hoisted(() => ({
   run: vi.fn(async (_input: unknown) => 'clipboard'),
 }));
 const checkoutReturn = vi.hoisted(() => vi.fn());
+const setup = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/signup-funnel-client', async original => ({
+  ...(await original<typeof import('@/lib/analytics/signup-funnel-client')>()),
+  trackSetupOnce: setup,
+}));
 
 vi.mock('@/hooks/useShareLink', () => ({
   useShareLink: () => ({ share: share.run, copied: share.copied }),
@@ -86,7 +91,7 @@ describe('OnboardingLiveStep', () => {
     });
     const page = screen.getByTestId('onboarding-live-page');
     expect(page.querySelector('img')).toBeNull();
-    expect(page).toHaveTextContent('Get Updates');
+    expect(page).toHaveTextContent('Get Alerts');
   });
 
   it('wraps a long artist name instead of cutting it off', () => {
@@ -123,7 +128,7 @@ describe('OnboardingLiveStep', () => {
     expect(page).toHaveTextContent(song.title);
     expect(page.closest('figure')).toHaveAttribute('data-catalog');
     expect(screen.queryByTestId('upgrade-profile-preview')).toBeNull();
-    expect(page).toHaveTextContent('Get Updates');
+    expect(page).toHaveTextContent('Get Alerts');
     expect(
       page.querySelector('[data-testid="profile-identity-portrait"] img')
     ).toBeNull();
@@ -141,6 +146,10 @@ describe('OnboardingLiveStep', () => {
 
   it('never says live, or offers to share, while the page is private', () => {
     renderStep({ live: false });
+    expect(setup).toHaveBeenLastCalledWith({
+      step: 'page_shown',
+      reason: 'held',
+    });
     expect(
       screen.getByRole('heading', { level: 1, name: 'Your page is ready' })
     ).toBeInTheDocument();

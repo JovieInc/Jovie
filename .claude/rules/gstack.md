@@ -141,6 +141,10 @@ edits to a pack still need a person.
 Independent review is required for manifest changes
 that alter pack definitions or update pins without changing their vendored content.
 
+Jovie-owned skill and rule prose uses the blind A/B harness in
+`scripts/skill-evals/ab-blind.mjs` (JOV-18435). Ship only when B beats A on the fixed
+task set without red-case regression; attach `jovie-skill-rule-ab-receipt/v1` on the PR.
+
 Engineering agents may install third-party Agent Skills via the [`vercel-labs/skills`](https://github.com/vercel-labs/skills) CLI (`npx skills add | find | update`). The Jovie-owned discovery fork at `.claude/skills/find-skills/SKILL.md` is the canonical entry point for "find me a skill that does X" workflows. It is intentionally not lock-managed, so `skills update` cannot replace Jovie's safety policy with the upstream global-install workflow. External skills remain pinned in `skills-lock.json` at the repo root.
 
 **Pre-approved external skills** (install only at the reviewed commit and path):

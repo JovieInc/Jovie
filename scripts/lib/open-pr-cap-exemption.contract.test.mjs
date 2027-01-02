@@ -301,7 +301,7 @@ test('the three gates call the shared cap policy, not a second list', () => {
   );
   assert.match(
     prOpen,
-    /import \{ capGate, capVia \} from '\.\/lib\/open-pr-cap\.mjs'/
+    /import \{ (?:CAP_REPOSITORY, )?capGate, capVia \} from '\.\/lib\/open-pr-cap\.mjs'/
   );
   assert.match(prOpen, /branch: pr\.headRefName/);
   assert.match(undraft, /lib\/open-pr-cap\.mjs" admit --pr/);

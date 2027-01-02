@@ -1,7 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { FooterBranding } from './FooterBranding';
+
+const viaJovieFooterHref = (artistHandle?: string) => {
+  const base = viaJovieHref('footer', '/start');
+  if (!artistHandle) return base;
+  const url = new URL(base, 'https://jov.ie');
+  url.searchParams.set('utm_content', artistHandle);
+  return `${url.pathname}${url.search}`;
+};
 
 describe('FooterBranding certificate', () => {
   it('writes the text mark and claim link in sentence case, not forced caps', async () => {
@@ -9,10 +18,7 @@ describe('FooterBranding certificate', () => {
       <FooterBranding mark='text' showCTA artistHandle='nova' />
     );
     const claim = screen.getByRole('link', { name: 'Claim your handle' });
-    expect(claim).toHaveAttribute(
-      'href',
-      '/start?utm_source=profile&utm_artist=nova'
-    );
+    expect(claim).toHaveAttribute('href', viaJovieFooterHref('nova'));
     expect(claim.className).not.toMatch(/\buppercase\b/);
     const home = screen.getByRole('link', { name: 'Powered by Jovie Home' });
     expect(home.className).not.toMatch(/\buppercase\b/);
@@ -24,7 +30,7 @@ describe('FooterBranding certificate', () => {
     const { container } = render(<FooterBranding mark='text' showCTA />);
     expect(
       screen.getByRole('link', { name: 'Claim your handle' })
-    ).toHaveAttribute('href', '/start');
+    ).toHaveAttribute('href', viaJovieFooterHref());
     await expectNoA11yViolations(container);
   });
 

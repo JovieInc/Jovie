@@ -21,7 +21,8 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { isExcludedBasename } from '../component-ship-policy.mjs';
 import { importClosure, routeEntries } from './component-import-closure.mjs';
 
 export const SCREENS_SCHEMA = 'jovie.cert-screens/v1';
@@ -175,7 +176,11 @@ export function screenComponents(root, screens) {
     const { components } = importClosure(root, routeEntries(root, screen.page));
     out.set(
       id,
-      components.filter(rel => isCustomerUi(rel, source(rel)))
+      components.filter(rel => {
+        if (!isCustomerUi(rel, source(rel))) return false;
+        const base = basename(rel).replace(/\.tsx$/i, '');
+        return !isExcludedBasename(base);
+      })
     );
   }
   return out;

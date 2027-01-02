@@ -928,7 +928,7 @@ export function ProfileMobileNotificationsFlow({
         data-testid='profile-mobile-notifications-flow'
         role='dialog'
         aria-modal='true'
-        aria-label={`Get Updates from ${artistName}`}
+        aria-label={`Get Alerts from ${artistName}`}
         tabIndex={-1}
       >
         {contentBody}
@@ -943,7 +943,7 @@ export function ProfileMobileNotificationsFlow({
         data-testid='profile-mobile-notifications-flow'
         role='dialog'
         aria-modal='true'
-        aria-label={`Get Updates from ${artistName}`}
+        aria-label={`Get Alerts from ${artistName}`}
         tabIndex={-1}
       >
         <div className='relative flex h-[min(760px,calc(100dvh-48px))] w-full max-w-110 flex-col overflow-hidden rounded-(--profile-card-radius) border border-white/10 bg-[color:var(--profile-stage-bg)] shadow-[0_34px_96px_rgba(0,0,0,0.48)] min-[1180px]:max-w-160'>

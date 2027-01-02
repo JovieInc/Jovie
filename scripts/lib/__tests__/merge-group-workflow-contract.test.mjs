@@ -1867,6 +1867,19 @@ describe('merge_group workflow contract', () => {
     expect(pins.size).toBe(1);
   });
 
+  it('pins Workflow Load Guard download-artifact to the repo SHA', () => {
+    const config =
+      /** @type {{ jobs: Record<string, { steps: Array<{ name?: string, uses?: string }> }> }} */ (
+        load(SIZE_GUARD_WORKFLOW)
+      );
+    const download = config.jobs['merge-group-workflow-load'].steps.find(
+      step => step.name === 'Download blind A/B CI receipts (merge group)'
+    );
+    expect(download?.uses).toBe(
+      'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
+    );
+  });
+
   it('keeps the path-detect run script free of expressions (JOV-8706)', () => {
     // An interpolated run script is evaluated as one format() expression with
     // a ~21,000-char cap; crossing it fails ci.yml with zero jobs. Event

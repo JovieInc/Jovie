@@ -35,6 +35,7 @@ export interface LinksWorkspaceData {
  */
 export async function loadLinksWorkspaceData(input: {
   readonly profileId: string;
+  readonly profilePublic: boolean;
   readonly profileHandle: string;
   readonly profileTitle: string;
   readonly releaseProfileContext: ReleaseProfileContext;
@@ -52,6 +53,7 @@ export async function loadLinksWorkspaceData(input: {
     };
   }
 
+  if (!input.profilePublic) return { rows: [], loadFailed: false };
   const profileUrl = getProfileUrl(profileHandle);
   let loadFailed = false;
   let socialLoadFailed = false;
@@ -140,14 +142,24 @@ export async function loadLinksWorkspaceData(input: {
       title: profileTitle,
       clicks: profileClickTotal,
     }),
-    ...releases.map(buildReleaseLinkRow),
-    ...sourceLinkRows.map(({ link, groupName }) =>
-      buildSourceLinkRow(
-        link,
-        groupName,
-        joins ? (joins.get(link.id) ?? 0) : undefined
+    ...releases
+      .filter(release => release.isPublicLink)
+      .map(buildReleaseLinkRow),
+    ...sourceLinkRows
+      .filter(
+        ({ link }) =>
+          link.destinationKind !== 'release' ||
+          releases.some(
+            release => release.id === link.destinationId && release.isPublicLink
+          )
       )
-    ),
+      .map(({ link, groupName }) =>
+        buildSourceLinkRow(
+          link,
+          groupName,
+          joins ? (joins.get(link.id) ?? 0) : undefined
+        )
+      ),
     ...socialLinkRows.map(link => buildSocialLinkRow({ link, profileUrl })),
   ];
 
