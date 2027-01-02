@@ -1,0 +1,132 @@
+{
+  "schema": "jovie.ci-nix-test-jobs/v1",
+  "issue": "JOV-18682",
+  "comment": "Pilot graph for content-addressed CI test job selection. Each job skips when its input digest is unchanged between base and head. Expand incrementally; do not hand-maintain parallel path lists in workflows once wired.",
+  "sharedInputs": [
+    "pnpm-lock.yaml",
+    "package.json",
+    ".node-version",
+    "pnpm-workspace.yaml",
+    "turbo.json",
+    "vitest.workspace.ts",
+    "vitest.config.ts",
+    "apps/web/vitest.config.ts"
+  ],
+  "jobs": [
+    {
+      "id": "sv-affected-unit-web",
+      "kind": "test",
+      "workflow": "source-validation.yml",
+      "inputs": [
+        "apps/web/**/*.{ts,tsx,js,jsx,mjs}",
+        "apps/web/vitest*.ts",
+        "packages/**/*.{ts,tsx,js,jsx,mjs}",
+        "sharedInputs"
+      ]
+    },
+    {
+      "id": "sv-source-contracts",
+      "kind": "test",
+      "workflow": "source-validation.yml",
+      "inputs": [
+        "scripts/**/*.{mjs,js,ts}",
+        "scripts/invariants/**",
+        ".github/workflows/**",
+        ".github/ci-harness/**",
+        "sharedInputs"
+      ]
+    },
+    {
+      "id": "ci-fast-typecheck-web",
+      "kind": "test",
+      "workflow": "ci.yml",
+      "inputs": [
+        "apps/web/**/*.{ts,tsx}",
+        "apps/web/tsconfig*.json",
+        "packages/**/*.{ts,tsx}",
+        "sharedInputs"
+      ]
+    },
+    {
+      "id": "ci-unit-tests-web",
+      "kind": "test",
+      "workflow": "ci.yml",
+      "inputs": [
+        "apps/web/**/*.{ts,tsx,js,jsx}",
+        "apps/web/tests/**",
+        "apps/web/vitest*.ts",
+        "packages/**/*.{ts,tsx}",
+        "sharedInputs"
+      ]
+    },
+    {
+      "id": "ci-neon-db",
+      "kind": "test",
+      "workflow": "ci.yml",
+      "inputs": [
+        "drizzle/**",
+        "apps/web/lib/db/**",
+        "apps/web/drizzle.config.*",
+        "sharedInputs"
+      ]
+    },
+    {
+      "id": "ci-storybook-surface",
+      "kind": "test",
+      "workflow": "ci.yml",
+      "inputs": [
+        "apps/web/**/*.{ts,tsx}",
+        "apps/web/.storybook/**",
+        "apps/web/**/*.stories.{ts,tsx}",
+        "packages/ui/**",
+        "sharedInputs"
+      ]
+    },
+    {
+      "id": "sv-security-evidence",
+      "kind": "gate",
+      "workflow": "source-validation.yml",
+      "inputs": [
+        ".github/workflows/**",
+        "scripts/security/**",
+        "canon/**",
+        "sharedInputs"
+      ]
+    },
+    {
+      "id": "sv-coverage-parity",
+      "kind": "test",
+      "workflow": "source-validation.yml",
+      "inputs": [
+        "apps/web/**/*.{ts,tsx}",
+        "apps/web/tests/**",
+        "packages/**",
+        "sharedInputs"
+      ]
+    },
+    {
+      "id": "ci-ios-fast-unit",
+      "kind": "test",
+      "workflow": "ci.yml",
+      "inputs": ["apps/ios/**", "apps/mobile/**", "sharedInputs"]
+    },
+    {
+      "id": "ci-console-unit",
+      "kind": "test",
+      "workflow": "ci.yml",
+      "inputs": ["apps/console/**", "packages/**", "sharedInputs"]
+    },
+    {
+      "id": "ci-cli-structural",
+      "kind": "test",
+      "workflow": "ci.yml",
+      "inputs": ["scripts/**", "packages/jovie-cli/**", "sharedInputs"]
+    },
+    {
+      "id": "blog-content-qualification",
+      "kind": "test",
+      "workflow": "source-validation.yml",
+      "inputs": ["apps/web/content/blog/**", "scripts/**", "sharedInputs"]
+    }
+  ]
+}
