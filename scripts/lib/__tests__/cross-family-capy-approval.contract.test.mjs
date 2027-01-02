@@ -30,6 +30,23 @@ const signed = (sha = headSha, verdict = 'Verdict: approved') => ({
   authorLogin,
   body: `Advisory review by ${crossFamily}, a Capy agent\n\nHead: ${sha}\n${verdict}`,
 });
+const refusal = signed(headSha, 'Verdict: not approved').body;
+const signature = refusal.split('\n')[0];
+const noncanonicalRefusals = [
+  ['trailing period', refusal.replace(signature, `${signature}.`)],
+  ['bold signature', refusal.replace(signature, `**${signature}**`)],
+  ['lowercase signature', refusal.replace(signature, signature.toLowerCase())],
+  ['leading blank line', `\n${refusal}`],
+  ['leading spaces', `  ${refusal}`],
+  ['leading text', `Review note: ${refusal}`],
+  ['quoted signature', `> ${refusal}`],
+  ['fenced refusal', `\`\`\`text\n${refusal}\n\`\`\``],
+  ['short head SHA', refusal.replace(headSha, headSha.slice(0, 12))],
+  ['no head SHA', refusal.replace(`Head: ${headSha}\n`, '')],
+].map(([form, body]) => ({
+  name: `Capy refusal with ${form} vetoes a signed approval`,
+  comments: [signed(), { authorLogin, body }],
+}));
 const attested = {
   authorLogin,
   body: formatCrossFamilyAttestation({
@@ -67,6 +84,27 @@ const cases = [
   {
     name: 'same-head no vetoes a signed approval',
     comments: [signed(), signed(headSha, 'Verdict: not approved')],
+  },
+  ...noncanonicalRefusals,
+  {
+    name: 'noncanonical refusal for only another full head does not veto',
+    comments: [
+      signed(),
+      {
+        authorLogin,
+        body: `> ${refusal.replace(headSha, oldHead)}.`,
+      },
+    ],
+    allowed: true,
+  },
+  {
+    name: 'unsigned issue and signed inline refusals do not veto a signed approval',
+    comments: [
+      signed(),
+      { authorLogin, body: `Head: ${headSha}\nVerdict: not approved` },
+    ],
+    inlineComments: [inline(refusal)],
+    allowed: true,
   },
   {
     name: 'same-head no vetoes a native approval',

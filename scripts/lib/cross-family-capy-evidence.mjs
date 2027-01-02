@@ -74,21 +74,18 @@ function readSignedCapyComments(comments, head, isCapy) {
       .trimEnd();
     const [header, blank, target, verdict, ...extra] = body.split('\n');
     const model = SIGNATURE.exec(header)?.[1]?.trim();
-    if (!model) continue;
     if (
+      model &&
       blank === '' &&
       target === `Head: ${head}` &&
       verdict === 'Verdict: approved' &&
       !extra.length
     ) {
       models.push(model);
-    } else if (
-      body
-        .toLowerCase()
-        .match(/\b[0-9a-f]{40}\b/g)
-        ?.includes(head)
-    ) {
-      return { veto: true, models };
+    } else if (body.search(ADVISORY) !== -1) {
+      const mentionedHeads = body.toLowerCase().match(/\b[0-9a-f]{40}\b/g);
+      if (!mentionedHeads || mentionedHeads.includes(head))
+        return { veto: true, models };
     }
   }
   return { veto: false, models };
