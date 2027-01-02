@@ -57,7 +57,7 @@ export async function fileReportedFlakeClusters({
         typeof cluster.errorExcerpt === 'string' &&
         cluster.errorExcerpt.length <= 300 &&
         Array.isArray(attempts) &&
-        attempts.length >= 3 &&
+        attempts.length >= 1 &&
         attempts.length <= 1000 &&
         attempts.every(
           row =>
@@ -226,7 +226,7 @@ export async function fileQuarantineClusters({
         )
         .map(row => `${row.runId}:${row.runAttempt}`)
     );
-    if (attempts.size < 3) continue;
+    if (attempts.size < 1) continue;
     const existing = plans.get(cluster.signature);
     requireFact(
       !existing || existing.file === file,
@@ -244,7 +244,7 @@ export async function fileQuarantineClusters({
       fingerprint,
       title: `Flaky test incident (${fingerprint})`,
       description: [
-        `Verified successful retries for ${file} in at least three distinct run attempts within 24 hours.`,
+        `Verified successful retry for ${file} (≥1 distinct flaky run attempt within 24 hours; JOV-18684).`,
         `Test: ${cluster.testId}`,
         `Failure: ${cluster.errorExcerpt}`,
         ...cluster.runUrls,

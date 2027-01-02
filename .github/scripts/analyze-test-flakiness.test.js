@@ -256,7 +256,7 @@ test('clusterFailureRecords flags merge-group-only signatures', () => {
   assert.equal(mgOnly[0].mergeGroupOnly, true);
 });
 
-test('quarantine candidacy requires three distinct successful retry run attempts in the current window', () => {
+test('quarantine candidacy requires one distinct successful retry run attempt in the current window (JOV-18684)', () => {
   const now = new Date().toISOString();
   const record = {
     testId: 'tests/unit/x.test.ts::retry',
@@ -273,13 +273,14 @@ test('quarantine candidacy requires three distinct successful retry run attempts
     ...record,
     artifactShard: String(i),
   }));
-  assert.equal(clusterFailureRecords(repeated)[0].quarantineCandidate, false);
-  const distinct = [1, 2, 3].map(runId => ({
-    ...record,
-    runId,
-    runUrl: `u${runId}`,
-  }));
+  assert.equal(clusterFailureRecords(repeated)[0].flakyRunAttempts24h, 1);
+  assert.equal(clusterFailureRecords(repeated)[0].quarantineCandidate, true);
+  const distinct = [{ ...record, runId: 1, runUrl: 'u1' }];
   assert.equal(clusterFailureRecords(distinct)[0].quarantineCandidate, true);
+  assert.equal(
+    clusterFailureRecords([])[0]?.quarantineCandidate ?? false,
+    false
+  );
   assert.equal(
     clusterFailureRecords(
       distinct.map(r => ({ ...r, runAt: '2000-01-01T00:00:00Z' }))

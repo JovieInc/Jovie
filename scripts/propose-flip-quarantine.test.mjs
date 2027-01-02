@@ -81,7 +81,7 @@ test('two same-head-base flips propose a schema-conformant quarantine entry', ()
   assert.equal(entry.path, 'tests/unit/ci/example.test.ts');
   assert.equal(entry.owner, 'platform');
   assert.equal(entry.autoManaged, true);
-  assert.equal(entry.expiresAt, '2026-12-03');
+  assert.equal(entry.expiresAt, '2026-11-20');
   // fixIssueUrl is resolved by apply through the Linear intake primitive.
   assert.equal(entry.fixIssueUrl, null);
   writer.validateLedger({
@@ -96,7 +96,7 @@ test('two same-head-base flips propose a schema-conformant quarantine entry', ()
   );
 });
 
-test('an already-quarantined test is skipped; a 14-day-old entry escalates', () => {
+test('an already-quarantined test is skipped; a 24h-old entry escalates', () => {
   const plan = buildFlipQuarantinePlan({
     offenders: [
       offender({

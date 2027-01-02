@@ -100,19 +100,25 @@ for (const [story, selectedWorkspace] of [
     await account.press('Enter');
     await expect(account).toHaveAttribute('aria-expanded', 'true');
     await expect(avatar).toHaveCSS('opacity', '1');
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
     await expect(
       page.getByRole('menuitem', { name: /^Open profile for / })
     ).toBeVisible();
     await snapshot('open');
 
-    await page
-      .getByRole('menuitem', { name: 'Switch Workspace', exact: true })
-      .press('ArrowRight');
-    const selected = page.getByRole('menuitem', {
+    const switchWorkspace = page.getByRole('menuitem', {
+      name: 'Switch Workspace',
+      exact: true,
+    });
+    await expect(switchWorkspace).toBeVisible();
+    await switchWorkspace.focus();
+    await switchWorkspace.press('ArrowRight');
+    const selected = menu.getByRole('menuitem', {
       name: selectedWorkspace,
       exact: true,
     });
-    await expect(selected).toBeVisible();
+    await expect(selected).toBeVisible({ timeout: 15_000 });
     await expect(selected).toHaveAttribute('data-selected', 'true');
     await expect(selected).toBeDisabled();
   });

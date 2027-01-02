@@ -103,8 +103,8 @@ jobs:
 
       # Signals: a test failing then passing on retry is direct flake evidence.
       # Cross-shard and queue-only failures are clustered diagnostic signals;
-      # neither alone authorizes quarantine. Three distinct successful retry
-      # attempts in 24h make a signature a candidate, never three shards.
+      # neither alone authorizes quarantine. One verified flaky retry in 24h
+      # makes a signature a candidate (JOV-18684), never one shard copy.
       # This positive-only filing path never collects clean recovery history
       # or writes the ledger. A red analyzer/ratchet must still file evidence.
       - name: File verified failure signatures in Linear
