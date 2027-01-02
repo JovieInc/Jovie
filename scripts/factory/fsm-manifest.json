@@ -1,0 +1,225 @@
+{
+  "schema": "jovie-factory-fsm/v1",
+  "updatedAt": "2027-01-02T04:00:00.000Z",
+  "alignedStageManifest": "docs/metrics/stage-manifest.json",
+  "comment": "Canonical factory FSM: every stage has owner + max-dwell; every edge names the receipt that must exist before the transition counts as complete. Silent-stall guards in scripts/lib/factory-silent-stall-guards.mjs emit jovie.factory-failure/v1 when bounded dwell is exceeded without that receipt.",
+  "entities": {
+    "linear-intake": {
+      "description": "Linear issue from Triage entry to classification or Tim card.",
+      "stages": [
+        {
+          "id": "triage",
+          "owner": "summer-config",
+          "maxDwellMinutes": 15,
+          "terminal": false
+        },
+        {
+          "id": "classified",
+          "owner": "summer-config",
+          "maxDwellMinutes": null,
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "from": "triage",
+          "to": "classified",
+          "mandatoryReceipt": "jovie-stage-event/v1:summer-stage-feed:classify",
+          "owner": "summer-config"
+        }
+      ]
+    },
+    "shipping": {
+      "description": "One unit of shipped work from Linear issue through production verification.",
+      "stages": [
+        {
+          "id": "issue",
+          "owner": "linear",
+          "maxDwellMinutes": null,
+          "terminal": false
+        },
+        {
+          "id": "eligible",
+          "owner": "linear",
+          "maxDwellMinutes": 1440,
+          "terminal": false
+        },
+        {
+          "id": "admitted",
+          "owner": "lanes",
+          "maxDwellMinutes": 240,
+          "terminal": false
+        },
+        {
+          "id": "worker-start",
+          "owner": "lanes worker",
+          "maxDwellMinutes": 2880,
+          "terminal": false
+        },
+        {
+          "id": "pr-open",
+          "owner": "github",
+          "maxDwellMinutes": 2880,
+          "terminal": false
+        },
+        {
+          "id": "prepush-preflight",
+          "owner": "preflight-changed.mjs",
+          "maxDwellMinutes": 120,
+          "terminal": false
+        },
+        {
+          "id": "gate-seat",
+          "owner": "lanes worker",
+          "maxDwellMinutes": 30,
+          "terminal": false
+        },
+        {
+          "id": "gate",
+          "owner": "lanes worker",
+          "maxDwellMinutes": 180,
+          "terminal": false
+        },
+        {
+          "id": "ready",
+          "owner": "github",
+          "maxDwellMinutes": 1440,
+          "terminal": false
+        },
+        {
+          "id": "queued",
+          "owner": "github",
+          "maxDwellMinutes": 360,
+          "terminal": false
+        },
+        {
+          "id": "merged",
+          "owner": "github",
+          "maxDwellMinutes": 120,
+          "terminal": false
+        },
+        {
+          "id": "deployed",
+          "owner": "production-release.yml",
+          "maxDwellMinutes": 246,
+          "terminal": false
+        },
+        {
+          "id": "verified",
+          "owner": "production-controller.yml",
+          "maxDwellMinutes": 120,
+          "terminal": false
+        },
+        {
+          "id": "closed",
+          "owner": "linear-sync-on-merge.yml",
+          "maxDwellMinutes": null,
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "from": "issue",
+          "to": "eligible",
+          "mandatoryReceipt": "linear-history:todo",
+          "owner": "linear"
+        },
+        {
+          "from": "eligible",
+          "to": "admitted",
+          "mandatoryReceipt": "jovie-stage-event/v1:lanes-stage-feed:claim",
+          "owner": "ovie-factory/dispatch.mts"
+        },
+        {
+          "from": "admitted",
+          "to": "worker-start",
+          "mandatoryReceipt": "jovie-stage-event/v1:lanes-stage-feed:worker-start",
+          "owner": "lanes worker"
+        },
+        {
+          "from": "worker-start",
+          "to": "pr-open",
+          "mandatoryReceipt": "github-pr:opened",
+          "owner": "github"
+        },
+        {
+          "from": "pr-open",
+          "to": "prepush-preflight",
+          "mandatoryReceipt": "preflight-stages.jsonl:prepush-preflight",
+          "owner": "preflight-changed.mjs"
+        },
+        {
+          "from": "prepush-preflight",
+          "to": "gate-seat",
+          "mandatoryReceipt": "jovie-stage-event/v1:lanes-stage-feed:gate-seat",
+          "owner": "lanes worker"
+        },
+        {
+          "from": "gate-seat",
+          "to": "gate",
+          "mandatoryReceipt": "jovie-stage-event/v1:lanes-stage-feed:gate",
+          "owner": "lanes worker"
+        },
+        {
+          "from": "gate",
+          "to": "ready",
+          "mandatoryReceipt": "github-pr:ready_for_review",
+          "owner": "github"
+        },
+        {
+          "from": "ready",
+          "to": "queued",
+          "mandatoryReceipt": "github-pr:merge-queue-enqueued",
+          "owner": "merge-queue-green-enroll.yml"
+        },
+        {
+          "from": "queued",
+          "to": "merged",
+          "mandatoryReceipt": "github-pr:merged",
+          "owner": "github"
+        },
+        {
+          "from": "merged",
+          "to": "deployed",
+          "mandatoryReceipt": "github-controller:production-promotion",
+          "owner": "production-release.yml"
+        },
+        {
+          "from": "deployed",
+          "to": "verified",
+          "mandatoryReceipt": "github-controller:production-verified",
+          "owner": "production-controller.yml"
+        },
+        {
+          "from": "verified",
+          "to": "closed",
+          "mandatoryReceipt": "linear-history:done",
+          "owner": "linear-sync-on-merge.yml"
+        }
+      ]
+    }
+  },
+  "silentStallGuards": [
+    {
+      "id": "queue-freeze-eligible-greens",
+      "when": "QUEUE_FREEZE=1 && eligibleGreenPrs>0",
+      "emit": "merge-queue-green-enroll reconcile",
+      "receipt": "jovie.factory-failure/v1",
+      "owner": "gem"
+    },
+    {
+      "id": "parked-green-48h",
+      "when": "ready+CLEAN+park-marker && dwell>48h && !explicit-stop-hold",
+      "emit": "merge-queue-green-enroll reconcile",
+      "receipt": "jovie.factory-failure/v1",
+      "owner": "gem"
+    },
+    {
+      "id": "automation-registry-stale",
+      "when": "automation-liveness status=stale past maxStalenessMinutes",
+      "emit": "automation-liveness.yml",
+      "receipt": "jovie.factory-failure/v1",
+      "owner": "jovie-ci"
+    }
+  ]
+}

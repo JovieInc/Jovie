@@ -2249,13 +2249,16 @@ test('QUEUE_FREEZE gates every job that can enqueue or arm, and nothing else', (
         ''
       );
       const guarded = String(job.if ?? '').includes(FREEZE_GUARD);
+      const freezeBypassReconcile =
+        file === 'merge-queue-green-enroll.yml' &&
+        name === 'factory-silent-stall-guards';
       if (QUEUE_WRITE.test(steps)) {
         writers.push(`${file}#${name}`);
         assert.ok(
           guarded,
           `${file}#${name} writes the queue without the freeze guard`
         );
-      } else {
+      } else if (!freezeBypassReconcile) {
         assert.ok(
           !guarded,
           `${file}#${name} must keep running during a freeze`

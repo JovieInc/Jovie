@@ -94,6 +94,7 @@
     "merge-queue-green-enroll.yml#hold-failed-revision",
     "merge-queue-green-enroll.yml#enroll",
     "merge-queue-green-enroll.yml#dequeue-draft",
+    "merge-queue-green-enroll.yml#factory-silent-stall-guards",
     "merge-queue-green-enroll.yml#enforce-hold-contract",
     "merge-queue-green-enroll.yml#dequeue-held",
     "merge-queue-green-enroll.yml#rearm-green-victims",

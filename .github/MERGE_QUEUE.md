@@ -541,7 +541,10 @@ freezes admission:
 
 While `QUEUE_FREEZE=1`, green enroll's `enroll` and `rearm-green-victims` jobs
 and the manual Auto-Ready Agent Drafts `auto-ready` job are skipped. Failure
-holds, the hold contract and held-PR dequeues keep running. PRs already in
+holds, the hold contract and held-PR dequeues keep running. The reconcile
+`factory-silent-stall-guards` job still runs and emits `jovie.factory-failure/v1`
+when any PR would be eligible for enroll, so a frozen queue with waiting greens
+is never silent (see `docs/factory/FACTORY_STATE_MACHINE.md`). PRs already in
 the queue keep landing, so dequeue any that must stop. The variable does not
 disarm native auto-merge: a PR armed before the flip (by an agent's
 `gh pr merge --auto` or any remaining writer) is still enqueued by GitHub
