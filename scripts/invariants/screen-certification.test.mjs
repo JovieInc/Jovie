@@ -4506,12 +4506,21 @@ if (p.endsWith('/zip')) {
       'apps/web/app/billing/success/not-found.tsx',
       'apps/desktop/src/renderer/App.tsx',
       'apps/ios/Jovie/Features/New/NewScreen.swift',
-      'apps/ios/Jovie/Features/Chat/ComposerWorkflowSheet.swift',
+      'apps/ios/Jovie/Features/Chat/UnregisteredWorkflowSheet.swift',
       'apps/ios/Jovie/Features/Camera/CameraOverlayView.swift',
     ];
     for (const path of paths) {
       assert.equal(kindOf(path), 'unregistered', path);
     }
+    const sheet = 'apps/ios/Jovie/Features/Chat/ComposerWorkflowSheet.swift';
+    assert.equal(kindOf(sheet), 'registered');
+    const { receipt } = runScreenCertification({
+      headSha: HEAD,
+      changedFiles: [sheet],
+      registrationOnly: true,
+    });
+    assert.equal(receipt.status, 'source-registered');
+    assert.equal(receipt.certified, false);
     const added = evaluateChangedScreens({
       changedFiles: [{ path: 'apps/web/app/new/page.tsx', status: 'A' }],
       headSha: HEAD,

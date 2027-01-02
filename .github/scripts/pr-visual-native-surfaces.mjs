@@ -378,6 +378,16 @@ export const nativeVisualSurfaces = {
     test: 'SharedBarUITests/testSharedBarStates',
     attachment: 'shared-bar-approval-402',
   },
+  'ios-chat-workflow': {
+    files: ['Chat/ComposerWorkflowSheet.swift', 'Chat/ChatComposerBar.swift'],
+    test: 'VlogCollaborationUITests/testWorkflowLastRowPortrait',
+    attachment: 'workflow-portrait',
+  },
+  'ios-teleprompter': {
+    files: ['Teleprompter/TeleprompterOverlayView.swift'],
+    test: 'VlogCollaborationUITests/testPromptControlsFitPhone',
+    attachment: 'prompt-controls',
+  },
   'ios-chat-video': {
     files: [
       'Chat/MobileChatView.swift',
