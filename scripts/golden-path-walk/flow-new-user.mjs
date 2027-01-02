@@ -67,6 +67,18 @@ export async function reachSignInCode({
   );
   await snap('who are you step');
 
+  // From the first step the browser's Back still leaves sign-up (JOV-18766).
+  await page.goBack({ timeout });
+  await page.waitForURL(url => url.origin === origin && url.pathname === '/', {
+    timeout,
+  });
+  await page.goForward({ timeout });
+  await page.waitForURL(
+    url => url.origin === origin && url.pathname === '/start',
+    { timeout }
+  );
+  await snap('first step back leaves');
+
   // A blank /start opens the Who are you? step (JOV-17962).
   await page
     .getByRole('combobox', { name: 'Who are you?', exact: true })
@@ -97,6 +109,30 @@ export async function reachSignInCode({
   await page
     .getByRole('heading', { name: 'Save your page', exact: true })
     .waitFor({ timeout });
+  await page.locator('[data-auth-email-method]').click({ timeout });
+
+  // The email step keeps itself across a refresh (JOV-18766).
+  await page
+    .getByRole('heading', { name: 'What’s your email?', exact: true })
+    .waitFor({ timeout });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page
+    .getByRole('heading', { name: 'What’s your email?', exact: true })
+    .waitFor({ timeout });
+  await snap('email step survives a refresh');
+
+  // The browser's Back goes one step back instead of leaving sign-up, with
+  // the picked address still there (JOV-18766).
+  await page.goBack({ timeout });
+  await page
+    .getByRole('heading', { name: 'Save your page', exact: true })
+    .waitFor({ timeout });
+  await page.getByText('jov.ie/' + handle, { exact: true }).waitFor({
+    timeout,
+  });
+  await snap('browser back one step');
+
+  // Forward again: pick email, then the code.
   await page.locator('[data-auth-email-method]').click({ timeout });
   const field = page.getByRole('textbox', { name: /^email/i }).last();
   await field.fill(email, { timeout });

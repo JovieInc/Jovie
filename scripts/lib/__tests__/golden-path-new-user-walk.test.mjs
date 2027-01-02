@@ -1,9 +1,9 @@
-import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import flow, {
   isTestCheckout,
   verifyStagingProfile,
 } from '../../golden-path-walk/flow-new-user.mjs';
+import { fakeSignupWalkPage } from './fake-signup-walk-page.mjs';
 
 const ORIGIN = 'https://jovie.example';
 const ARTIST = 'Canary Artist';
@@ -12,22 +12,30 @@ function fixture({
   waitlist = false,
   proofPending = false,
   profileStatus = 200,
+  backLeaves = false,
 } = {}) {
-  let url = ORIGIN;
-  let handle;
+  const page = fakeSignupWalkPage({
+    origin: ORIGIN,
+    backLeaves,
+    goto: async target => ({
+      status: () => (target === ORIGIN ? 200 : profileStatus),
+    }),
+    onFill: id => {
+      if (id === 'otp-autofill-input' && waitlist) {
+        page.emit('request', {
+          isNavigationRequest: () => true,
+          url: () => ORIGIN + '/waitlist',
+        });
+      }
+    },
+  });
   const profile = {
     profileId: 'profile-1',
     get handle() {
-      return handle;
+      return page.pickedHandle();
     },
   };
-  const page = Object.assign(new EventEmitter(), {
-    goto: vi.fn(async target => {
-      url = target;
-      return { status: () => (target === ORIGIN ? 200 : profileStatus) };
-    }),
-    url: () => url,
-    waitForURL: predicate => expect(predicate(new URL(url))).toBe(true),
+  Object.assign(page, {
     waitForResponse: async predicate => {
       const response = {
         url: () => ORIGIN + '/api/onboarding/claim',
@@ -39,43 +47,7 @@ function fixture({
       expect(predicate(response)).toBe(true);
       return response;
     },
-    getByRole: vi.fn((_role, { name }) => {
-      const locator = {
-        ...element(),
-        and: () => locator,
-        click: async () => {
-          if (name === 'Claim your profile') url = ORIGIN + '/start';
-        },
-      };
-      return locator;
-    }),
-    getByTestId: id => element(id),
-    getByLabel: label => element(label),
-    getByText: () => element(),
-    locator: vi.fn(() => element()),
   });
-  function element(id = '') {
-    const locator = {
-      first: () => locator,
-      last: () => locator,
-      filter: () => locator,
-      getByTestId: id => element(id),
-      getByLabel: label => element(label),
-      waitFor: async () => {},
-      isVisible: async () => false,
-      click: async () => {},
-      fill: async value => {
-        if (id === 'Your Address') handle = value;
-        if (id === 'otp-autofill-input' && waitlist) {
-          page.emit('request', {
-            isNavigationRequest: () => true,
-            url: () => ORIGIN + '/waitlist',
-          });
-        }
-      },
-    };
-    return locator;
-  }
   const snap = vi.fn();
   return {
     ctx: /** @type {Parameters<typeof flow>[0]} */ (
@@ -125,6 +97,25 @@ describe('registered new-visitor walk', () => {
       name: 'Send Code',
       exact: true,
     });
+  });
+
+  it('checks the browser Back at the email step against the save step (JOV-18766)', async () => {
+    const { ctx, page, snap } = fixture();
+    await flow(ctx);
+    expect(page.goBack).toHaveBeenCalledTimes(2);
+    expect(page.reload).toHaveBeenCalledTimes(1);
+    expect(snap).toHaveBeenCalledWith('first step back leaves');
+    expect(snap).toHaveBeenCalledWith('email step survives a refresh');
+    expect(snap).toHaveBeenCalledWith('browser back one step');
+  });
+
+  it('fails when the browser Back at the email step leaves sign-up (JOV-18766)', async () => {
+    const { ctx, snap } = fixture({ backLeaves: true });
+    await expect(flow(ctx)).rejects.toThrow('not the save step');
+    expect(snap).not.toHaveBeenCalledWith(
+      'browser back one step',
+      expect.anything()
+    );
   });
 
   it('fails if a waitlist navigation starts, even if the claim later succeeds', async () => {
