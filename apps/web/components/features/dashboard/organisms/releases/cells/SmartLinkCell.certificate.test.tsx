@@ -89,7 +89,7 @@ describe('SmartLinkCell certificate', () => {
     const { container } = renderCell({ locked: true, lockReason: 'scheduled' });
 
     expect(screen.getByTestId('smart-link-locked-release-1')).toHaveTextContent(
-      'Scheduled'
+      'Smart link not public yet'
     );
     expect(screen.queryByText('Smart link (Pro)')).toBeNull();
     await expectNoA11yViolations(container);

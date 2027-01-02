@@ -79,7 +79,9 @@ export const RtlLockedScheduled: Story = {
   args: { locked: true, lockReason: 'scheduled' },
   decorators: [withRtlCell],
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('Scheduled')).toBeVisible();
+    await expect(
+      within(canvasElement).getByText('Smart link not public yet')
+    ).toBeVisible();
   },
 };
 

@@ -20,6 +20,7 @@ import { getProviderConfidence } from '@/lib/discography/audio-qa';
 import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import { applyPlaylistContext } from '@/lib/discography/playlist-context';
 import { resolveSmartLinkArtistByline } from '@/lib/discography/release-credits';
+import { trackSmartLinkRequiresFutureAccess } from '@/lib/discography/track-smart-link-access';
 import type { ProviderKey } from '@/lib/discography/types';
 import { getArtistEntitySameAs } from '@/lib/entity/queries';
 import { getListenPlaylistContext } from '@/lib/profile/featured-playlist-fallback-data';
@@ -90,18 +91,14 @@ async function redirectIfTrackMoved(
   if (moved) permanentRedirect(moved);
 }
 
-async function guardUnreleasedContent(
+async function isUnreleasedTrackBlocked(
   track: { releaseDate: Date | null },
   creatorId: string
-): Promise<void> {
-  const isUnreleased =
-    track.releaseDate && new Date(track.releaseDate) > new Date();
-  if (isUnreleased) {
-    const creatorPlan = await getCreatorPlan(creatorId);
-    if (!creatorPlan.canAccessFutureReleases) {
-      notFound();
-    }
-  }
+): Promise<boolean> {
+  return (
+    trackSmartLinkRequiresFutureAccess(track.releaseDate, false) &&
+    !(await getCreatorPlan(creatorId)).canAccessFutureReleases
+  );
 }
 
 export default async function TrackDeepLinkPage({
@@ -172,7 +169,7 @@ export default async function TrackDeepLinkPage({
     notFound();
   }
 
-  await guardUnreleasedContent(track, creator.id);
+  if (await isUnreleasedTrackBlocked(track, creator.id)) notFound();
 
   const effectiveProviderLinks = track.providerLinks;
   const listenPlaylistContext = getListenPlaylistContext(creator.settings);
@@ -361,14 +358,8 @@ export async function generateMetadata({
     return NOT_FOUND_METADATA;
   }
 
-  // Mirror the unreleased guard from the page component (cache() means no extra DB cost)
-  const isUnreleased =
-    track.releaseDate && new Date(track.releaseDate) > new Date();
-  if (isUnreleased) {
-    const creatorPlan = await getCreatorPlan(creator.id);
-    if (!creatorPlan.canAccessFutureReleases) {
-      return NOT_FOUND_METADATA;
-    }
+  if (await isUnreleasedTrackBlocked(track, creator.id)) {
+    return NOT_FOUND_METADATA;
   }
 
   const artistName = resolveSmartLinkArtistByline({

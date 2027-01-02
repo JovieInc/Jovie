@@ -201,54 +201,9 @@ vi.mock('@/features/dashboard/atoms/DashboardHeaderActionGroup', () => ({
 
 vi.mock(
   '@/features/dashboard/organisms/release-provider-matrix/ReleaseTable',
-  () => ({
-    ReleaseTable: ({
-      rowMode,
-      onTrackClick,
-      releases,
-      onEdit,
-      canGenerateAlbumArt,
-      onGenerateAlbumArt,
-    }: {
-      rowMode?: string;
-      onTrackClick?: (track: { id: string; releaseId: string }) => void;
-      releases: Array<{ id: string; title?: string }>;
-      onEdit?: (release: { id: string; title?: string }) => void;
-      canGenerateAlbumArt?: boolean;
-      onGenerateAlbumArt?: (release: { id: string; title?: string }) => void;
-    }) => (
-      <div data-testid='release-table' data-mode={rowMode}>
-        ids:{releases.map(release => release.id).join(',')}
-        {releases.map(release => (
-          <React.Fragment key={release.id}>
-            <button
-              type='button'
-              onClick={() =>
-                onTrackClick?.({ id: 'one', releaseId: release.id })
-              }
-            >
-              track-{release.id}
-            </button>
-            <button
-              type='button'
-              data-testid={`edit-release-${release.id}`}
-              onClick={() => onEdit?.(release)}
-            >
-              edit-{release.id}
-            </button>
-            {canGenerateAlbumArt && onGenerateAlbumArt ? (
-              <button
-                type='button'
-                aria-label={`Generate Album Art For ${release.title}`}
-                onClick={() => onGenerateAlbumArt(release)}
-              >
-                Generate Album Art
-              </button>
-            ) : null}
-          </React.Fragment>
-        ))}
-      </div>
-    ),
+  async () => ({
+    ReleaseTable: (await import('./release-provider-matrix-mocks'))
+      .MockReleaseTable,
   })
 );
 
@@ -954,6 +909,49 @@ describe('ReleaseProviderMatrix', () => {
       fireEvent.click(screen.getByText('track-future'));
       expect(await screen.findByText('Track closed')).toBeVisible();
     });
+
+    it('unlocks only the public upcoming release link for Free', async ({
+      onTestFinished,
+    }) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-01T00:00:00Z'));
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      mockUsePlanGate.mockReturnValue({
+        ...mockUsePlanGate(),
+        canAccessFutureReleases: false,
+      });
+      const publicRelease = {
+        ...makeRelease('revealed'),
+        releaseDate: '2026-03-03',
+        revealDate: '2026-02-28',
+        isPublicLink: true,
+      };
+      renderWithProviders(
+        <ReleaseProviderMatrix
+          releases={[
+            publicRelease,
+            {
+              ...publicRelease,
+              id: 'unrevealed',
+              revealDate: '2026-03-02',
+              isPublicLink: false,
+            },
+          ]}
+          providerConfig={providerConfig}
+          primaryProviders={primaryProviders}
+          spotifyConnected
+        />
+      );
+
+      expect(screen.getByTestId('locked-release-links')).toHaveTextContent(
+        /^unrevealed$/
+      );
+      fireEvent.click(screen.getByText('track-revealed'));
+      expect(await screen.findByText('Track closed')).toBeVisible();
+    });
+
     it('shows the upgrade prompt for free users after creating a release', async () => {
       mockUsePlanGate.mockReturnValue({
         isLoading: false,

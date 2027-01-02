@@ -65,7 +65,7 @@ describe('SmartLinkCell', () => {
 
     expect(screen.getByTestId('smart-link-locked-release-1')).toHaveAttribute(
       'title',
-      'Listening links appear on release day.'
+      'Smart link not public yet'
     );
   });
 

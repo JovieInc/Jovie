@@ -169,6 +169,9 @@ describe('MobileReleaseList', () => {
 
     expect(screen.getByTestId('mobile-release-group-2026')).toBeInTheDocument();
     expect(
+      screen.getByRole('button', { name: 'Smart link not public yet' })
+    ).toBeDisabled();
+    expect(
       screen.queryAllByRole('button', { name: /Copy smart link/ })
     ).toHaveLength(1);
     await expectNoA11yViolations(container);

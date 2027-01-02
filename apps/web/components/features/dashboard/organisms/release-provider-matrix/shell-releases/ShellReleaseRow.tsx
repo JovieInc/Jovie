@@ -43,6 +43,7 @@ import type { ReleaseType, ReleaseViewModel } from '@/lib/discography/types';
 import { dropDateMeta } from '@/lib/format-drop-date';
 import { prefetchReleaseTracks } from '@/lib/queries';
 import { cn } from '@/lib/utils';
+import { SCHEDULED_SMART_LINK_LOCK_LABEL } from '../smart-link-gating';
 import { releaseStatusToShell } from './release-adapters';
 import {
   isShellReleaseStatusNotable,
@@ -235,12 +236,12 @@ const SmartLinkCell = memo(function SmartLinkCell({
         role='img'
         aria-label={
           isScheduled
-            ? `Scheduled smart link (Pro) for ${release.title}`
+            ? `${SCHEDULED_SMART_LINK_LOCK_LABEL} for ${release.title}`
             : `Smart link locked (Pro) for ${release.title}`
         }
         title={
           isScheduled
-            ? 'Pre-release smart link requires Pro'
+            ? SCHEDULED_SMART_LINK_LOCK_LABEL
             : 'Smart link locked — upgrade for more'
         }
         data-shell-release-smart-link-locked='true'

@@ -885,7 +885,11 @@ describe('ShellReleasesView', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('locks scheduled releases for free users without canAccessFutureReleases', async () => {
+    it('lets Free artists open and copy a revealed public release before release day', async () => {
+      const { requestReleaseCopy } = await import('@/lib/library/artist-copy');
+      const user = userEvent.setup();
+      const copied = 'https://jov.ie/artist/upcoming-drop';
+      vi.mocked(requestReleaseCopy).mockResolvedValueOnce(copied);
       mockUsePlanGate.mockReturnValue({
         isLoading: false,
         isError: false,
@@ -898,25 +902,23 @@ describe('ShellReleasesView', () => {
         canAccessFutureReleases: false,
       });
 
-      const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-        .toISOString()
-        .slice(0, 10);
-
       renderShell([
         fakeRelease({
           id: 'future-1',
           title: 'Upcoming Drop',
-          releaseDate: future,
+          releaseDate: '2099-02-01',
+          revealDate: '2020-01-01',
+          isPublicLink: true,
         }),
       ]);
 
       expect(
-        screen.getByLabelText('Scheduled smart link (Pro) for Upcoming Drop')
+        screen.getByLabelText('Open smart link for Upcoming Drop')
       ).toBeInTheDocument();
-      expect(screen.queryByText('Anyone can open it')).not.toBeInTheDocument();
-      expect(
-        screen.queryByLabelText('Open smart link for Upcoming Drop')
-      ).not.toBeInTheDocument();
+      await user.click(
+        screen.getAllByRole('button', { name: 'Copy Smart Link' })[0]
+      );
+      expect(await navigator.clipboard.readText()).toBe(copied);
       expect(
         await screen.findByTestId('smart-link-gate-banner-unreleased')
       ).toBeInTheDocument();
@@ -957,7 +959,9 @@ describe('ShellReleasesView', () => {
       ).toBeInTheDocument();
     });
 
-    it('gates the row action menu copy item when the smart link is locked', () => {
+    it('keeps the row action menu copy item locked before public reveal', async () => {
+      testState.realActionMenu = true;
+      const user = userEvent.setup();
       mockUsePlanGate.mockReturnValue({
         isLoading: false,
         isError: false,
@@ -970,24 +974,25 @@ describe('ShellReleasesView', () => {
         canAccessFutureReleases: false,
       });
 
-      const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-        .toISOString()
-        .slice(0, 10);
-
       renderShell([
         fakeRelease({
           id: 'future-1',
           title: 'Upcoming Drop',
-          releaseDate: future,
+          releaseDate: '2099-02-01',
+          revealDate: '2099-01-01',
         }),
       ]);
 
-      // Row menu should expose the scheduled-lock label, not "Copy smart link".
+      await user.click(
+        screen.getByRole('button', {
+          name: 'Release actions for Upcoming Drop',
+        })
+      );
       expect(
-        screen.getAllByRole('button', { name: 'Scheduled smart link (Pro)' })[0]
-      ).toBeInTheDocument();
+        screen.getByRole('menuitem', { name: 'Smart link not public yet' })
+      ).toHaveAttribute('aria-disabled', 'true');
       expect(
-        screen.queryByRole('button', { name: 'Copy Smart Link' })
+        screen.queryByRole('menuitem', { name: 'Copy Smart Link' })
       ).not.toBeInTheDocument();
     });
 

@@ -14,6 +14,7 @@ import {
 } from '@/lib/share/tracked-sources';
 import { getBaseUrl } from '@/lib/utils/platform-detection';
 import { ALL_UTM_PRESETS, buildUTMContext, buildUTMUrl } from '@/lib/utm';
+import { SCHEDULED_SMART_LINK_LOCK_LABEL } from '../release-provider-matrix/smart-link-gating';
 
 // Only the clipboard receives the result. Keep it out of menu props,
 // analytics, and clipboard fallbacks that put text into the DOM.
@@ -161,7 +162,7 @@ function buildPrimaryCopySmartLinkItem(
       id: 'copy-smart-link',
       label:
         lockReason === 'scheduled'
-          ? 'Scheduled smart link (Pro)'
+          ? SCHEDULED_SMART_LINK_LOCK_LABEL
           : 'Smart link (Pro)',
       icon: menuIcon(lockReason === 'scheduled' ? 'Clock' : 'Lock'),
       disabled: true,
