@@ -60,7 +60,7 @@ export function SmartLinkArtistLine({
 
   return (
     <p
-      className='mt-1 text-sm font-book [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]'
+      className='mt-1 text-sm font-book'
       data-testid='smart-link-artist-byline'
     >
       <CreditList

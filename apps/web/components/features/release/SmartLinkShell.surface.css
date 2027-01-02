@@ -92,28 +92,29 @@
   margin: auto;
 }
 .release-horizon {
-  background: radial-gradient(
-    circle 250cqh at 50% 266%,
-    transparent 75%,
-    var(--color-text-primary-token) 76.5%,
-    color-mix(in srgb, var(--color-text-primary-token) 54%, transparent) 81%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(ellipse 50% 66% at 50% 70%, black, transparent);
+  position: relative;
+  overflow: hidden;
+}
+.release-horizon::before {
+  content: "";
+  position: absolute;
+  inset: 74% 10% auto;
+  height: 24%;
+  border-radius: 50%;
+  box-shadow:
+    0 -2px 5px -2px var(--color-text-primary-token),
+    0 -14px 30px -6px var(--color-text-secondary-token);
+  filter: blur(3px);
 }
 .release-stage .smart-link-cover-light::before {
-  top: calc(var(--release-top) - 120px);
-  width: calc(var(--release-art) + 240px);
-  height: calc(var(--release-art) + 240px);
-  filter: none;
-  background: radial-gradient(
-    closest-side,
-    hsl(var(--cover-hue) 70% 65% / 50%),
-    transparent
-  );
+  top: var(--release-top);
+  width: var(--release-art);
+  height: var(--release-art);
+  filter: blur(60px);
+  background-color: hsl(var(--cover-hue) 70% 65% / 36%);
 }
 .release-stage .smart-link-cover-light[data-hue="none"]::before {
-  background: radial-gradient(closest-side, hsl(0 0% 100% / 18%), transparent);
+  background-color: hsl(0 0% 100% / 18%);
 }
 .release-heading {
   width: var(--release-width);
@@ -159,9 +160,14 @@
 .release-actions [data-testid="action-dial-listbox"] {
   inset-inline: 12px;
 }
-.release-actions [data-testid="action-dial-listbox"]:focus-visible {
+.release-actions
+  [data-testid="action-dial"]:has([role="listbox"]:focus-visible) {
+  border-radius: 24px;
   outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+.release-actions [data-testid="action-dial-listbox"]:focus-visible {
+  box-shadow: none;
 }
 .release-actions [data-dsp-provider] {
   min-height: 52px;

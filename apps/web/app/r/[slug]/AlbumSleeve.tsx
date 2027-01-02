@@ -29,7 +29,7 @@ export function AlbumSleeve({
   const split = Math.ceil(songs.length / 2);
   return (
     <>
-      <p className='mt-1 text-[13px] leading-5 text-secondary-token'>
+      <p className='mt-1 text-sm leading-5 text-secondary-token tabular-nums'>
         {summary.join(', ')}
       </p>
       {href &&
@@ -46,12 +46,14 @@ export function AlbumSleeve({
                     href={`${href}/${encodeURIComponent(track.slug)}`}
                     className='flex h-10 items-center gap-3.5 focus-ring-themed'
                   >
-                    <span>{track.trackNumber}</span>
+                    <span className='tabular-nums'>{track.trackNumber}</span>
                     <span className='min-w-0 flex-1 truncate'>
                       {track.title}
                     </span>
                     {track.durationMs && track.durationMs > 0 ? (
-                      <span>{formatDuration(track.durationMs)}</span>
+                      <span className='tabular-nums'>
+                        {formatDuration(track.durationMs)}
+                      </span>
                     ) : null}
                   </Link>
                 </li>

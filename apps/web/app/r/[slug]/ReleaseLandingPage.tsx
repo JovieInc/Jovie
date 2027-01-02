@@ -291,11 +291,7 @@ export function ReleaseLandingPage({
           {release.album && (
             <AlbumSleeve
               album={release.album}
-              href={
-                artist.handle && tracking?.smartLinkSlug
-                  ? `/${artist.handle}/${tracking.smartLinkSlug}`
-                  : undefined
-              }
+              href={artist.handle && reportTarget ? reportTarget : undefined}
             />
           )}
         </div>

@@ -24,6 +24,19 @@ vi.mock('next/image', () => ({
 }));
 
 describe('SmartLinkShell', () => {
+  it('keeps a decorative horizon instead of inventing cover art for a centered release', () => {
+    const { container } = render(
+      <SmartLinkShell artworkUrl={null} centeredRelease showMenuButton={false}>
+        Listen
+      </SmartLinkShell>
+    );
+    expect(container.querySelector('.release-horizon')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    expect(screen.queryByTestId('smart-link-artwork')).toBeNull();
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });

@@ -48,6 +48,22 @@ describe('SmartLinkArtworkCard', () => {
 });
 
 describe('SmartLinkPoweredByFooter', () => {
+  it('keeps privacy and reporting available beside a release menu trigger', () => {
+    const target = '/ari-vale/shore';
+    render(
+      <SmartLinkPoweredByFooter
+        reportTarget={target}
+        menuTrigger={<button type='button'>Menu</button>}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Privacy' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Report' })).toHaveAttribute(
+      'href',
+      buildSmartLinkReportHref(target)
+    );
+  });
+
   it('links Powered by Jovie to the claim flow with via-Jovie attribution', () => {
     // via-jovie-footer growth loop (JOV-18453)
     render(<SmartLinkPoweredByFooter />);
