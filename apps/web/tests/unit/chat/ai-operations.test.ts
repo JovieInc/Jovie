@@ -38,7 +38,7 @@ describe('buildSystemPrompt', () => {
       const prompt = buildSystemPrompt(mockArtistContext, [...mockReleases]);
       expect(prompt).not.toMatch(/12,?500/);
       expect(prompt).toContain(
-        'Do not quote or estimate Spotify follower counts'
+        "don't quote follower counts or popularity scores"
       );
       expect(prompt).not.toContain('Spotify Popularity:');
     });
@@ -116,10 +116,13 @@ describe('buildSystemPrompt', () => {
       expect(prompt).toContain('Not specified');
     });
 
-    it('shows "Not connected" when spotifyFollowers is null', () => {
+    it('shows "Not connected" when nothing from Spotify is there', () => {
       const contextNoSpotify = {
         ...mockArtistContext,
+        spotifyConnected: false,
+        spotifyUrl: null,
         spotifyFollowers: null,
+        spotifyPopularity: null,
       };
       const prompt = buildSystemPrompt(contextNoSpotify, [...mockReleases]);
       expect(prompt).toContain('Not connected');
@@ -140,8 +143,8 @@ describe('buildSystemPrompt', () => {
   describe('voice directives', () => {
     it('includes voice/behavior instructions', () => {
       const prompt = buildSystemPrompt(mockArtistContext, [...mockReleases]);
-      expect(prompt).toContain('Voice');
-      expect(prompt).toContain('concise');
+      expect(prompt).toContain('## How You Talk');
+      expect(prompt).toContain('Under 60 words');
     });
 
     it('mentions tool usage guidance', () => {
@@ -151,8 +154,9 @@ describe('buildSystemPrompt', () => {
 
     it('mentions blocked fields', () => {
       const prompt = buildSystemPrompt(mockArtistContext, [...mockReleases]);
-      expect(prompt).toContain('username');
-      expect(prompt).toContain('settings page');
+      expect(prompt).toContain(
+        'Username and connected accounts change in settings'
+      );
     });
   });
 

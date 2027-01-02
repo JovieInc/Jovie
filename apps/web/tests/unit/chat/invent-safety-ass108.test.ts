@@ -128,9 +128,8 @@ describe('ASS-108 invent: week-plan Spotify-follower DM + fan-reply fluff', () =
       aiCanUseTools: true,
       aiWeeklyMessageLimit: 10,
     });
-    expect(prompt.toLowerCase()).toContain('spotify follower dm');
-    expect(prompt.toLowerCase()).toContain("you're the first to ask");
-    expect(prompt.toLowerCase()).toContain('wherever you stream');
+    expect(prompt).toContain("You can't post, send, message fans");
+    expect(prompt).toContain('or say that something is the first time');
     expect(checkAppChatPromptContract(prompt).forbidsInventedCapabilities).toBe(
       true
     );

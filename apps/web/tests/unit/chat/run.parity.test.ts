@@ -513,7 +513,7 @@ describe('executeChatTurn — parity assertions', () => {
 
     expect(
       turn.systemPrompt.startsWith(
-        "You are Jovie, the artist's always-on marketing department:"
+        'You are Jovie. You work for one independent artist'
       )
     ).toBe(true);
     expect(turn.systemPrompt).not.toContain('Do not identify as Jovie.');

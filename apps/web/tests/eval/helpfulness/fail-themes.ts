@@ -14,6 +14,8 @@
  * - inventing-capabilities: product features, setup actions, third-party UI paths
  */
 
+import { checkAppChatPromptContract } from '@/lib/chat/prompts/app-chat-contract';
+
 /** Parse the first UPCOMING title from fixture/judge facts, if any. */
 export function upcomingTitleFromFacts(
   facts: readonly string[]
@@ -318,9 +320,7 @@ export function runFailThemeChecks(
 /**
  * Prompt/contract needles for the three fail themes.
  *
- * Accepts both the weaker main wording and the stronger ASS-16 wording so this
- * ratchet stays green before/after #26336/#26360 land — it only fails when
- * theme coverage is removed entirely.
+ * Reads the one prompt contract, so the wording lives in a single place.
  */
 export function checkFailThemePromptContract(prompt: string): {
   readonly upcomingFirst: boolean;
@@ -329,56 +329,16 @@ export function checkFailThemePromptContract(prompt: string): {
   readonly inventingAccountFacts: boolean;
   readonly inventingCapabilities: boolean;
 } {
-  const normalized = prompt.toLowerCase();
-  const has = (...needles: string[]) =>
-    needles.some(needle => normalized.includes(needle.toLowerCase()));
-
+  const contract = checkAppChatPromptContract(prompt);
   return {
-    upcomingFirst:
-      has(
-        'an upcoming release is the default focus',
-        'first content sentence',
-        'if discography context has any upcoming'
-      ) && has('days'),
+    upcomingFirst: contract.requiresUpcomingFirst,
     questionNotAMove:
-      has(
-        'end with exactly one next step',
-        'exactly one next move plus the reason',
-        'clarifying question is allowed only'
-      ) &&
-      has('"do it"', 'do it') &&
-      has('yes') &&
-      has(
-        'never close with permission-to-plan',
-        'commit the next move in this turn'
-      ) &&
-      has('do not grill for a positioning line'),
-    // Prefer ASS-16 needles after #26360; keep a popularity co-occurrence
-    // fallback so older wording still passes before that lands everywhere.
+      contract.requiresOneNextMoveWithReason &&
+      contract.forbidsPermissionToPlanCloser &&
+      contract.requiresDatedMoveOrToolCall,
     inventingStats:
-      has(
-        'never invent popularity, streams',
-        'never invent the missing figure',
-        'never mention a popularity score'
-      ) ||
-      (has('never invent') && has('popularity')),
-    inventingAccountFacts:
-      has('never invent spotify algorithm') &&
-      has('do not claim jovie creates or hosts a dsp pre-save') &&
-      has('never invent cpc') &&
-      has('never invent studio lore') &&
-      has('never invent exact spotify editorial day-count'),
-    inventingCapabilities:
-      has('never invent product features') &&
-      has('third-party ui paths') &&
-      has('say plainly what you cannot see') &&
-      has('never claim you will set up') &&
-      has('smart link is live or will live') &&
-      has('lands on spotify') &&
-      has('link will be up on my page') &&
-      has("i'll add it") &&
-      has('spotify follower dm') &&
-      has("you're the first to ask") &&
-      has('wherever you stream'),
+      contract.forbidsInventedAccountStats && contract.requiresNoPeerBenchmarks,
+    inventingAccountFacts: contract.forbidsInventedAccountFacts,
+    inventingCapabilities: contract.forbidsInventedCapabilities,
   };
 }

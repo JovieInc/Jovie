@@ -85,7 +85,7 @@ describe('authenticated chat prompt voice', () => {
       [],
       { aiCanUseTools: true, aiWeeklyMessageLimit: 10 }
     );
-    expect(prompt).toContain('warm to musicians, ruthless to bad systems');
+    expect(prompt).toContain('Like a sharp friend who works in music');
     expect(prompt).toContain('No emoji');
   });
 });

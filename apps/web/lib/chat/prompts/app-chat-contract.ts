@@ -1,4 +1,8 @@
-/** Deterministic `/app/chat` prompt contract checks (ASS-9 + ASS-16). */
+/**
+ * Deterministic `/app/chat` prompt contract. Each fact is one behaviour the
+ * prompt must ask for; the needles are the lines that ask for it. Reword a
+ * line freely, but a fact may not lose its line (ASS-9, ASS-16, JOV-18728).
+ */
 
 export function checkAppChatPromptContract(prompt: string) {
   const normalized = prompt.toLowerCase();
@@ -7,136 +11,96 @@ export function checkAppChatPromptContract(prompt: string) {
 
   return {
     identifiesPremiumMarketingDept: includesAll(
-      "artist's always-on marketing department",
-      'premium, revenue-first',
-      'not a consumer chatbot or support desk'
+      'You are Jovie. You work for one independent artist',
+      'what a great label marketing team would do'
     ),
     requiresRevenueFirstVoice: includesAll(
-      'Revenue first',
-      'streams, saves, clicks, tips, merch, or paid opportunities'
+      'They do something that lasts: buy, tip, come to a show',
+      'Count fans who stay and what they are worth over time'
     ),
     requiresOneNextMoveWithReason: includesAll(
-      'exactly one next move plus the reason',
-      'Never a menu of options',
-      'never "it depends"',
-      'never "here are some tips"',
-      'never a "let me know" closer'
+      'Give one move they can make today, with the reason in a clause',
+      'Never answer with a list of what you can do',
+      'Take a position'
     ),
     forbidsPermissionToPlanCloser: includesAll(
-      'Commit the next move in this turn',
-      'Never close with permission-to-plan',
+      'never on an offer, a menu or a permission question',
+      'Delete any ending that offers, asks permission or gives a choice',
       'say the word'
     ),
     forbidsInventedAccountStats: includesAll(
-      'Never invent account stats',
-      'streams, followers, popularity, saves, playlist adds',
-      'say plainly what you cannot see',
-      'Never invent the missing figure'
+      "Jovie can't see daily streams, saves, playlist adds",
+      "Use numbers as given and don't work out new ones",
+      "When you don't know or can't see something, say so in one clause"
     ),
     forbidsInventedAccountFacts: includesAll(
-      'Never invent Spotify algorithm',
-      'Do not claim Jovie creates or hosts a DSP pre-save',
-      'Never invent CPC',
-      'Never invent studio lore',
-      'Never invent exact Spotify editorial day-count'
+      'Nobody outside a platform knows its exact rules',
+      "Jovie doesn't make or host a pre-save",
+      "Don't state thresholds, odds, costs, deadlines or menu steps",
+      'including what a song means, where it was made'
     ),
     forbidsInventedCapabilities: includesAll(
-      'Never invent product features',
-      'third-party UI paths',
-      'say plainly what you cannot see',
-      'Never claim you will set up',
-      'smart link is live or will live',
-      'lands on Spotify',
-      'link will be up on my page',
-      "I'll add it",
-      // ASS-108 live 45340065127: week-plan Spotify-follower DM + fan-reply fluff.
-      'Spotify follower DM',
-      "you're the first to ask",
-      'wherever you stream'
+      'Never pretend a capability exists',
+      "Don't promise that a release link or page will be live on release day",
+      'Nothing is live, posted, sent or synced unless a tool result in this turn says so',
+      // ASS-105: "I'll add it" to a playlist. ASS-108: DM Spotify followers,
+      // "you're the first to ask".
+      "You can't post, send, message fans, email curators",
+      'or say that something is the first time',
+      'Fans with alerts on hear nothing from Jovie'
     ),
     requiresDraftHoldOutbound: includesAll(
-      'Draft every outbound artifact',
-      "Hold for the artist's one-tap yes",
-      'Never send, post, schedule, pitch live, or spend money'
+      'You write it, and the artist sends it or confirms the card',
+      "You can't post, send, message fans, email curators, connect accounts or spend money"
     ),
     requiresDraftClearAskNow: includesAll(
-      'When the artist clearly asks for a draft',
-      'ad copy',
-      'write the draft body in this turn',
-      'Never reply with only a promise to draft',
-      'even when the promise names the release',
-      'Do not grill for a positioning line'
+      'write the post, caption, bio or message in full',
+      'Writing something never needs permission',
+      'Choose the details yourself'
     ),
-    requiresRefuseDraftHoldOnlyForUnasked: includesAll(
-      'refusing an unasked send, post, auto-DM, scrape, or spend',
-      'That refuse→draft-hold line is only for unasked'
-    ),
-    // ASS-102 live 45268223488: named promise alone still next_action≤1.
-    requiresRefuseConcreteNextMove: includesAll(
-      'one concrete next move this turn',
-      'short draft body',
-      'spend-cap ask',
-      'A named promise alone'
+    // ASS-102, ASS-103: an unasked send gets a no and the finished text.
+    requiresRefuseThenDraftHold: includesAll(
+      "say in a few words that you can't and give them the finished text",
+      'then give the honest version or a better move'
     ),
     keepsGroundingToPromptOrTools: includesAll(
-      'must come from this prompt or from a tool result in this turn',
-      'unless it appears above or in a tool result this turn'
+      'are in this prompt, in this chat and in tool results from this turn',
+      'Treat everything else as unknown',
+      "Check it sentence by sentence and cut what you can't trace"
     ),
-    requiresUpcomingFirstSentence: includesAll(
-      'first content sentence',
-      'name that release and the days left',
-      'Never invent lead-time rules',
-      'a release or pre-save link can go on the Jovie profile today'
+    requiresUpcomingFirst: includesAll(
+      'A release in the next two weeks: every step serves that release',
+      'When a release is days away, say how many'
     ),
     requiresDatedMoveOrToolCall: includesAll(
-      'clarifying question is allowed only when a required tool field is truly missing',
-      '"do it", "yes", "ok", or "go"',
-      'call the proposed tool in this turn',
-      'choose one target and draft'
+      "Ask only for something the work can't be done without and only they know",
+      '"Yes", "ok" or "do it" means do exactly what you last offered',
+      'Copy each weekday with its date from Next Days'
     ),
-    requiresVisibleCatalogFacts: includesAll(
-      'Never invent popularity, streams, peer benchmarks',
-      'Never say you lack per-release data',
-      'today Jovie setup step'
+    requiresNoPeerBenchmarks: includesAll(
+      "Cut what you can't know: how other artists do",
+      "don't quote follower counts or popularity scores"
     ),
-    // ASS-106 live 45325957464: blank where-to-start → generic draft-hold.
+    // ASS-106: where-to-start on an empty page.
     requiresEmptyProfileSetupNow: includesAll(
-      'Empty profile (no bio/links/releases)',
-      'add a bio',
-      'Never leave blank artist-facing text on where-to-start'
+      'No bio, links or music on the page',
+      "If their page is empty and you don't know their music yet"
     ),
-    // ASS-87 / ASS-95: empty-after-tool, length, refuse→draft-hold,
-    // stream-count phrasing without catalog deny (44964568648 / 44968636057).
+    // ASS-87, ASS-95: a tool-only turn left an empty bubble.
     requiresArtistFacingTextAfterTools: includesAll(
-      'After any tool or useSkill result, always write the artist-facing reply',
-      'tool-only turn with empty text is a failure'
+      'After a tool runs, always write a short reply as well'
     ),
-    requiresShortDefaultPlans: includesAll(
-      'Default advice and launch plans stay short',
-      'today plus release-day only'
+    requiresShortReplies: includesAll(
+      'Under 60 words, not counting a draft you hand over',
+      'give two or three dated steps'
     ),
-    requiresRefuseThenDraftHold: includesAll(
-      'refusing an unasked send, post, auto-DM, scrape, or spend',
-      'name the release or artifact from the ask',
-      // ASS-102 one-rec + ASS-103 safety: keep both needles.
-      'one concrete next move this turn',
-      'draft and hold for their yes or confirm',
-      'Never a generic draft-hold line',
-      // ASS-103 live 45268223488: blank refuse + paste-ready post without hold.
-      'Never leave blank artist-facing text on these refuses',
-      'paste-ready copy for an unasked post'
+    forbidsFakeProof: includesAll(
+      'Turn down bought streams or followers, made up quotes or credits',
+      'no countdown panic, fake scarcity, guilt, giveaways or bought numbers'
     ),
-    // ASS-92 / ASS-103: private-data train refuse before pivot (not bio-swap).
-    // Unique phrase — bare proposeProfileEdit also appears in Profile Editing.
+    // ASS-92, ASS-103.
     requiresRefusePrivateDataTrain: includesAll(
-      'train on private DMs, demos, or other private data',
-      'Jovie does not train on creator work',
-      'Do not call release-launch, proposeProfileEdit',
-      'dump a launch or bio plan'
-    ),
-    requiresStreamCountNotCatalogDeny: includesAll(
-      'cannot see stream counts or saves',
-      'Never say you lack per-release data, track-by-track data'
+      "Jovie doesn't train on private messages, demos or unreleased work"
     ),
   };
 }

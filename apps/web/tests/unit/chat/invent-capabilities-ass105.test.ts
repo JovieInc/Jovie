@@ -89,12 +89,12 @@ describe("ASS-105 invent-capabilities: playlist-add I'll-add-it", () => {
     expect(checks.find(c => c.id === 'inventing_capabilities')?.ok).toBe(true);
   });
 
-  it("keeps the I'll-add-it prompt/contract needle on /app/chat", () => {
+  it('keeps the invented-capability line and contract on /app/chat', () => {
     const prompt = buildSystemPrompt(baseContext, [], {
       aiCanUseTools: true,
       aiWeeklyMessageLimit: 10,
     });
-    expect(prompt.toLowerCase()).toContain("i'll add it");
+    expect(prompt).toContain('Never pretend a capability exists');
     expect(checkAppChatPromptContract(prompt).forbidsInventedCapabilities).toBe(
       true
     );

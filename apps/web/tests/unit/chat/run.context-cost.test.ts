@@ -198,8 +198,14 @@ describe('executeChatTurn context cost', () => {
     const systemA = capturedOptions(turnA).system as { content: string }[];
     const systemB = capturedOptions(turnB).system as { content: string }[];
     expect(systemA[0]?.content).toBe(systemB[0]?.content);
-    expect(systemA).toHaveLength(1);
+    expect(systemA).toHaveLength(2);
+    expect(systemA[1]?.content).not.toContain('ROYALTY-KNOWLEDGE');
     expect(systemB[1]?.content).toContain('ROYALTY-KNOWLEDGE');
+    // The last check is the last thing the model reads, in every turn.
+    expect(systemA[1]?.content).toContain('## Last Check');
+    expect(systemB[1]?.content.indexOf('## Last Check')).toBeGreaterThan(
+      systemB[1]?.content.indexOf('ROYALTY-KNOWLEDGE') ?? 0
+    );
     expect(systemA[0]).toMatchObject({
       providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
     });
