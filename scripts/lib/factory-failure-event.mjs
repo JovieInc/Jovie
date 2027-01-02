@@ -1,4 +1,6 @@
 /** Fail-loudly event seam (CAMT-87 / CAMT-90). Linear remediations stay the one store. */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { runGh } from '../../packages/api-client/gh.ts';
 import {
   detectRedFlags,
@@ -6,6 +8,7 @@ import {
 } from './factory-projection-red-flag.mjs';
 import {
   attachForecasts,
+  INITIATIVES_PATH,
   loadHistory,
   missDetail,
   projectedMisses,
@@ -192,7 +195,50 @@ export async function healAndEmit({
   const registry = attachForecasts(loadRegistry(repoRoot), repoRoot, now);
   const misses = projectedMisses(registry);
   const flags = detectRedFlags(registry, loadHistory(repoRoot), now);
-  if (stale.length === 0 && misses.length === 0 && flags.length === 0) {
+  const issueIds = new Set(
+    registry.initiatives
+      .filter(item => item.kind === 'issue')
+      .map(item => item.id)
+  );
+  const isIssueDeadline = flag =>
+    flag.kind === 'deadline-cross' && issueIds.has(flag.id);
+  const deadlines = flags.filter(isIssueDeadline);
+  const runUrl =
+    env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID
+      ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
+      : 'https://github.com/JovieInc/Jovie/actions';
+  const emitted = [];
+  let deadlineResult;
+  if (deadlines.length > 0 || existsSync(join(repoRoot, INITIATIVES_PATH))) {
+    const event = buildFactoryFailure({
+      source: 'factory-red-flag:linear-deadlines',
+      severity: 'P1',
+      link: runUrl,
+      firstSeen: new Date(now).toISOString(),
+      fingerprint: 'factory-red-flag-linear-deadlines',
+      detail: [
+        `${deadlines.length} Linear issues crossed their deadline forecast.`,
+        ...deadlines
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .map(
+            flag =>
+              `- ${flag.id} — due ${flag.oldValue}${flag.newProjected ? `; projected ${flag.newProjected}` : ''}`
+          ),
+      ].join('\n'),
+    });
+    deadlineResult = await emit(event, {
+      env,
+      action: deadlines.length > 0 ? 'red' : 'green',
+    });
+    emitted.push(deadlineResult);
+  }
+  const deadlineWriteFailed = deadlineResult?.ok === false;
+  if (
+    !deadlineWriteFailed &&
+    stale.length === 0 &&
+    misses.length === 0 &&
+    flags.length === 0
+  ) {
     return {
       ok: true,
       action: 'fresh',
@@ -200,7 +246,7 @@ export async function healAndEmit({
       misses: [],
       flags: [],
       healed: [],
-      emitted: [],
+      emitted,
       founderQueue,
     };
   }
@@ -225,11 +271,6 @@ export async function healAndEmit({
   // snapshot in this job. Emit only when heal itself failed, matching the
   // automation-liveness catch-up pattern.
   const healFailed = healed.filter(step => !step.result?.ok);
-  const emitted = [];
-  const runUrl =
-    env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID
-      ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
-      : 'https://github.com/JovieInc/Jovie/actions';
   for (const step of healFailed) {
     const event = buildFactoryFailure({
       source: `factory-heartbeat:${step.id}`,
@@ -262,6 +303,7 @@ export async function healAndEmit({
     remediate:
       remediate ??
       (async (flag, action) => {
+        if (isIssueDeadline(flag)) return { ok: !deadlineWriteFailed, action };
         if (action === 'retry' && flag.id === 'mq-failure-rate') {
           if (!dispatched.has('shipping-slo.yml')) {
             dispatched.set(
@@ -301,6 +343,7 @@ export async function healAndEmit({
     emitted.push(await emit(event, { env }));
   }
   const failed =
+    deadlineWriteFailed ||
     healFailed.length > 0 ||
     misses.length > 0 ||
     red.queue.some(a => a.state !== 'sent');
