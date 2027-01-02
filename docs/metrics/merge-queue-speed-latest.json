@@ -1,10 +1,10 @@
 {
   "schema": "jovie-merge-queue-speed/v1",
-  "generatedAt": "2027-01-02T19:13:24.330Z",
+  "generatedAt": "2027-01-02T20:49:49.176Z",
   "windowHours": 24,
   "collection": {
     "status": "collected",
-    "collectionId": "53343576084/1",
+    "collectionId": "53354494394/1",
     "prRunsComplete": true,
     "groupRunsComplete": true,
     "mergedPrsComplete": true,
@@ -15,56 +15,56 @@
   "timingBasis": "latest-attempt-start-to-workflow-update",
   "runnerMinutesBasis": "latest-attempt-jobs; null unless all completed runs and job pages covered",
   "prCiSeconds": {
-    "n": 272,
-    "p50": 443,
-    "p95": 1518
+    "n": 301,
+    "p50": 437,
+    "p95": 1461
   },
   "mergeGroupCiSeconds": {
-    "n": 40,
-    "p50": 457,
-    "p95": 613,
-    "p90": 581
+    "n": 47,
+    "p50": 475,
+    "p95": 621,
+    "p90": 613
   },
   "untimedSuccessfulGroupRuns": 0,
   "groupOutcomes": {
     "2h": {
-      "success": 8,
+      "success": 9,
       "failure": 0,
-      "cancelled": 0,
+      "cancelled": 1,
       "other": 0,
       "successRate": 1,
-      "successRateInclCancelled": 1
+      "successRateInclCancelled": 0.9
     },
     "6h": {
-      "success": 14,
+      "success": 19,
       "failure": 2,
-      "cancelled": 2,
+      "cancelled": 3,
       "other": 0,
-      "successRate": 0.875,
-      "successRateInclCancelled": 0.778
+      "successRate": 0.905,
+      "successRateInclCancelled": 0.792
     },
     "24h": {
-      "success": 40,
+      "success": 47,
       "failure": 4,
-      "cancelled": 5,
+      "cancelled": 6,
       "other": 0,
-      "successRate": 0.909,
-      "successRateInclCancelled": 0.816
+      "successRate": 0.922,
+      "successRateInclCancelled": 0.825
     }
   },
-  "unfinishedGroupRuns": 1,
-  "groupSuccessRate": 0.909,
-  "mergesPerHour": 1.63,
-  "merges": 39,
+  "unfinishedGroupRuns": 0,
+  "groupSuccessRate": 0.922,
+  "mergesPerHour": 1.92,
+  "merges": 46,
   "mainMergeThroughput": {
     "complete": true,
     "window": {
-      "from": "2027-01-01T19:13:24.330Z",
-      "to": "2027-01-02T19:13:24.330Z"
+      "from": "2027-01-01T20:49:49.176Z",
+      "to": "2027-01-02T20:49:49.176Z"
     },
     "floorPerHour": 8,
-    "merged1h": 6,
-    "merged24h": 39,
+    "merged1h": 2,
+    "merged24h": 46,
     "hourly": {
       "n": 24,
       "p50": 1,
@@ -75,29 +75,29 @@
   "mainFirstAdmission": {
     "basis": "First native ADD through GitHub mergedAt for PRs merged to main during the window. Excludes still-open and closed-unmerged PRs.",
     "firstEntryToMergeSeconds": {
-      "n": 39,
-      "p50": 506,
+      "n": 46,
+      "p50": 514,
       "p95": 7444
     },
-    "mergedPrs": 39,
+    "mergedPrs": 46,
     "withoutNativeEntry": 0,
-    "reenteredPrs": 39,
+    "reenteredPrs": 46,
     "unknownPrs": 0,
     "duplicateRows": 0,
     "complete": true
   },
   "queueWaitSeconds": {
-    "n": 39,
+    "n": 46,
     "p50": null,
     "p95": null
   },
   "criticalPath": [],
   "mergeGroupRunnerMinutesPerMerge": null,
   "sampled": {
-    "prRuns": 446,
-    "groupRuns": 50,
-    "groupRunsWithJobs": 49,
-    "mergedPrs": 39
+    "prRuns": 485,
+    "groupRuns": 57,
+    "groupRunsWithJobs": 57,
+    "mergedPrs": 46
   },
   "batchSizeGate": {
     "target": 0.85,
@@ -109,10 +109,28 @@
     "basis": "github-repository-activity",
     "completeInventory": true,
     "sampled": 10,
-    "matched": 4,
+    "matched": 3,
     "excludedCrossRepo": 0,
-    "unknown": 35,
+    "unknown": 43,
     "receipts": [
+      {
+        "pr": 30418,
+        "activityId": 58113389073,
+        "before": "6bc4371fd20a8d34d0a2210f75f0c04b99a3a072",
+        "sourceSha": "76c2d30d324c42df0e189f6ca6859596259b6f20",
+        "pushedAt": "2027-01-02T15:58:58Z",
+        "sourceValidationRunId": 53345543847,
+        "firstAllRequiredGreenAt": null
+      },
+      {
+        "pr": 30439,
+        "activityId": 58140480736,
+        "before": "c3a0f5c9a78c3703fabcb786a09f14777cba0d55",
+        "sourceSha": "0890666a59b92661b609034985db1efe90060ac7",
+        "pushedAt": "2027-01-02T19:19:10Z",
+        "sourceValidationRunId": 53345459575,
+        "firstAllRequiredGreenAt": null
+      },
       {
         "pr": 30391,
         "activityId": 58052835716,
@@ -121,41 +139,14 @@
         "pushedAt": "2027-01-02T07:36:55Z",
         "sourceValidationRunId": 53341050071,
         "firstAllRequiredGreenAt": null
-      },
-      {
-        "pr": 30201,
-        "activityId": 58128028539,
-        "before": "8800be30260b9cdb7b0ff2e05ae96201868eccfe",
-        "sourceSha": "5e4b48538714496f0987bb9e890e63f97eb8eea1",
-        "pushedAt": "2027-01-02T17:46:30Z",
-        "sourceValidationRunId": 53334242571,
-        "firstAllRequiredGreenAt": null
-      },
-      {
-        "pr": 30408,
-        "activityId": 58093814387,
-        "before": "db88aa2113dbdb5cfc793eb876d817c89a6e91af",
-        "sourceSha": "4ede2295b0fa5f26caf09403d5156b587dc3c486",
-        "pushedAt": "2027-01-02T13:30:05Z",
-        "sourceValidationRunId": 53324608218,
-        "firstAllRequiredGreenAt": null
-      },
-      {
-        "pr": 30417,
-        "activityId": 58105298150,
-        "before": "f4f57e4d5bde9614e3c1ada2014a151f8e179ade",
-        "sourceSha": "117d5290c55c5f14b4039836f8f2c714de361c99",
-        "pushedAt": "2027-01-02T14:58:29Z",
-        "sourceValidationRunId": 53316117082,
-        "firstAllRequiredGreenAt": null
       }
     ]
   },
   "split": {
     "schema": "jovie-merge-queue-split/v1",
     "window": {
-      "from": "2027-01-01T19:13:24.330Z",
-      "to": "2027-01-02T19:13:24.330Z"
+      "from": "2027-01-01T20:49:49.176Z",
+      "to": "2027-01-02T20:49:49.176Z"
     },
     "complete": {
       "mergeGroupRuns": true,
@@ -166,52 +157,52 @@
       "mergedCounts": true
     },
     "sample": {
-      "ciRuns": 49,
-      "sampledCiRuns": 49,
+      "ciRuns": 57,
+      "sampledCiRuns": 57,
       "jobSampleTruncated": true
     },
     "failedWorkflows": {
       "total": 6,
       "byWorkflow": {
         "PR targets main": {
-          "runs": 50,
+          "runs": 57,
+          "failed": 0,
+          "cancelled": 0
+        },
+        "Private Data Guard": {
+          "runs": 57,
           "failed": 0,
           "cancelled": 0
         },
         "Runner Heartbeat": {
-          "runs": 50,
+          "runs": 57,
           "failed": 0,
           "cancelled": 6
         },
         "Merge Group Proof Shadow": {
-          "runs": 50,
-          "failed": 0,
-          "cancelled": 0
-        },
-        "PR Size Guard": {
-          "runs": 50,
+          "runs": 57,
           "failed": 0,
           "cancelled": 0
         },
         "Company Guards": {
-          "runs": 50,
+          "runs": 57,
           "failed": 2,
           "cancelled": 0
         },
-        "Private Data Guard": {
-          "runs": 50,
+        "PR Size Guard": {
+          "runs": 57,
           "failed": 0,
           "cancelled": 0
         },
         "check-vercel-function-size": {
-          "runs": 50,
+          "runs": 57,
           "failed": 0,
-          "cancelled": 3
+          "cancelled": 4
         },
         "CI": {
-          "runs": 49,
+          "runs": 57,
           "failed": 4,
-          "cancelled": 5
+          "cancelled": 6
         }
       }
     },
@@ -229,7 +220,7 @@
       "byContext": {
         "Company guards": {
           "basis": "workflow-run",
-          "runs": 50,
+          "runs": 57,
           "failed": 2
         },
         "Migration Guard": {
@@ -246,31 +237,31 @@
         },
         "PR Size Guard": {
           "basis": "workflow-run",
-          "runs": 50,
+          "runs": 57,
           "failed": 0
         },
         "check-vercel-function-size": {
           "basis": "workflow-run",
-          "runs": 50,
+          "runs": 57,
           "failed": 0
         }
       },
       "unobserved": ["Fork PR Gate"]
     },
     "ejections": {
-      "total": 7,
-      "prs": 6,
+      "total": 8,
+      "prs": 7,
       "byReason": {
-        "manual": 3,
+        "manual": 4,
         "failed_checks": 3,
         "merge_conflict": 1
       },
-      "mergedRemovalsExcluded": 39
+      "mergedRemovalsExcluded": 46
     },
     "invalidatedWork": {
       "basis": "job-minutes on CI merge groups that were cancelled (stratified CI job sample) plus wall minutes of other merge-group workflow runs on the same heads",
-      "cancelledGroups": 5,
-      "jobMinutes": 490.8,
+      "cancelledGroups": 6,
+      "jobMinutes": 596,
       "estimated": false
     },
     "rootCauses": {
@@ -309,57 +300,57 @@
     "timeToLand": {
       "basis": "PRs merged to main in the window. fromFirstAdmission: first native ADD to mergedAt. fromFinalAdmission: last ADD before mergedAt to mergedAt.",
       "fromFirstAdmissionSeconds": {
-        "n": 39,
-        "p50": 506,
+        "n": 46,
+        "p50": 514,
         "p95": 7444
       },
       "fromFinalAdmissionSeconds": {
-        "n": 39,
-        "p50": 500,
-        "p90": 721
+        "n": 46,
+        "p50": 508,
+        "p90": 689
       }
     },
     "greenToQueueSeconds": {
       "basis": "latest completion of every ruleset-required context on the PR head to the last native ADD; unknown when a required context is missing, its latest run is not passing, or it completed after the ADD.",
-      "n": 1,
-      "p50": 3,
-      "p90": 3,
-      "unknown": 38
+      "n": 0,
+      "p50": null,
+      "p90": null,
+      "unknown": 46
     },
     "throughput": {
       "windows": {
         "6h": {
-          "merges": 13,
-          "perHour": 2.17
+          "merges": 19,
+          "perHour": 3.17
         },
         "24h": {
-          "merges": 39,
-          "perHour": 1.63
+          "merges": 46,
+          "perHour": 1.92
         },
         "7d": {
-          "merges": 357,
-          "perHour": 2.13
+          "merges": 356,
+          "perHour": 2.12
         }
       },
       "backlogged": {
         "basis": "merges to main while at least one CI merge-group run was in flight (2-minute merge tolerance), over that in-flight time",
-        "hours": 5.83,
-        "merges": 39,
-        "perHour": 6.69
+        "hours": 6.65,
+        "merges": 45,
+        "perHour": 6.77
       }
     },
     "northStar": {
       "basis": "PRs merged to main after native queue admission, per 1,000 merge-group runner-minutes: CI latest-attempt job-minutes (stratified by conclusion when sampled) plus wall minutes of the other merge-group workflows. PR CI minutes are excluded.",
-      "verifiedMerges": 39,
-      "runnerMinutes": 4660.5,
+      "verifiedMerges": 46,
+      "runnerMinutes": 5551.9,
       "estimated": false,
-      "verifiedMergesPer1000RunnerMinutes": 8.37,
+      "verifiedMergesPer1000RunnerMinutes": 8.29,
       "constraints": {
-        "timeToLandFinalP50Seconds": 500,
+        "timeToLandFinalP50Seconds": 508,
         "escapedRegressions": {
           "windowDays": 30,
           "escapedPrs": 11,
-          "escapeRate": 0.0133
+          "escapeRate": 0.0132
         }
       }
     }
