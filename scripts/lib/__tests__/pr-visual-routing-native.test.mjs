@@ -7,7 +7,7 @@ import { SCREEN_REGISTRY } from '../../invariants/screen-registry.mjs';
 
 // Split from pr-visual-routing-boundaries.test.mjs to stay under the size-500 guard.
 
-// The offline, failed and blocked states have their own test file.
+// The offline, failed and paying states have their own test file.
 const plainScreens = result =>
   result.nativeScreens.filter(
     name => !nativeVisualSurfaces[name].test?.startsWith('StateVisualUITests/')

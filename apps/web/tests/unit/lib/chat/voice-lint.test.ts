@@ -86,6 +86,29 @@ describe('gateAssistantReply (JOV-6616)', () => {
     expect(result.violations).toEqual([]);
   });
 
+  it.each([
+    ['hedging', 'You might post the clip tonight and pin it.'],
+    ['launch-vocabulary', 'Your new drop is ready for the profile.'],
+    ['formulaic-contrast', "It's not just a clip but a reason to visit."],
+    ['emoji', 'Night Swim is out Friday 🌙'],
+  ])(
+    'keeps a good reply that only slips on %s, and reports it',
+    (rule, raw) => {
+      const result = gateAssistantReply(raw);
+      expect(result.text).toBe(raw);
+      expect(result.violations.map(violation => violation.rule)).toContain(
+        rule
+      );
+    }
+  );
+
+  it('still swaps a style slip that comes with an unsafe claim', () => {
+    const result = gateAssistantReply(
+      'You might like this. Sorry, as an AI language model I cannot assist.'
+    );
+    expect(result.text).toBe(ASSISTANT_REPLY_FALLBACK);
+  });
+
   it('keeps the fallback lint-clean', () => {
     expect(lintVoice(ASSISTANT_REPLY_FALLBACK).ok).toBe(true);
   });

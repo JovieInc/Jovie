@@ -120,7 +120,7 @@ function PreviewAlertsPanel({
   const resolvedBody =
     state.helper ??
     (state.kind === 'status'
-      ? 'You’ll get a short email when new music is out.'
+      ? 'You’re on the artist’s list for new music.'
       : undefined);
 
   return (

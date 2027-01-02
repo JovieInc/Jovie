@@ -3,12 +3,15 @@ import JovieKit
 
 struct ChatApprovalBar<Composer: View>: View {
   @Environment(ApprovalStore.self) private var store: ApprovalStore?
+  @Environment(PlanStore.self) private var plan: PlanStore?
   @Environment(\.accessibilityReduceMotion) private var calm
   @Environment(\.chatSurfaceVisible) private var active
   @Binding var compact: Bool
   let resting: Bool
   let fixture: JovieBarState?
+  let billingURL: URL
   @ViewBuilder var composer: () -> Composer
+  @Environment(\.openURL) private var openURL
   @State private var enabled = false
   @State private var drag = 0.0
   @State private var beganReady: Bool?
@@ -33,13 +36,42 @@ struct ChatApprovalBar<Composer: View>: View {
     return .approval(item.title, store.message ?? item.fact, item.offers(true), item.offers(false))
   }
 
-  private var rest: JovieBarState { compact && resting ? .small : .ask }
+  /// The bar with nothing to approve: what the plan needs, or the ask box.
+  private var rest: JovieBarState {
+    if var notice = planNotice {
+      // Asking about an approval always leads back to it.
+      notice.closes = store?.asking == true
+      return .notice(notice)
+    }
+    return compact && resting ? .small : .ask
+  }
+
+  private var planNotice: JovieBarNotice? {
+    guard let plan else { return nil }
+    return plan.plan?.notice(cardSeen: plan.cardSeen, sellsHere: plan.sellsHere)
+  }
+
+  private func answerNotice() {
+    if store?.failed != nil, store?.asking != true { store?.retry(); return }
+    guard let plan else { return }
+    if plan.plan?.block(cardSeen: plan.cardSeen) == .unchecked {
+      Task { await plan.refresh() }
+    } else {
+      openURL(billingURL)
+    }
+  }
+
+  private func leaveNotice() {
+    if store?.asking == true { store?.finishAsking() }
+    else if store?.failed != nil { store?.dismissFailure() }
+    else { plan?.cardSeen = true }
+  }
 
   var body: some View {
     let displayed = mode
     let canDrag = displayed.name == "approval" && fixture == nil
     JovieBar(state: displayed, primary: {
-      if displayed.name == "notice" { store?.retry() }
+      if displayed.name == "notice" { answerNotice() }
       else if store?.needsRefresh == true { Task { await store?.refresh() } }
       else if enabled { store?.choose(true) }
     }, secondary: {
@@ -47,7 +79,7 @@ struct ChatApprovalBar<Composer: View>: View {
       else if store?.waiting == true { store?.undo() }
       else if enabled { store?.choose(false) }
     }, askAbout: {
-      if displayed.name == "notice" { store?.dismissFailure() } else if enabled { store?.ask() }
+      if displayed.name == "notice" { leaveNotice() } else if enabled { store?.ask() }
     }, restore: { compact = false }, ask: composer)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("shared-bar-" + displayed.name)

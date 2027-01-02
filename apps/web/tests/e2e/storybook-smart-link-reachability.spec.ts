@@ -143,7 +143,7 @@ for (const [width, height] of [
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await expect(
-      page.getByText('A short email when new music is out.')
+      page.getByText('Join the artist’s list for new music.')
     ).toBeVisible();
     expect(await page.getByTestId('release-alerts').boundingBox()).toEqual(
       before
