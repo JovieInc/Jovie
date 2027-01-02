@@ -20,26 +20,43 @@ const agentPr = {
   authorLogin: 'cursor[bot]',
 };
 
+const input = {
+  pr: agentPr,
+  headSha: HEAD,
+  comments: [{ body: CAPY_ISSUE_COMMENT, authorLogin: 'capy-ai[bot]' }],
+  reviews: [
+    {
+      state: 'COMMENTED',
+      commit_id: HEAD,
+      submitted_at: '2027-01-02T01:24:58Z',
+      user: { login: 'capy-ai[bot]' },
+      body: CAPY_REVIEW_BODY,
+    },
+  ],
+  reviewThreads: [],
+};
+
 test('admits enqueue for #30206 head with clean Capy review 6587241429', () => {
-  const result = evaluateCrossFamilyLaneAdmission({
-    pr: agentPr,
-    headSha: HEAD,
-    comments: [{ body: CAPY_ISSUE_COMMENT, authorLogin: 'capy-ai[bot]' }],
-    reviews: [
-      {
-        state: 'COMMENTED',
-        commit_id: HEAD,
-        submitted_at: '2027-01-02T01:24:58Z',
-        user: { login: 'capy-ai[bot]' },
-        body: CAPY_REVIEW_BODY,
-      },
-    ],
-    reviewThreads: [],
-  });
+  const result = evaluateCrossFamilyLaneAdmission(input);
   assert.equal(result.allowed, true);
   assert.equal(result.reason, 'cross-family-capy-native-review');
   assert.equal(
     /** @type {{ reviewerFamily?: string }} */ (result).reviewerFamily,
     'openai'
   );
+});
+
+test('#30206 review evidence holds an OpenAI builder as same-family', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    ...input,
+    pr: {
+      ...agentPr,
+      body: agentPr.body.replace(
+        'Builder-family: cursor',
+        'Builder-family: openai'
+      ),
+    },
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'same-family');
 });

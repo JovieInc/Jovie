@@ -3,15 +3,9 @@
  * The required check `Capy Cross-Family Review` and merge-queue enroll
  * controllers both call this module.
  *
- * Codex (chatgpt-codex-connector) posts a summary comment and a COMMENTED
- * review. Capy posts a COMMENTED review. The check accepts an exact-head
- * capy-ai[bot] review when it has no findings and names a non-Grok
+ * The check accepts an exact-head Capy review without findings that names a non-Grok
  * model, or is explicitly clean and unnamed on a verified everyday diff.
  * GitHub APPROVE is not required. Codex is not an accepted reviewer.
- *
- * Capy login `capy-ai` comes from repo config:
- * scripts/lib/skill-pack-review-gate.mjs AGENT_REVIEWER = 'capy-ai[bot]'
- * scripts/lib/auto-ready-provenance.mjs CAPY_PR_AUTHOR = 'capy-ai[bot]'
  *
  * There is no warn-only mode and no override flag. A hold fails the check.
  */
@@ -117,15 +111,19 @@ function capyReviewModelDeclarations(body = '') {
   for (const [, model] of text.matchAll(CAPY_ADVISORY_RE)) {
     models.push(model.trim() || UNVERIFIABLE_CAPY_MODEL);
   }
-  for (const [, field, identity] of text.matchAll(REVIEWER_IDENTITY_RE)) {
+  const prose = text.replace(REVIEWER_IDENTITY_RE, (_, field, identity) => {
+    const [suffix] = identity.matchAll(CAPY_UNAVAILABLE_SUFFIX_RE);
     models.push(
-      field.toLowerCase() === 'model'
-        ? identity.trim()
-        : capyProviderModel(identity.trim())
+      suffix
+        ? capyProviderModel(identity.slice(0, suffix.index))
+        : field.toLowerCase() === 'model'
+          ? identity.trim()
+          : capyProviderModel(identity)
     );
-  }
-  for (const match of text.matchAll(CAPY_UNAVAILABLE_SUFFIX_RE)) {
-    const prefix = text.slice(Math.max(0, match.index - 80), match.index);
+    return '';
+  });
+  for (const match of prose.matchAll(CAPY_UNAVAILABLE_SUFFIX_RE)) {
+    const prefix = prose.slice(Math.max(0, match.index - 80), match.index);
     const provider = prefix
       .split(/[\r\n"“(]/)
       .at(-1)
@@ -338,20 +336,23 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
   ) {
     return { allowed: false, reason: 'capy-review-has-findings' };
   }
-  const topLevelModels = capyBodies(input).flatMap(capyReviewModelDeclarations);
-  const declaredModels = topLevelModels.concat(
-    (input.inlineComments ?? [])
-      .filter(comment => isCapyReviewerLogin(comment?.user?.login ?? ''))
-      .flatMap(comment => capyReviewModelDeclarations(comment.body))
-  );
+  const currentModels = capyReviewModelDeclarations(latest.body ?? '');
+  const topLevelModels = currentModels.length
+    ? currentModels
+    : capyBodies(input).flatMap(capyReviewModelDeclarations);
+  const declaredModels = currentModels.length
+    ? currentModels
+    : topLevelModels.concat(
+        (input.inlineComments ?? [])
+          .filter(comment => isCapyReviewerLogin(comment?.user?.login ?? ''))
+          .flatMap(comment => capyReviewModelDeclarations(comment.body))
+      );
   for (const declared of declaredModels) {
     const verdict = capyModelAdmission(declared, writerFamily);
     if (!verdict.ok) return { allowed: false, reason: verdict.reason };
   }
   const clean = capyReviewHasNoFindings(latest.body ?? '');
-  const model =
-    parseCapyReviewModel(latest.body ?? '') ||
-    (clean ? (topLevelModels[0] ?? '') : '');
+  const model = currentModels[0] || (clean ? (topLevelModels[0] ?? '') : '');
   const verdict = capyModelAdmission(model, writerFamily);
   const everyday =
     verdict.reason === 'capy-review-model-missing' &&
