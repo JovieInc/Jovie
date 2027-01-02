@@ -50,7 +50,7 @@ const meta = {
   ],
   args: {
     item,
-    now: new Date('2026-10-02T12:00:00Z'),
+    now: Date.parse('2026-10-02T12:00:00Z'),
     notes: '',
     setNotes: fn(),
     decisionNoteId: 'ovie-reply-notes',

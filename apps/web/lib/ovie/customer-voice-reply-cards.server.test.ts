@@ -40,6 +40,23 @@ vi.mock('./summer-cards.server', async importOriginal => {
     ...actual,
     listSummerCards: hoisted.list,
     getSummerCard: hoisted.getCard,
+    getSummerCardApprovalEvidence: async (id: string) => {
+      const card = await hoisted.getCard(id);
+      if (!card) return null;
+      return {
+        id: card.id,
+        idempotencyKey: card.idempotencyKey,
+        kind: card.kind,
+        product: card.product,
+        body: card.body,
+        recipient: card.recipient,
+        status: card.status,
+        decidedAt: null,
+        decideBy: '2026-11-01T00:00:00.000Z',
+        decidedBy: (card as { decidedBy?: string | null }).decidedBy ?? null,
+        resolution: null,
+      };
+    },
     submitSummerCard: hoisted.submit,
     decideSummerCard: hoisted.decide,
   };

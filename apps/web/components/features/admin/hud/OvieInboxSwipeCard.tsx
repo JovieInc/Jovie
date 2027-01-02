@@ -26,7 +26,7 @@ export function OvieInboxSwipeCard({
   onSaved,
 }: {
   readonly item: OvieInboxCase;
-  readonly now: Date;
+  readonly now: number;
   readonly notes: string;
   readonly setNotes: (value: string) => void;
   readonly decisionNoteId: string;

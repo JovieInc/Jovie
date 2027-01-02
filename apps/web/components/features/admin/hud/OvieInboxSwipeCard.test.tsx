@@ -34,7 +34,7 @@ describe('OvieInboxSwipeCard', () => {
     render(
       <OvieInboxSwipeCard
         item={item}
-        now={new Date('2026-10-02T00:00:00Z')}
+        now={Date.parse('2026-10-02T00:00:00Z')}
         notes=''
         setNotes={() => {}}
         decisionNoteId='notes'

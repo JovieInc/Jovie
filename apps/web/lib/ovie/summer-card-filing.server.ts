@@ -24,6 +24,7 @@ import {
   applySummerCardDefaults as applyCardDefaults,
   decideSummerCard as decideCard,
   getSummerCard,
+  getSummerCardApprovalEvidence,
   listSummerCards,
   type SummerCardSubmission,
   submitSummerCard,
@@ -306,9 +307,13 @@ export async function reviseCustomerVoiceReplySummerCard(
   assertCustomerVoiceFloor(trimmed, `customer-voice-reply:${cardId}`);
   const card = await getSummerCard(cardId);
   if (!card) return { status: 'refused', code: 'not_found', httpStatus: 404 };
+  const evidence =
+    card.status === 'rejected'
+      ? await getSummerCardApprovalEvidence(cardId)
+      : null;
   const reviseRejected =
     card.status === 'rejected' &&
-    card.decidedBy === CUSTOMER_VOICE_DRAFT_REVISE_ACTOR;
+    evidence?.decidedBy === CUSTOMER_VOICE_DRAFT_REVISE_ACTOR;
   if (
     (card.status !== 'pending' && !reviseRejected) ||
     card.kind !== 'outbound' ||
