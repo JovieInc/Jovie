@@ -1,0 +1,15 @@
+{
+  "schema": "jovie.funding-application-eval-ratchet/v1",
+  "updatedAt": "2027-01-02T04:50:00.000Z",
+  "direction": "higher",
+  "comment": "Monotonic floors for deterministic funding-application draft evals. Floors may only increase; run funding-application-eval.mjs --update after intentional quality wins.",
+  "fixtureFloors": {
+    "music-arts-grant-us": {
+      "minCompositeScore": 68,
+      "minTailoringScore": 60,
+      "minSpecificityScore": 55,
+      "minEvidenceScore": 50,
+      "minCompletenessScore": 75
+    }
+  }
+}

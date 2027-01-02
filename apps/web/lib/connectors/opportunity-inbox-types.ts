@@ -10,7 +10,8 @@ export type OpportunityInboxCardCategory =
   | 'brand_deal'
   | 'workflow_capture'
   | 'youtube_thumbnail'
-  | 'social_reply';
+  | 'social_reply'
+  | 'funding';
 
 export type OpportunityInboxSocialReplyExecutionState =
   | 'pending'
@@ -105,6 +106,7 @@ export interface OpportunityInboxCardViewModel {
   };
   /** Server-computed score used to rank verified brand-deal decisions. */
   readonly brandDealRankingScore?: number;
+  readonly fundingMatchScore?: number;
   /** Present only when category === 'report'. */
   readonly report?: OpportunityInboxReportData;
   /** Present only when category === 'workflow_capture'. */

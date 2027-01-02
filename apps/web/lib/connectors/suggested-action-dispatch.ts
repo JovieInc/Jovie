@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { parseBrandDealOpportunity } from './brand-deal-opportunity';
+import { parseFundingOpportunity } from './funding-opportunity';
 import { isReportKind } from './opportunity-inbox-report';
 import { isProfileActionKind, parseProfileAction } from './profile-action';
 import { parseSocialReplyDraft } from './social-reply-draft';
 import {
   BRAND_DEAL_OPPORTUNITY_KIND,
   CALENDAR_CREATE_EVENT_KIND,
+  FUNDING_OPPORTUNITY_KIND,
   SOCIAL_REPLY_DRAFT_KIND,
   WORKFLOW_CAPTURE_REQUEST_KIND,
   YOUTUBE_THUMBNAIL_CANDIDATE_KIND,
@@ -42,7 +44,11 @@ export type SuggestedActionDispatch =
     }
   | {
       readonly mode: 'decision-only';
-      readonly family: 'brand-deal' | 'youtube-thumbnail' | 'social-reply';
+      readonly family:
+        | 'brand-deal'
+        | 'funding'
+        | 'youtube-thumbnail'
+        | 'social-reply';
     }
   | { readonly mode: 'workflow-capture' }
   | { readonly mode: 'next-step-only' }
@@ -101,6 +107,15 @@ export function resolveSuggestedActionDispatch(input: {
     return parseBrandDealOpportunity(input.kind, input.payload)
       ? { mode: 'decision-only', family: 'brand-deal' }
       : { mode: 'invalid', error: 'brand-deal-evidence-unverified' };
+  }
+
+  if (
+    input.kind === FUNDING_OPPORTUNITY_KIND ||
+    input.signalType === 'funding'
+  ) {
+    return parseFundingOpportunity(input.kind, input.payload)
+      ? { mode: 'decision-only', family: 'funding' }
+      : { mode: 'invalid', error: 'funding-opportunity-unverified' };
   }
 
   if (input.kind === CALENDAR_CREATE_EVENT_KIND) {

@@ -21,6 +21,10 @@ import {
   parseBrandDealOpportunity,
 } from './brand-deal-opportunity';
 import {
+  formatFundingOpportunityMetadata,
+  parseFundingOpportunity,
+} from './funding-opportunity';
+import {
   isReportKind,
   parseReportMeasurement,
 } from './opportunity-inbox-report';
@@ -51,6 +55,7 @@ interface SuggestedActionRow {
 const PRIMARY_ACTION_LABEL_BY_KIND: Readonly<Record<string, string>> = {
   'calendar.create_event': 'Add to calendar',
   'brand_deal.opportunity': 'Approve buyer',
+  'funding.opportunity': 'Review application',
   [WORKFLOW_CAPTURE_REQUEST_KIND]: 'Record',
   [SOCIAL_REPLY_DRAFT_KIND]: 'Approve Reply',
 };
@@ -146,6 +151,7 @@ export function mapSuggestedActionToInboxCard(
     ? parseReportMeasurement(row.payload)
     : null;
   const brandDeal = parseBrandDealOpportunity(row.kind, row.payload);
+  const funding = parseFundingOpportunity(row.kind, row.payload);
   const workflowCapturePayload =
     row.kind === WORKFLOW_CAPTURE_REQUEST_KIND
       ? WorkflowCaptureRequestPayloadSchema.safeParse(row.payload)
@@ -162,6 +168,7 @@ export function mapSuggestedActionToInboxCard(
   let category: OpportunityInboxCardCategory;
   if (report) category = 'report';
   else if (brandDeal) category = 'brand_deal';
+  else if (funding) category = 'funding';
   else if (youtubeThumbnail) category = 'youtube_thumbnail';
   else if (socialReply) category = 'social_reply';
   else if (workflowCapturePayload?.success) category = 'workflow_capture';
@@ -173,11 +180,13 @@ export function mapSuggestedActionToInboxCard(
   else if (category === 'workflow_capture') typeLabel = 'Workflow';
   else if (category === 'youtube_thumbnail') typeLabel = 'YouTube Thumbnail';
   else if (category === 'brand_deal') typeLabel = 'Brand Deal';
+  else if (category === 'funding') typeLabel = 'Funding';
   else if (socialReply) {
     typeLabel = SOCIAL_REPLY_TYPE_LABEL_BY_AUTHOR_KIND[socialReply.authorKind];
   } else typeLabel = OPPORTUNITY_SIGNAL_TYPE_META[signalType].label;
   let why: string;
   if (brandDeal) why = formatBrandDealOpportunityMetadata(brandDeal);
+  else if (funding) why = formatFundingOpportunityMetadata(funding);
   else if (socialReply) {
     why = `Inbound ${socialReply.platform} message from ${socialReply.authorLabel} awaiting your reply.`;
   } else if (youtubeThumbnail) {
@@ -203,6 +212,7 @@ export function mapSuggestedActionToInboxCard(
     category,
     ...(visual ? { visual } : {}),
     ...(brandDeal ? { brandDealRankingScore: brandDeal.rankingScore } : {}),
+    ...(funding ? { fundingMatchScore: funding.matchScore } : {}),
     ...(report ? { report } : {}),
     ...(workflowCapturePayload?.success
       ? {

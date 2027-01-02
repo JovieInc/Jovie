@@ -12,6 +12,7 @@ export const YOUTUBE_THUMBNAIL_CANDIDATE_KIND =
 export const WORKFLOW_CAPTURE_REQUEST_KIND =
   'workflow_capture.request' as const;
 export const SOCIAL_REPLY_DRAFT_KIND = 'social_reply.draft' as const;
+export const FUNDING_OPPORTUNITY_KIND = 'funding.opportunity' as const;
 
 export const THUMBNAIL_DECISION_KINDS = [
   YOUTUBE_THUMBNAIL_PLAYBOOK_KIND,
