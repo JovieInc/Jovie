@@ -17,6 +17,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MarketingContainer, MarketingHero } from '@/components/marketing';
+import {
+  ChangelogDailyPost,
+  type ChangelogNeighbor,
+} from '@/components/marketing/changelog/ChangelogDailyPost';
 import { ChangelogTimeline } from '@/components/marketing/changelog/ChangelogTimeline';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -36,6 +40,7 @@ import {
   projectCustomerChangelog,
 } from '@/lib/customer-changelog';
 import { documentTitle } from '@/lib/seo/document-title';
+import '../changelog-day-row.css';
 import '../changelog-editorial.css';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
@@ -187,6 +192,18 @@ function sortReleasesNewestFirst<T extends { readonly date: string }>(
   });
 }
 
+/** The nearest day with something published, named by its headline. */
+function dailyNeighbor(
+  releases: Awaited<ReturnType<typeof getChangelogReleases>>
+): ChangelogNeighbor | undefined {
+  for (const release of releases) {
+    if (release.kind !== 'daily') continue;
+    const title = projectCustomerChangelog([release])[0]?.title;
+    if (title) return { version: release.version, title };
+  }
+  return undefined;
+}
+
 export default async function ChangelogReleasePage({
   params,
 }: ChangelogReleasePageProps) {
@@ -232,6 +249,27 @@ export default async function ChangelogReleasePage({
     { name: 'Changelog', url: `${BASE_URL}${APP_ROUTES.CHANGELOG}` },
     { name: label, url: canonical },
   ]);
+
+  if (isDailyPost && updateCount > 0) {
+    const [lead, ...rest] = projectCustomerChangelog([source]);
+    if (lead) {
+      return (
+        <div className='min-h-screen bg-page text-primary-token'>
+          {articleSchema ? (
+            <script type='application/ld+json'>{articleSchema}</script>
+          ) : null}
+          <script type='application/ld+json'>{breadcrumbSchema}</script>
+          <MarketingContainer width='page'>
+            <ChangelogDailyPost
+              entries={[lead, ...rest]}
+              older={dailyNeighbor(releases.slice(releaseIndex + 1))}
+              newer={dailyNeighbor(releases.slice(0, releaseIndex).reverse())}
+            />
+          </MarketingContainer>
+        </div>
+      );
+    }
+  }
 
   return (
     <section className='min-h-screen bg-base text-primary-token'>

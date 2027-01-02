@@ -96,6 +96,13 @@
   --color-accent-blue: var(--story-blue);
   mask-image: linear-gradient(var(--color-accent-blue) 66%, transparent);
 }
+/* On a computer the list is the picture: drop the app's sidebar and draw the
+   rows large enough to read. */
+.home-story [data-real-capture="releases"] {
+  width: 160%;
+  max-width: none;
+  margin-left: -29.5%;
+}
 .home-story
   :is(
     [data-real-capture="mobileReleases"],
@@ -104,20 +111,37 @@
   display: none;
 }
 .home-links {
+  margin-top: 56px;
+}
+/* One link in three states, side by side; a swipe rail on a phone. */
+.home-story .home-links__rail {
   display: flex;
-  align-items: end;
   justify-content: center;
-  gap: 35px;
+  gap: 48px;
+  padding: 0 16px;
+  overflow: visible;
+}
+.home-links figure {
+  width: min(300px, 28vw);
+  flex-shrink: 0;
+  margin: 0;
 }
 .home-links .story-phone {
-  width: min(340px, 100%);
-  margin: 0;
-  height: min(616px, 56vw);
+  width: 100%;
 }
-.home-links .story-phone:not(:only-child):not(:nth-child(2)) {
-  width: 290px;
-  height: min(560px, 54vw);
-  opacity: 0.55;
+.home-links figcaption {
+  display: grid;
+  gap: 2px;
+  margin-top: 20px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 22px;
+}
+.home-links figcaption strong {
+  font-weight: 500;
+}
+.home-links figcaption span {
+  color: var(--color-text-secondary-token);
 }
 .home-audience {
   display: grid;
@@ -142,7 +166,7 @@
 }
 .home-signup {
   width: 310px;
-  height: 643px;
+  height: 671px;
   z-index: 1;
 }
 .home-signup [data-real-capture="signup"] {
@@ -218,8 +242,7 @@
     display: block;
   }
   .home-story
-    :is([data-real-capture="releases"], [data-real-capture="audience"]),
-  .home-links .story-phone:not(:only-child):not(:nth-child(2)) {
+    :is([data-real-capture="releases"], [data-real-capture="audience"]) {
     display: none;
   }
   .home-library {
@@ -227,9 +250,20 @@
     border-radius: calc(var(--radius-2xl) + var(--radius-xs));
     max-width: 420px;
   }
-  .home-links .story-phone {
-    height: min(559px, 145vw);
-    width: min(336px, 100%);
+  .home-links {
+    margin-top: 40px;
+  }
+  .home-story .home-links__rail {
+    justify-content: flex-start;
+    gap: 16px;
+    padding-inline: calc((100% - min(300px, 76vw)) / 2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+  }
+  .home-links figure {
+    width: min(300px, 76vw);
+    scroll-snap-align: center;
   }
   .home-audience {
     display: flex;
@@ -271,22 +305,16 @@
 .home-story .home-links .story-phone {
   background: var(--color-bg-base);
 }
-.home-story .home-links .story-phone img {
-  margin-top: 0;
-}
 .home-story .story-wide:has(.home-links) {
   padding-bottom: 180px;
 }
 @media (max-width: 700px) {
-  .home-story .home-links .story-phone img {
-    margin-top: -2%;
-  }
   .home-story .story-wide:has(.home-links) {
     padding-bottom: 102px;
   }
   .home-story .home-signup img {
     top: auto;
-    bottom: -31px;
+    bottom: 0;
     position: absolute;
   }
 }
@@ -309,11 +337,6 @@
 .home-story .home-chart img {
   position: static;
 }
-.home-story .home-links img {
-  --color-accent-blue: var(--story-blue);
-  mask-image: linear-gradient(var(--color-accent-blue) 88%, transparent);
-}
-
 @media (max-width: 700px) {
   .home-story .story-wide:has(.home-links) {
     padding-top: 10px;

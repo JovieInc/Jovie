@@ -6,6 +6,7 @@ import {
   MarketingPhoneFrame,
   MarketingWords,
 } from '@/components/marketing/MarketingFeatureLayouts';
+import { MarketingSnapRail } from '@/components/marketing/MarketingSnapRail';
 import { APP_ROUTES } from '@/constants/routes';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 import {
@@ -28,7 +29,7 @@ function Audience() {
       headingId='home-audience'
       owner={owner}
       title={HOMEPAGE_EDITORIAL_COPY.audienceFeeling}
-      support='They leave an email, and you see your audience grow.'
+      support={HOMEPAGE_EDITORIAL_COPY.audienceBody}
     >
       <div className='public-container home-audience'>
         <MarketingPhoneFrame className='home-signup'>
@@ -48,7 +49,7 @@ function Audience() {
 
 // Paid benefits only: free pages already have the countdown and its sign-up.
 const benefits = [
-  ['The first week of every release', HOMEPAGE_EDITORIAL_COPY.musicApps],
+  ['How each release starts', HOMEPAGE_EDITORIAL_COPY.musicApps],
   ['A verified badge', 'Once we’ve checked it’s you'],
 ] as const;
 
@@ -169,6 +170,12 @@ function HomepageProfileChapter({
     </MarketingFeatureWide>
   );
 }
+const releaseStates = [
+  ['unannounced', 'unannounced'],
+  ['countdown', 'countdown'],
+  ['out', 'releasePage'],
+] as const;
+
 function HomepageReleasesChapter({
   entry,
 }: Readonly<{
@@ -182,17 +189,28 @@ function HomepageReleasesChapter({
       title={entry.copy.headline}
       support={entry.copy.body}
     >
-      <div className='home-links'>
-        <MarketingPhoneFrame>
-          <RealCapture capture='glassCoast' decorative />
-        </MarketingPhoneFrame>
-        <MarketingPhoneFrame>
-          <RealCapture capture='releasePage' />
-        </MarketingPhoneFrame>
-        <MarketingPhoneFrame>
-          <RealCapture capture='paperSatellites' decorative />
-        </MarketingPhoneFrame>
-      </div>
+      <MarketingSnapRail
+        ariaLabel='One link before, during and after a release'
+        className='home-links'
+        railClassName='home-links__rail'
+        showDesktopControls={false}
+        testId='home-links'
+      >
+        {releaseStates.map(([state, capture]) => {
+          const [title, body] = HOMEPAGE_EDITORIAL_COPY.releases.states[state];
+          return (
+            <figure key={state}>
+              <MarketingPhoneFrame>
+                <RealCapture capture={capture} />
+              </MarketingPhoneFrame>
+              <figcaption>
+                <strong>{title}</strong>
+                <span>{body}</span>
+              </figcaption>
+            </figure>
+          );
+        })}
+      </MarketingSnapRail>
     </MarketingFeatureWide>
   );
 }

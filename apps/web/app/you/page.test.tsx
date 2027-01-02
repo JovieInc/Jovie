@@ -70,7 +70,7 @@ describe.each([
       '/signin'
     );
     expect(document.querySelectorAll('header a')).toHaveLength(2);
-    expect(screen.getByAltText(/Get Updates/)).toBeInTheDocument();
+    expect(screen.getByAltText(/Get Alerts/)).toBeInTheDocument();
     expect(
       screen.getByAltText(/Night Ferry on the release page/)
     ).toBeInTheDocument();

@@ -1,0 +1,7 @@
+{
+  "waivers": {
+    "empty": "The page answers 404 for a day with no updates, so it is never rendered without a first entry.",
+    "partial": "A day is one finished record read at build time; every field it shows is required by the record's type.",
+    "rtl-overflow": "The product ships in English only and the column uses logical spacing and centered text."
+  }
+}

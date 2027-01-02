@@ -528,7 +528,7 @@ export const NAV_LABEL_DESTINATIONS = Object.freeze({
   Blog: ['BLOG'],
   Engineering: ['ENGINEERING'],
   'AI Operating System': ['AI'],
-  Changelog: ['CHANGELOG'],
+  'What’s new': ['CHANGELOG'],
   Support: ['SUPPORT'],
   Contact: ['SUPPORT'],
   Compare: ['COMPARE'],

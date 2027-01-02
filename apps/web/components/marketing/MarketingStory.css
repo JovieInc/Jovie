@@ -110,7 +110,8 @@
   min-width: 0;
   margin-inline-end: 16px;
 }
-.story-close input {
+/* Outranks the marketing shell's dark fill for the shared field. */
+.story-close[data-accent][data-testid] form input {
   border: 0;
   box-shadow: none;
   padding-inline: 0;

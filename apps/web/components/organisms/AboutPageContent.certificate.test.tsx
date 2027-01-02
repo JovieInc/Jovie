@@ -28,13 +28,10 @@ describe('AboutPageContent certificate', () => {
     render(<AboutPageContent />);
 
     const email = screen.getByRole('link', { name: ABOUT_COPY.contact.email });
-    const support = screen.getByRole('link', {
-      name: ABOUT_COPY.contact.supportLabel,
-    });
     await user.tab();
     expect(email).toHaveFocus();
     await user.tab();
-    expect(support).toHaveFocus();
+    expect(screen.getByText(ABOUT_COPY.questionsLabel)).toHaveFocus();
 
     const claim = screen.getByRole('link', { name: 'Claim your profile' });
     expect(claim).toHaveAttribute(

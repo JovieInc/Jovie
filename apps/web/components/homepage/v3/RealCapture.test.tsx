@@ -41,6 +41,13 @@ describe('RealCapture', () => {
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).not.toMatch(/tim-white/);
   });
 
+  it('asks for alerts, never the retired updates wording', () => {
+    for (const { alt } of Object.values(HOMEPAGE_REAL_CAPTURES)) {
+      expect(alt).not.toMatch(/get updates/i);
+    }
+    expect(HOMEPAGE_REAL_CAPTURES.signup.alt).toMatch(/^Get Alerts/);
+  });
+
   it('names the capture for assistive tech unless a parent already does', async () => {
     const { container, rerender } = render(<RealCapture capture='profile' />);
     const image = container.querySelector('img');

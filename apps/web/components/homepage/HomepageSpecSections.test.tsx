@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
@@ -64,6 +64,23 @@ describe('HomepageSpecSections', () => {
         name: HOMEPAGE_EDITORIAL_COPY.claim.headline,
       })
     ).toBeTruthy();
+  });
+
+  it('shows one link in three states, in the order they happen', () => {
+    render(<HomepageSpecSections sections={DEFAULT_HOME_SPEC.sections} />);
+    const rail = screen.getByRole('region', {
+      name: 'One link before, during and after a release',
+    });
+    const figures = within(rail).getAllByRole('figure');
+    expect(
+      figures.map(figure => figure.querySelector('strong')?.textContent)
+    ).toEqual(['Unannounced', 'Counting down', 'Out now']);
+    // Each state is its own real page, named for people who can't see it.
+    const captures = figures.map(figure => within(figure).getByRole('img'));
+    expect(new Set(captures.map(image => image.getAttribute('src'))).size).toBe(
+      3
+    );
+    for (const image of captures) expect(image).not.toHaveAttribute('alt', '');
   });
 
   it('fills the invitation slots while public signup is closed', () => {

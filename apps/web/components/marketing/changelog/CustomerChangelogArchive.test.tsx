@@ -190,7 +190,8 @@ describe('CustomerChangelogArchive', () => {
     expect(
       screen.queryByRole('button', { name: 'Load earlier updates' })
     ).not.toBeInTheDocument();
-    expect(container.querySelector('img')).toHaveAttribute('alt', '');
+    // Updates without a picture stay text, with no stand-in art.
+    expect(container.querySelector('img')).toBeNull();
   });
 
   it('keeps archive links on stable fragments before and after a month loads', () => {
@@ -594,7 +595,7 @@ describe('CustomerChangelogArchive', () => {
 });
 
 describe('ChangelogEntryMedia', () => {
-  it('renders one real image in a reserved frame and restores the artwork on failure', () => {
+  it('renders one real image in a reserved frame and nothing in its place on failure', () => {
     const { container } = render(
       <ChangelogEntryMedia
         media={{
@@ -614,9 +615,7 @@ describe('ChangelogEntryMedia', () => {
       1
     );
     fireEvent.error(img);
-    expect(
-      container.querySelector('img[src$="sidebar-announcement.webp"]')
-    ).toBeVisible();
+    expect(container.querySelector('.changelog-entry-media')).toBeNull();
   });
 
   it('renders contracted video with controls and no autoplay', () => {
@@ -638,8 +637,6 @@ describe('ChangelogEntryMedia', () => {
     expect(video.autoplay).toBe(false);
     expect(video).toHaveAttribute('aria-label', 'Inbox walkthrough');
     fireEvent.error(video);
-    expect(
-      container.querySelector('img[src$="sidebar-announcement.webp"]')
-    ).toBeVisible();
+    expect(container.querySelector('.changelog-entry-media')).toBeNull();
   });
 });

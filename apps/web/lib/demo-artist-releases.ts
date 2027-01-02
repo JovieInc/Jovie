@@ -19,7 +19,7 @@ export const IVO_NAME = 'Ivo Lindqvist';
  * `RESERVED_USERNAMES`, so a public shot never shows an address someone else
  * could own.
  */
-export const DEMO_ARTIST_PUBLIC_HANDLE = 'artist';
+export const DEMO_ARTIST_PUBLIC_HANDLE = 'ivolindqvist';
 
 /**
  * The demo artist's covers, lead first. Low Sun is warm and quiet, so it is

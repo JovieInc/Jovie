@@ -31,6 +31,15 @@ describe('BlogMarkdownReader', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('sets one 20px near-white reading size for the whole article', () => {
+    const { container } = render(
+      <BlogMarkdownReader html='<p>One.</p><p>Two.</p>' />
+    );
+    const body = container.firstElementChild?.firstElementChild;
+    expect(body).toHaveClass('text-xl', 'text-primary-token/84');
+    expect(body?.className).not.toMatch(/\[&_(?:p|li)\]:text-/);
+  });
+
   it('renders an empty frame for a document with no body', async () => {
     const { container } = render(<BlogMarkdownReader html='' />);
 

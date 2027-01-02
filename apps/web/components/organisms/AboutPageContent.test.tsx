@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ABOUT_COPY, ABOUT_DEFINITION } from '@/data/aboutCopy';
+import { ABOUT_COPY } from '@/data/aboutCopy';
 import { ABOUT_FAQ_ITEMS, AboutPageContent } from './AboutPageContent';
 import { ABOUT_STORY_RECEIPT } from './AboutPageContent.stories';
 
@@ -13,16 +13,13 @@ vi.mock('@/lib/analytics', () => ({
 }));
 
 describe('AboutPageContent', () => {
-  it('opens with one plain H1 and defines Jovie in one sentence', () => {
+  it('opens with one plain H1 over the photo', () => {
     render(<AboutPageContent />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(
       screen.getByRole('heading', { level: 1, name: ABOUT_COPY.headline })
     ).toBeVisible();
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'What Jovie is' })
-    ).toBeVisible();
-    expect(screen.getByText(ABOUT_DEFINITION)).toBeVisible();
+    expect(screen.getByText(ABOUT_COPY.support)).toBeVisible();
   });
 
   it('closes with one quiet claim link instead of a request-access band', () => {
@@ -35,62 +32,51 @@ describe('AboutPageContent', () => {
     ).toBeVisible();
   });
 
-  it('renders what, why, who, contact, then questions, in that order', () => {
+  it('says one thing per section, in the approved order, and nothing twice', () => {
     const { container } = render(<AboutPageContent />);
-    const headings = Array.from(container.querySelectorAll('h2')).map(h =>
-      h.textContent?.trim()
-    );
-    expect(headings.slice(0, 6)).toEqual([
-      'What Jovie is',
-      'Why it exists',
-      'Who makes it',
-      'Contact',
-      'Related',
-      'Questions',
-    ]);
-    expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
-      'data-marketing-variant',
-      'left-none'
-    );
-    expect(screen.getByTestId('marketing-section-faq')).toBeVisible();
-    expect(screen.queryByTestId('about-page-refresh')).toBeNull();
+    const { see, own, made, contact, close } = ABOUT_COPY;
+    expect(
+      Array.from(container.querySelectorAll('h2')).map(h => h.textContent)
+    ).toEqual([see, own, made, contact, close].map(section => section.title));
+    const lines: readonly string[] = [
+      ABOUT_COPY.support,
+      ...[see, own, made, contact, close].map(section => section.body),
+    ];
+    expect(new Set(lines).size).toBe(lines.length);
   });
 
-  it('names the founder and operator without a biography', () => {
+  it('shows the real profile, and no portrait or biography of the founder', () => {
     render(<AboutPageContent />);
-    expect(
-      screen.getByText(/Founded by Tim White\. Jovie is operated by/)
-    ).toBeVisible();
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByText('Founded by Tim White.')).toBeVisible();
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'data-real-capture',
+      'profile'
+    );
     expect(screen.queryByRole('link', { name: /Tim White/ })).toBeNull();
   });
 
-  it('links the support email and support page', () => {
+  it('links the support email', () => {
     render(<AboutPageContent />);
     expect(
       screen.getByRole('link', { name: ABOUT_COPY.contact.email })
     ).toHaveAttribute('href', `mailto:${ABOUT_COPY.contact.email}`);
-    expect(
-      screen.getByRole('link', { name: ABOUT_COPY.contact.supportLabel })
-    ).toHaveAttribute('href', '/support');
   });
 
   it('links three to five related pages from the body for the GEO sibling-link check', () => {
-    render(<AboutPageContent />);
-    const hrefs = ABOUT_COPY.related.links.map(link => link.href);
-    expect(hrefs).toEqual(['/product', '/pricing', '/changelog']);
-    for (const link of ABOUT_COPY.related.links) {
-      expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(
-        'href',
-        link.href
-      );
+    const { container } = render(<AboutPageContent />);
+    const hrefs = ABOUT_COPY.related.map(link => link.href);
+    expect(hrefs).toEqual(['/product', '/pricing', '/changelog', '/support']);
+    for (const href of hrefs) {
+      expect(container.querySelector(`a[href="${href}"]`)).not.toBeNull();
     }
-    expect(hrefs.length + 1).toBeGreaterThanOrEqual(3);
-    expect(hrefs.length + 1).toBeLessThanOrEqual(5);
   });
 
-  it('shows every question and answer as visible text for answer engines', () => {
-    render(<AboutPageContent />);
+  it('keeps every question one tap away, so the FAQ schema matches the page', () => {
+    const { container } = render(<AboutPageContent />);
+    const details = container.querySelector('details');
+    expect(details).not.toHaveAttribute('open');
+    details?.setAttribute('open', '');
     expect(ABOUT_FAQ_ITEMS.map(item => item.question)).toEqual([
       'What is Jovie?',
       'Who founded Jovie?',

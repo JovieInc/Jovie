@@ -227,13 +227,13 @@ describe('published hero inheritance', () => {
     const lead = day.customerOutcomes?.[0];
     if (!lead) throw new Error('Missing fixture');
     day.customerOutcomes = [
-      { ...lead, entryId: 'customer-update:pricing-signup-plan' },
+      { ...lead, entryId: 'customer-update:private-artist-match' },
     ];
     const feed = projectWhatsNew([day], BASE_URL);
     expect(parseWhatsNewFeed(feed)?.entries[0]?.hero).toMatchObject({
       postId: day.version,
-      src: '/images/changelog/pricing-signup-plan-v2.webp',
-      alt: expect.stringContaining('Jovie Pro'),
+      src: '/images/changelog/private-artist-match.webp',
+      alt: expect.stringContaining('private profile preview'),
     });
   });
   it('round trips the post authority through the real feed parser', () => {

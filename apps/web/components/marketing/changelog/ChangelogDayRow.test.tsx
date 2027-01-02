@@ -84,7 +84,7 @@ describe('ChangelogDayRow', () => {
       prerequisites: ['Eligible profiles with updates enabled'],
     });
 
-    expect(screen.getByText('Limited availability')).toBeVisible();
+    expect(screen.getByText('Not on every account yet')).toBeVisible();
     expect(
       screen.getByText('Eligible profiles with updates enabled')
     ).toBeVisible();

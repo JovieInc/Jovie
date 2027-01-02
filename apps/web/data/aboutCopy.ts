@@ -25,11 +25,7 @@ export const ABOUT_FACTS = {
   founderSameAs: ['https://www.youtube.com/@timwhite'],
 } as const;
 
-export const ABOUT_DEFINITION =
-  'Jovie is a public profile at jov.ie/yourname. It holds your work, your links, and a clear way to contact you, in one place you own, for people and for agents.';
-
 export const ABOUT_COPY = {
-  eyebrow: 'About',
   headline: 'Easy to find. Easy to reach.',
   metadataTitle: 'About Jovie',
   metadataDescription: `Jovie is a public profile that makes any creator easy to find and easy to reach, for people and for agents. Founded by ${ABOUT_FACTS.founder}. Based in Los Angeles.`,
@@ -41,40 +37,35 @@ export const ABOUT_COPY = {
     'Jovie Technology Inc.',
     'public profile',
   ],
-  sections: [
-    {
-      id: 'what',
-      label: 'What Jovie is',
-      text: ABOUT_DEFINITION,
-    },
-    {
-      id: 'why',
-      label: 'Why it exists',
-      text: 'Attention is spread across platforms you do not control. A profile you own gives people one place to find you, and one clear next step once they do.',
-    },
-    {
-      id: 'who',
-      label: 'Who makes it',
-      text: `Founded by ${ABOUT_FACTS.founder}. Jovie is operated by ${ABOUT_FACTS.operator}, based in ${ABOUT_FACTS.city}.`,
-    },
-  ],
+  support: 'Jovie gives people who make things a page of their own.',
+  see: {
+    title: 'What people see.',
+    body: 'Your work first, then your shows and how to reach you.',
+  },
+  own: {
+    title: 'A page that’s yours.',
+    body: 'No feed decides who sees it. Anyone with your link does.',
+  },
+  made: {
+    title: 'Made in Los Angeles.',
+    body: `Founded by ${ABOUT_FACTS.founder}.`,
+  },
   contact: {
-    id: 'contact',
-    label: 'Contact',
+    title: 'Write to us.',
+    body: 'A question, an idea or something broken.',
     email: ABOUT_FACTS.supportEmail,
-    supportPath: ABOUT_FACTS.supportPath,
-    supportLabel: `jov.ie${ABOUT_FACTS.supportPath}`,
   },
-  related: {
-    id: 'related',
-    label: 'Related',
-    links: [
-      { label: 'Product', href: APP_ROUTES.PRODUCT },
-      { label: 'Pricing', href: APP_ROUTES.PRICING },
-      { label: 'Changelog', href: APP_ROUTES.CHANGELOG },
-    ],
+  close: {
+    title: 'Claim your name.',
+    body: 'Your profile is free.',
   },
-  questionsLabel: 'Questions',
+  questionsLabel: 'Questions about the company',
+  related: [
+    { label: 'Product', href: APP_ROUTES.PRODUCT },
+    { label: 'Pricing', href: APP_ROUTES.PRICING },
+    { label: 'Changelog', href: APP_ROUTES.CHANGELOG },
+    { label: 'Support', href: ABOUT_FACTS.supportPath },
+  ],
 } as const;
 
 export const ABOUT_FAQ_ITEMS = [

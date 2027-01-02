@@ -41,9 +41,10 @@ const HOMEPAGE_CAPTURED_RELEASE = 'The Deep End';
 
 export const HOMEPAGE_EDITORIAL_COPY = {
   audienceFeeling: 'Keep the people who listen.',
+  audienceBody: 'They join your list, and you see your audience grow.',
   freeTitle: 'Your page is free.',
   planLead: 'Everything on your free page, plus',
-  musicApps: 'Which music apps people picked',
+  musicApps: 'Which apps people picked in its first week',
   seo: {
     title: 'Jovie | Public Profiles and Release Smart Links',
     description:
@@ -65,7 +66,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
   chaptersLabel: 'On this page',
   profile: {
     headline: 'Nothing to build.',
-    body: 'Pick your artist, and your releases come with you.',
+    body: 'Pick your name on Spotify and every release fills in.',
     rows: [
       { label: 'Leads with now', value: 'Your newest release, first' },
       { label: 'Every service', value: 'One link to wherever they listen' },
@@ -74,7 +75,13 @@ export const HOMEPAGE_EDITORIAL_COPY = {
   },
   releases: {
     headline: 'Share your music with one link.',
-    body: 'Each person opens it in their own music app.',
+    body: 'It counts down, then opens in the app each person uses.',
+    /** The same link before, during and after a release, left to right. */
+    states: {
+      unannounced: ['Unannounced', 'The title and cover stay hidden.'],
+      countdown: ['Counting down', 'People join to hear it first.'],
+      out: ['Out now', 'It opens in the app they use.'],
+    },
     catalogLabel: `${featuredArtistPossessiveTitle(HOMEPAGE_FEATURED_ARTIST)} release catalog in Jovie`,
     releasePageLabel: `The release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
     captions: {
@@ -109,7 +116,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     headline: 'Start with your artist name.',
     // The field is a handle, so the copy asks for one first; matching the
     // right person comes next, inside /start (audit F10, 2026-11-29).
-    subhead: 'Find yourself, pick your address and sign in.',
+    subhead: 'Find yourself, pick jov.ie/yourname and sign in.',
     steps: [
       {
         title: 'Claim your name',

@@ -2,12 +2,8 @@
   "schema": "customer-changelog-editorial/v1",
   "entries": {
     "customer-update:pricing-signup-plan": {
-      "headline": "Your plan carries over to signup",
-      "media": {
-        "kind": "image",
-        "src": "/images/changelog/pricing-signup-plan-v2.webp",
-        "alt": "Free and Jovie Pro plans with separate signup buttons"
-      }
+      "headline": "The plan you pick stays picked",
+      "lead": "Choose a plan on the pricing page and sign-up remembers it."
     },
     "customer-update:private-artist-match": {
       "headline": "Preview your artist profile during verification",
@@ -18,19 +14,14 @@
       }
     },
     "customer-update:signup-checkout-fallback": {
-      "headline": "Review the Pro offer after email signup",
-      "media": {
-        "kind": "image",
-        "src": "/images/changelog/signup-checkout-fallback-v2.webp",
-        "alt": "Jovie Pro checkout with the price above the start button"
-      }
+      "headline": "Review the Pro offer after email signup"
     },
     "customer-update:claim-alias-you-u": {
       "headline": "Claim page opens from /you and /u",
-      "lead": "Both links open the claim form, even with capital letters or a query string. Neither name is available as a handle."
+      "lead": "Both links open the claim page, in capitals too. Nobody can take either name."
     },
     "customer-update:public-waitlist-pro-claim": {
-      "headline": "Old waitlist links open profile claim",
+      "headline": "Old waitlist links open your claim page",
       "lead": "Opening a saved waitlist link sends you straight to claim your artist profile."
     },
     "customer-update:legacy-smart-link-release": {

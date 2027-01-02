@@ -64,10 +64,9 @@ export default async function ChangelogPage() {
               {CHANGELOG_COPY.archive.title}
             </h1>
             <p className='marketing-type-lede changelog-header__lede'>
-              {`New features, improvements and fixes in ${APP_NAME}.`}
+              {CHANGELOG_COPY.archive.support}
             </p>
           </div>
-          <ChangelogSubscribeColumn />
         </header>
 
         <CustomerChangelogArchive
@@ -78,6 +77,7 @@ export default async function ChangelogPage() {
             date,
           }))}
         />
+        <ChangelogSubscribeColumn />
       </MarketingContainer>
     </div>
   );

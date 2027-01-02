@@ -9,7 +9,7 @@ import {
   ABOUT_FAQ_ITEMS,
   AboutPageContent,
 } from '@/components/organisms/AboutPageContent';
-import { ABOUT_COPY, ABOUT_DEFINITION } from '@/data/aboutCopy';
+import { ABOUT_COPY } from '@/data/aboutCopy';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
 import { HOMEPAGE_COPY } from '@/data/homepageCopy';
 import { buildOrganizationSchema } from '@/lib/constants/schemas';
@@ -107,7 +107,7 @@ describe('company identity route scope (JOV-6261 / JOV-6216 / JOV-6223)', () => 
     expect(screen.queryByRole('heading', { name: 'For Artists' })).toBeNull();
     expect(
       isArtistOnlyCompanyDefinition(
-        `${ABOUT_COPY.headline} ${ABOUT_DEFINITION} ${ABOUT_FAQ_ITEMS[0]?.answer}`
+        `${ABOUT_COPY.headline} ${ABOUT_COPY.support} ${ABOUT_FAQ_ITEMS[0]?.answer}`
       )
     ).toBe(false);
   });

@@ -8,10 +8,7 @@ export interface BlogMarkdownReaderProps {
 // Extracted markdown styling classes for reusability
 const MARKDOWN_STYLES = cn(
   // Base text styles using design tokens
-  'max-w-none text-lg leading-relaxed text-secondary-token text-linear',
-
-  // First paragraph styling (drop cap effect area)
-  '[&>p:first-of-type]:text-xl [&>p:first-of-type]:leading-relaxed [&>p:first-of-type]:text-primary-token',
+  'max-w-none text-xl leading-relaxed text-primary-token/84',
 
   // Headings with proper hierarchy
   '[&_h1]:scroll-mt-24 [&_h1]:marketing-h2-linear [&_h1]:text-primary-token [&_h1]:mb-6 [&_h1]:mt-0',
@@ -20,17 +17,17 @@ const MARKDOWN_STYLES = cn(
   '[&_h4]:scroll-mt-24 [&_h4]:text-lg [&_h4]:sm:text-xl [&_h4]:font-semibold [&_h4]:tracking-tight [&_h4]:text-primary-token [&_h4]:mt-10 [&_h4]:mb-4',
 
   // Paragraphs
-  '[&_p]:text-lg [&_p]:leading-relaxed [&_p]:text-secondary-token [&_p]:mb-6',
+  '[&_p]:mb-7',
 
   // Blockquotes with subtle styling
   '[&_blockquote]:my-10 [&_blockquote]:relative [&_blockquote]:pl-6',
   '[&_blockquote]:before:absolute [&_blockquote]:before:left-0 [&_blockquote]:before:top-0 [&_blockquote]:before:bottom-0 [&_blockquote]:before:w-1 [&_blockquote]:before:rounded-full [&_blockquote]:before:bg-border-strong',
-  '[&_blockquote_p]:text-lg [&_blockquote_p]:text-secondary-token [&_blockquote_p]:italic [&_blockquote_p]:mb-0',
+  '[&_blockquote_p]:text-primary-token [&_blockquote_p]:mb-0',
 
   // Lists with proper spacing
   '[&_ul]:my-8 [&_ul]:pl-0 [&_ul]:list-none [&_ul]:space-y-4',
   '[&_ol]:my-8 [&_ol]:pl-6 [&_ol]:list-decimal [&_ol]:space-y-4',
-  '[&_li]:text-lg [&_li]:leading-relaxed [&_li]:text-secondary-token [&_li]:relative',
+  '[&_li]:relative',
 
   // Custom bullet points for unordered lists
   '[&_ul>li]:pl-6',
@@ -65,7 +62,7 @@ const MARKDOWN_STYLES = cn(
   // Tables
   '[&_table]:my-8 [&_table]:w-full [&_table]:text-left [&_table]:border-collapse',
   '[&_th]:pb-3 [&_th]:text-sm [&_th]:font-semibold [&_th]:text-tertiary-token [&_th]:border-b [&_th]:border-border-default',
-  '[&_td]:py-3 [&_td]:text-secondary-token [&_td]:border-b [&_td]:border-border-subtle'
+  '[&_td]:py-3 [&_td]:border-b [&_td]:border-border-subtle'
 );
 
 export function BlogMarkdownReader({

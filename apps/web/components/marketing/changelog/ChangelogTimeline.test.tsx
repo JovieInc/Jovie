@@ -45,7 +45,7 @@ describe('ChangelogTimeline', () => {
     if (!release) throw new Error('Missing fixture');
     const customerOutcomes = release.customerOutcomes?.map(item => ({
       ...item,
-      entryId: 'customer-update:pricing-signup-plan',
+      entryId: 'customer-update:private-artist-match',
     }));
     render(
       <ChangelogTimeline
@@ -53,9 +53,11 @@ describe('ChangelogTimeline', () => {
         showEntryHeader={false}
       />
     );
-    expect(screen.getByRole('img', { name: /Jovie Pro/ })).toHaveAttribute(
+    expect(
+      screen.getByRole('img', { name: /private profile preview/ })
+    ).toHaveAttribute(
       'src',
-      expect.stringContaining('/images/changelog/pricing-signup-plan-v2.webp')
+      expect.stringContaining('/images/changelog/private-artist-match.webp')
     );
   });
   it('renders the deterministic release state and every populated section', () => {
@@ -99,12 +101,7 @@ describe('ChangelogTimeline', () => {
     expect(container).not.toHaveTextContent('**');
     expect(container).not.toHaveTextContent('`');
     expect(container.querySelector('img[src=x]')).not.toBeInTheDocument();
-    expect(
-      container.querySelector('.changelog-entry-media img')
-    ).toHaveAttribute(
-      'src',
-      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
-    );
+    expect(container.querySelector('.changelog-entry-media')).toBeNull();
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeVisible();
     expect(container.firstElementChild).toHaveAttribute(
       'data-reduced-motion',

@@ -106,7 +106,7 @@ test.describe('Pricing Page', () => {
     await expect(offer).toContainText(PRO_NAME);
     await expect(offer).toContainText(PRO_AMOUNT);
     await expect(offer.getByRole('listitem')).toHaveText([
-      /^The first week of every release/,
+      /^How each release starts/,
       /^A verified badge/,
     ]);
     await expect(

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { EditorialRetargeting } from '@/components/features/tracking/EditorialRetargeting';
+import { MarketingArtistClose } from '@/components/marketing/MarketingFeatureLayouts';
 import { BlogPostPage } from '@/components/organisms/BlogPostPage';
 import { BASE_URL } from '@/constants/app';
 import { INVESTOR_ANSWER_REUSE_PACK } from '@/data/investorAnswerReuseCopy';
@@ -168,6 +169,7 @@ export default async function BlogPostRoute({
           relatedPosts={relatedPosts}
           relatedAuthors={relatedAuthors}
         />
+        <MarketingArtistClose />
       </>
     );
   } catch (error) {

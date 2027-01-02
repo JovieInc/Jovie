@@ -12,7 +12,7 @@ export const PRICING_PAGE_COPY = {
 // Paid benefits only. Every plan keeps and downloads its list, and every plan
 // has the countdown page with sign-up (ScheduledReleasePage).
 const benefits = [
-  ['The first week of every release.', `${HOMEPAGE_EDITORIAL_COPY.musicApps}.`],
+  ['How each release starts.', `${HOMEPAGE_EDITORIAL_COPY.musicApps}.`],
   ['A verified badge.', 'Once we’ve checked it’s you.'],
 ];
 

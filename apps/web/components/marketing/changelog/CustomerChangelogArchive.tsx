@@ -19,7 +19,6 @@ import {
   formatCustomerChangelogDate,
   groupCustomerChangelogByDay,
 } from '@/lib/customer-changelog';
-import { CHANGELOG_FALLBACK } from '@/lib/customer-changelog-hero';
 import { ChangelogDayRow, changelogVersionHref } from './ChangelogDayRow';
 
 const INITIAL_MONTH_COUNT = 1;
@@ -157,10 +156,9 @@ export function ChangelogEntryMedia({
   readonly media: CustomerChangelogEntry['media'];
 }) {
   const [failed, setFailed] = useState<string>();
-  const media =
-    asset && failed !== asset.src
-      ? asset
-      : { kind: 'image', src: CHANGELOG_FALLBACK, alt: '' };
+  // A picture shows the update or isn't there: no stand-in art on the page.
+  if (!asset || failed === asset.src) return null;
+  const media = asset;
 
   return (
     <div className='changelog-entry-media'>

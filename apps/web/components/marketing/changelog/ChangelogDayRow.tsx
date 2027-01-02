@@ -23,7 +23,7 @@ const AVAILABILITY_LABELS: Partial<
   Record<CustomerChangelogEntry['availability'], string>
 > = {
   preview: 'Preview',
-  limited: 'Limited availability',
+  limited: 'Not on every account yet',
 };
 
 export function changelogVersionHref(version: string): string {
@@ -139,7 +139,7 @@ function Post({
           {CUSTOMER_CHANGELOG_CATEGORY_LABELS[entry.category]}
         </Badge>
         {availability ? (
-          <Badge tone='accent' size='sm'>
+          <Badge tone='neutral' size='sm'>
             {availability}
           </Badge>
         ) : null}

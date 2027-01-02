@@ -37,7 +37,7 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
         links: [
           { id: 'about', label: 'About', href: '/about' },
           { id: 'blog', label: 'Blog', href: '/blog' },
-          { id: 'changelog', label: 'Changelog', href: '/changelog' },
+          { id: 'changelog', label: 'What’s new', href: '/changelog' },
           {
             id: 'instagram',
             label: 'Instagram',

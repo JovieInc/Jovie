@@ -10,8 +10,8 @@ authorTitle: Founder at Jovie
 authorProfile: /tim
 category: Inbound Marketing
 tags: MySpace, Facebook, platform design, simplicity, artist pages
-image: /images/blog/myspace-problem.svg
-imageAlt: Abstract artwork for The MySpace Problem.
+image: /images/blog/myspace-problem.webp
+imageAlt: A grand piano alone on a white terrace under a blue sky.
 ---
 
 # The MySpace Problem

@@ -1,0 +1,9 @@
+{
+  "schema": "jovie.marketing-image/v1",
+  "kind": "demo-artist-art",
+  "subject": "object",
+  "demo": true,
+  "source": "derived",
+  "derivedFrom": "img/demo-artists/ivo-lindqvist/white-building.webp",
+  "note": "The white building with its open sky extended upward for the About page opening on a phone."
+}

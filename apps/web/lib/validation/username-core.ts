@@ -176,6 +176,8 @@ export const RESERVED_USERNAMES = [
   // Music specific
   'artist',
   'artists',
+  // The demo artist's address, shown in public product pictures.
+  'ivolindqvist',
   'album',
   'albums',
   'track',

@@ -206,6 +206,18 @@ describe('ChangelogReleasePage', () => {
         fixed: ['Menus close one layer at a time: Escape closes the menu.'],
         removed: [],
       },
+      customerOutcomes: [
+        {
+          storyId: 'menus-close',
+          entryId: 'menus-close',
+          slug: 'menus-close',
+          aliases: [],
+          availability: 'ga',
+          prerequisites: [],
+          section: 'fixed',
+          summary: 'Menus close one layer at a time: Escape closes the menu.',
+        },
+      ],
     };
     const dailyB: ChangelogRelease = {
       version: '2026-12-09',
@@ -219,6 +231,19 @@ describe('ChangelogReleasePage', () => {
         fixed: [],
         removed: [],
       },
+      customerOutcomes: [
+        {
+          storyId: 'waitlist-links',
+          entryId: 'waitlist-links',
+          slug: 'waitlist-links',
+          aliases: [],
+          availability: 'ga',
+          prerequisites: [],
+          section: 'added',
+          summary:
+            'Old waitlist links open profile claim: Opens profile claim.',
+        },
+      ],
     };
     // Intentionally out of order to prove chronological sorting on neighbors.
     (RELEASES as ChangelogRelease[]).splice(0, RELEASES.length, dailyA, dailyB);
@@ -228,13 +253,25 @@ describe('ChangelogReleasePage', () => {
       expect(
         screen.queryByRole('link', { name: /OpenAPI Contract/ })
       ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole('link', { name: /Developer updates/ })
-      ).toHaveAttribute('href', '/developers#developer-changelog');
-      // 2026-12-09 is newer than 2026-12-04 and renders without a fake "v" prefix.
-      expect(screen.getByRole('link', { name: '2026-12-09' })).toHaveAttribute(
+      // The day reads as one post: its update is the headline, and the way
+      // back and the next day are named in words.
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+        'Menus close one layer at a time'
+      );
+      expect(screen.getByRole('link', { name: 'All updates' })).toHaveAttribute(
         'href',
-        '/changelog/2026-12-09'
+        '/changelog'
+      );
+      expect(
+        screen.getByRole('link', {
+          name: /Old waitlist links open profile claim/,
+        })
+      ).toHaveAttribute('href', '/changelog/2026-12-09');
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ version: '2026-12-04' }),
+      });
+      expect(metadata.alternates?.canonical).toMatch(
+        /\/changelog\/2026-12-04$/
       );
       expect(screen.queryByText('v2026-12-09')).not.toBeInTheDocument();
     } finally {

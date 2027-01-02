@@ -10,8 +10,8 @@ authorTitle: Founder at Jovie
 authorProfile: /tim
 category: Artist Management
 tags: contact info, manager changes, booking agents, music industry
-image: /images/blog/contact-problem.svg
-imageAlt: Abstract artwork for The Contact Problem.
+image: /images/blog/contact-problem.webp
+imageAlt: A closed flight case on a dark stage.
 ---
 
 # The Contact Problem
@@ -34,7 +34,7 @@ Artists change managers constantly, especially in the early and middle stages of
 
 It's even worse with booking agents. In the live music world, agents move between agencies constantly. Your agent at CAA gets poached by WME. Your regional booker at a boutique agency goes independent. Booking inquiries are time-sensitive because a venue may need a confirmation for a date three months out. A missed email can cost a show, its revenue, and the chance to play for fans in that city.
 
-The industry's current solution is to list every contact individually. Go to any artist's website and you'll see it: "North America Bookings: brian@caa.com. European Bookings: sophie@agency.com. Management: james@redlight.com. Press: pr@shorecommunications.com. Brand Partnerships: deals@brand-agency.com."
+The industry's current solution is to list every contact individually. Go to any artist's website and you'll see it: "North America Bookings: brian@… European Bookings: sophie@… Management: james@… Press: pr@… Brand Partnerships: deals@…"
 
 Five emails. Five people. Five points of failure.
 
@@ -58,15 +58,15 @@ When someone emails that address, the message gets routed to whoever handles tha
 
 That's what we're building at Jovie.
 
-Your Jovie email is your permanent music contact. It survives every team change. Every agency switch. Every manager you outgrow. You put it everywhere once, and it works forever.
+Soon, your Jovie email will be your permanent music contact. It will survive every team change. Every agency switch. Every manager you outgrow. You'll put it everywhere once, and it will keep working.
 
 But here's the part that gets me most excited: transparency.
 
-When someone emails your Jovie address and it gets routed to your booking agent, the full conversation thread shows up in your Jovie dashboard. You see every email. Every negotiation. Every deal your team is working on your behalf.
+When someone emails your Jovie address and it gets routed to your booking agent, the full conversation thread will show up in your Jovie dashboard. You'll see every email. Every negotiation. Every deal your team is working on your behalf.
 
 I can't overstate how important this is. Most artists have no visibility into what their team is doing day to day. You trust your manager to handle things. You trust your agent to chase the right opportunities. But trust without transparency is just hope.
 
-With Jovie in the loop on every thread, you see everything. If your booking agent is lowballing your fee because they want to close quick and collect commission, you see it. If your manager is being unresponsive to a great opportunity, you see it. If someone takes Jovie off the email thread, you see that too.
+With Jovie in the loop on every thread, you'll see everything. If your booking agent is lowballing your fee because they want to close quick and collect commission, you'll see it. If your manager is being unresponsive to a great opportunity, you'll see it. If someone takes Jovie off the email thread, you'll see that too.
 
 Transparency lets artists run their careers like businesses. Every CEO can see what their team is doing. Artists should too.
 

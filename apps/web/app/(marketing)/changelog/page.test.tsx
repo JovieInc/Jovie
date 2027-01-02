@@ -149,10 +149,10 @@ describe('public changelog page', () => {
     const { container } = render(await ChangelogPage());
 
     expect(
-      screen.getAllByRole('heading', { level: 1, name: 'Changelog' })
+      screen.getAllByRole('heading', { level: 1, name: 'What’s new in Jovie' })
     ).toHaveLength(1);
     expect(
-      screen.getByText('New features, improvements and fixes in Jovie.')
+      screen.getByText('New features, improvements and fixes.')
     ).toBeVisible();
     expect(screen.getByTestId('changelog-subscribe')).toBeInTheDocument();
     expect(container).not.toHaveTextContent(/source-backed|release slots/i);
@@ -201,7 +201,7 @@ describe('public changelog page', () => {
   });
 
   it('renders its page heading from the data layer', async () => {
-    expect(CHANGELOG_COPY.archive.title).toBe('Changelog');
+    expect(CHANGELOG_COPY.archive.title).toBe('What’s new in Jovie');
     render(await ChangelogPage());
 
     expect(

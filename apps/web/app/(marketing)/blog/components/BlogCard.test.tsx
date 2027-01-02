@@ -13,8 +13,8 @@ const post: BlogPostSummary = {
   category: 'Music Business',
   excerpt: 'Distribution is the starting gun.',
   tags: [],
-  image: '/images/blog/suno-playbook.svg',
-  imageAlt: 'Abstract artwork for the Suno playbook article.',
+  image: '/images/blog/suno-playbook.webp',
+  imageAlt: 'A needle on a spinning pink record.',
   readingTime: 8,
   wordCount: 1600,
 };
@@ -42,27 +42,21 @@ describe('BlogCard editorial navigation', () => {
         post.imageAlt
       );
       expect(container.querySelector('img')?.getAttribute('src')).toContain(
-        'suno-playbook.svg'
+        'suno-playbook.webp'
       );
       expect(container.querySelector('time')).toHaveTextContent('July 4, 2026');
     }
   );
 
-  it.each([
-    ['the-suno-playbook-teardown', 'The hard part.'],
-    ['the-contact-problem', 'The handoff.'],
-    ['the-myspace-problem', 'Build your home.'],
-    ['the-friday-problem', 'Before Friday.'],
-  ])(
-    'includes all visible link text in the accessible name for %s',
-    (slug, headline) => {
-      render(<BlogCard post={{ ...post, slug }} author={author} />);
-
-      expect(
-        screen.getByRole('link', { name: name => name.includes(post.title) })
-      ).toHaveAccessibleName(`${post.imageAlt}${headline} ${post.title}`);
-    }
-  );
+  it('shows one film-wide cover with no words printed on it', () => {
+    const { container } = render(<BlogCard post={post} author={author} />);
+    const cover = container.querySelector('img')?.parentElement;
+    expect(cover).toHaveClass('blog-cover');
+    expect(cover).toHaveTextContent('');
+    expect(
+      screen.getByRole('link', { name: name => name.includes(post.title) })
+    ).toHaveAccessibleName(`${post.imageAlt} ${post.title}`);
+  });
 
   it('keeps a new article navigable without artwork or a category', () => {
     const { container } = render(
@@ -78,18 +72,19 @@ describe('BlogCard editorial navigation', () => {
       />
     );
     expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(
-      screen.getByRole('link', { name: `${post.title} ${post.title}` })
-    ).toHaveAttribute('href', '/blog/new-article');
+    expect(screen.getByRole('link', { name: post.title })).toHaveAttribute(
+      'href',
+      '/blog/new-article'
+    );
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByText('By Tim White')).toBeInTheDocument();
   });
 
-  it('includes the visible fallback and heading when an editorial article has no artwork', () => {
+  it('keeps the heading as the only name when an editorial article has no artwork', () => {
     render(<BlogCard post={{ ...post, image: undefined }} author={author} />);
-    expect(
-      screen.getByRole('link', { name: `${post.title} ${post.title}` })
-    ).toHaveAccessibleName(`${post.title} ${post.title}`);
+    expect(screen.getByRole('link', { name: post.title })).toHaveAccessibleName(
+      post.title
+    );
   });
 
   it('omits related entries without resolved authors and handles an empty feed', () => {

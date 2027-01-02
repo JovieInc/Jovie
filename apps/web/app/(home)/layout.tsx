@@ -64,6 +64,9 @@ export default async function HomeLayout({
         footerShowCta={false}
         footerVariant='expanded'
         canonicalMarketingHeader
+        // Tim, 2026-12-27: the homepage header carries no page links, so the
+        // claim stays the one next step. The footer still lists every page.
+        navLinks={[]}
         pageContract={HOME_PAGE_CONTRACT}
       >
         {children}

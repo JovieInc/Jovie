@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { BlogArticleFrame } from '@/app/(marketing)/blog/components/BlogArticleFrame';
 import { BlogAuthorCard } from '@/app/(marketing)/blog/components/BlogAuthorCard';
+import { BlogCover } from '@/app/(marketing)/blog/components/BlogCard';
 import { BlogRelatedPosts } from '@/app/(marketing)/blog/components/BlogRelatedPosts';
 import { BlogTableOfContents } from '@/app/(marketing)/blog/components/BlogTableOfContents';
 import { CategoryPill } from '@/app/(marketing)/blog/components/CategoryPill';
@@ -43,11 +44,16 @@ export function BlogPostPage({
     excerpt: post.excerpt,
   });
 
+  // Some posts open on their own excerpt; say it once.
+  const opensWithExcerpt = post.html
+    .trimStart()
+    .startsWith(`<p>${post.excerpt}</p>`);
+
   return (
     <BlogArticleFrame>
       {/* Header Section */}
-      <MarketingContainer width='page' className='pb-12 pt-16 sm:pt-24'>
-        <div className='max-w-prose-canonical'>
+      <MarketingContainer width='page' className='pb-10 pt-12 sm:pt-20'>
+        <div className='mx-auto max-w-prose-canonical'>
           {/* Back link */}
           <Link
             href='/blog'
@@ -98,19 +104,21 @@ export function BlogPostPage({
 
           {/* Title */}
           <h1
-            className='marketing-h1-linear text-primary-token mb-6 max-w-3xl'
+            className='marketing-h1-linear text-primary-token mb-6'
             data-testid='blog-post-page'
           >
             {post.title}
           </h1>
 
           {/* Excerpt / Lede */}
-          <p className='marketing-lead-linear text-secondary-token mb-10 max-w-3xl'>
-            {post.excerpt}
-          </p>
+          {opensWithExcerpt ? null : (
+            <p className='marketing-lead-linear text-secondary-token mb-8'>
+              {post.excerpt}
+            </p>
+          )}
 
           {/* Author section */}
-          <div className='flex items-center gap-4 pb-10 border-b border-border-subtle'>
+          <div className='flex items-center gap-4'>
             <Avatar
               src={author.avatarUrl}
               name={author.name}
@@ -141,12 +149,22 @@ export function BlogPostPage({
         </div>
       </MarketingContainer>
 
-      {/* Article Content + TOC Sidebar */}
+      {post.image ? (
+        <MarketingContainer width='page' className='pb-12 sm:pb-16'>
+          <BlogCover
+            post={post}
+            priority
+            sizes='(min-width: 1280px) 1248px, 100vw'
+          />
+        </MarketingContainer>
+      ) : null}
+
+      {/* The text keeps the centre; the contents list lives in the margin. */}
       <MarketingContainer width='page' className='pb-16 sm:pb-24'>
         <div>
-          <div className='grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-12'>
+          <div className='blog-article-grid'>
             {/* Main content */}
-            <div className='min-w-0 max-w-prose-canonical'>
+            <div className='mx-auto w-full min-w-0 max-w-prose-canonical xl:col-start-2'>
               <MarketingContentProse html={post.html} />
             </div>
 
@@ -155,13 +173,13 @@ export function BlogPostPage({
           </div>
 
           {/* Author Card */}
-          <div className='mt-16 pt-10 border-t border-border-subtle'>
+          <div className='mx-auto mt-16 max-w-prose-canonical'>
             <BlogAuthorCard author={author} variant='inline' />
           </div>
 
           {/* Related Posts */}
           {relatedPosts.length > 0 && (
-            <div className='mt-12'>
+            <div className='mt-20'>
               <BlogRelatedPosts posts={relatedPosts} authors={relatedAuthors} />
             </div>
           )}
