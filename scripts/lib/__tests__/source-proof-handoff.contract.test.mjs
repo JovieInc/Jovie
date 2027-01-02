@@ -24,7 +24,14 @@ test('a unit row reuses the handed-over proof only while main still matches it',
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const origin = join(dir, 'origin');
   const git = (...args) =>
-    execFileSync('git', args, { encoding: 'utf8' }).trim();
+    execFileSync('git', args, {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        GIT_CONFIG_GLOBAL: '/dev/null',
+        GIT_CONFIG_NOSYSTEM: '1',
+      },
+    }).trim();
   git('init', '-q', '-b', 'main', origin);
   const commit = () => {
     git(
@@ -34,6 +41,8 @@ test('a unit row reuses the handed-over proof only while main still matches it',
       'user.name=Fixture',
       '-c',
       'user.email=fixture@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
       'commit',
       '-q',
       '--allow-empty',
