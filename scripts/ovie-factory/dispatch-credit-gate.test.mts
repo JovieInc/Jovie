@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   buildCapyCreditStallFailure,
   CAPY_CREDIT_STALL_FINGERPRINT,
-} from '../lib/factory-failure-event.mjs';
+} from '../lib/factory-failure-emit.mjs';
 import {
   assessCapyCloudCredits,
   cloudCreditsExhausted,

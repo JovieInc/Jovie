@@ -1,9 +1,10 @@
+// api-budget: capy-api 4/hr - one usage/balance probe per ovie-dispatch tick (live or dry-run)
 // Pre-delegation Capy cloud credit fence for ovie-dispatch (P1a).
 import type { LinearClient } from '../../packages/api-client/linear.ts';
 import {
   buildCapyCreditStallFailure,
   emitCapyCreditStallFailure,
-} from '../lib/factory-failure-event.mjs';
+} from '../lib/factory-failure-emit.mjs';
 import { fileOrComment } from './linear-incident.mts';
 
 export const CAPY_API_BASE = 'https://api.capy.ai/api/v1';
