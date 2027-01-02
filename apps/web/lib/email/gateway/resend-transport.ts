@@ -78,6 +78,7 @@ export const resendTransport: EmailTransport = {
     const signal = AbortSignal.timeout(RESEND_SEND_TIMEOUT_MS);
     const timedOut = (): TransportResult => ({
       ok: false,
+      delivery: 'unknown',
       error: `Resend send timed out after ${RESEND_SEND_TIMEOUT_MS}ms`,
     });
     try {

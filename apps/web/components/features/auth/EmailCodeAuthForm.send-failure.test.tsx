@@ -38,16 +38,16 @@ async function sendFailsWith(error: { status: number; code: string }) {
   await waitFor(() => expect(sendVerificationOtp).toHaveBeenCalledTimes(1));
 }
 
-describe('EmailCodeAuthForm when no new code was sent (JOV-17917)', () => {
+describe('EmailCodeAuthForm when the code email fails (JOV-17917)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('opens the code step when the newest code still works', async () => {
-    await sendFailsWith({ status: 429, code: 'RECENT_CODE_STILL_VALID' });
-    const message = await screen.findByText(/use the newest one/i);
+  it('opens the code step when the code may still arrive', async () => {
+    await sendFailsWith({ status: 503, code: 'OTP_SEND_UNCONFIRMED' });
+    const message = await screen.findByText(/taking longer than usual/i);
     expect(message.textContent).toBe(
-      'We already sent you a code. Use the newest one in your email.'
+      'Your code is taking longer than usual. Check your email, or send a new one.'
     );
     await waitFor(() => expect(currentStep()).toBe('code'));
   });

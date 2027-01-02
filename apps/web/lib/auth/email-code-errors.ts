@@ -12,16 +12,18 @@ import { logger } from '@/lib/utils/logger';
 // (MAX_ATTEMPTS) surfaces a "Request a new code" affordance that resets the
 // flow back to the email step.
 
+/** The code email failed (otp-send-failure.ts). */
+export const OTP_NOT_SENT = 'OTP_NOT_SENT';
+
 /**
- * The server already sent this address several codes and the newest still
- * works (otp-send-guard.ts). The form opens the code step with this copy,
- * so the person can use that code instead of waiting.
+ * The email provider did not answer in time, so the code may still arrive.
+ * The form opens the code step with this copy, so an arriving code is usable.
  */
-export const RECENT_CODE_STILL_VALID = 'RECENT_CODE_STILL_VALID';
+export const OTP_SEND_UNCONFIRMED = 'OTP_SEND_UNCONFIRMED';
 
 const SEND_ERROR_COPY: Record<string, string> = {
-  recent_code_still_valid:
-    'We already sent you a code. Use the newest one in your email.',
+  otp_send_unconfirmed:
+    'Your code is taking longer than usual. Check your email, or send a new one.',
   rate_limit_exceeded: 'Too many requests. Please wait a moment and try again.',
   form_param_format_invalid:
     'That email address doesn’t look right. Check it and try again.',
@@ -55,8 +57,7 @@ function readErrorCode(error: unknown): string | undefined {
     status?: unknown;
   };
   // Better Auth rate-limit rejections are bare 429s with no error code.
-  if (candidate.status === 429 && candidate.code !== RECENT_CODE_STILL_VALID)
-    return 'rate_limit_exceeded';
+  if (candidate.status === 429) return 'rate_limit_exceeded';
   if (typeof candidate.code === 'string') return candidate.code.toLowerCase();
   if (typeof candidate.message === 'string') {
     // Better Auth errors sometimes carry the code in `message` as
@@ -79,9 +80,9 @@ export function getVerifyErrorMessage(error: unknown): string {
   return 'Could not verify the code. Please try again.';
 }
 
-/** A code that still works is in the person's inbox: show where to type it. */
-export function isRecentCodeStillValid(error: unknown): boolean {
-  return readErrorCode(error) === RECENT_CODE_STILL_VALID.toLowerCase();
+/** The code may still arrive, so the person needs somewhere to type it. */
+export function isSendUnconfirmed(error: unknown): boolean {
+  return readErrorCode(error) === OTP_SEND_UNCONFIRMED.toLowerCase();
 }
 
 function readErrorStatus(error: unknown): number | undefined {

@@ -25,7 +25,7 @@ import {
   getVerifyErrorMessage,
   isInvalidOtp,
   isMaxAttemptsError,
-  isRecentCodeStillValid,
+  isSendUnconfirmed,
   isSpentCodeError,
   reportUnmappedVerifyError,
 } from '@/lib/auth/email-code-errors';
@@ -167,10 +167,11 @@ export function EmailCodeAuthForm({
         setResendCooldown(RESEND_COOLDOWN_SECONDS);
       } catch (error) {
         setErrorMessage(getSendErrorMessage(error));
-        if (isRecentCodeStillValid(error)) {
+        if (isSendUnconfirmed(error)) {
+          // No cooldown: if the code never comes, a new one is one tap away.
+          setCode('');
           savePage?.sent(trimmedEmail);
           setStep('code');
-          setResendCooldown(RESEND_COOLDOWN_SECONDS);
           return;
         }
         if (isSignupFunnel) {

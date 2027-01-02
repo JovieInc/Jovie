@@ -458,3 +458,24 @@ it('accepts the approved invoice purpose with transactional replies', async () =
     EMAIL_STREAM_REGISTRY.streams.transactional.replyTo
   );
 });
+
+it.each([
+  ['unknown' as const, true],
+  ['refused' as const, undefined],
+  [undefined, undefined],
+])(
+  'marks a failed send that may still arrive (%s)',
+  async (delivery, mayHaveSent) => {
+    const { deps, send } = makeDeps();
+    send.mockResolvedValueOnce({
+      ok: false,
+      error: 'provider error',
+      delivery,
+    });
+    const result = await runGateway(transactional, deps);
+    expect(result).toMatchObject({ status: 'error', error: 'provider error' });
+    expect('mayHaveSent' in result ? result.mayHaveSent : undefined).toBe(
+      mayHaveSent
+    );
+  }
+);

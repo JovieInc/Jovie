@@ -141,6 +141,17 @@ describe('sendEmailOtp', () => {
     );
   });
 
+  it.each([true, undefined])(
+    'says whether a failed code may still arrive (%s)',
+    async mayHaveSent => {
+      mockSendEmail.mockResolvedValueOnce({ success: false, mayHaveSent });
+      await expect(sendEmailOtp(input)).rejects.toMatchObject({
+        name: 'OtpSendError',
+        mayHaveSent: mayHaveSent === true,
+      });
+    }
+  );
+
   it('rejects and logs when the provider throws', async () => {
     mockSendEmail.mockRejectedValueOnce(new Error(input.email + input.otp));
 

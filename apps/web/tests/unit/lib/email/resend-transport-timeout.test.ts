@@ -56,6 +56,7 @@ describe('Resend transport send budget', () => {
     await vi.advanceTimersByTimeAsync(RESEND_SEND_TIMEOUT_MS + 10);
     await expect(result).resolves.toEqual({
       ok: false,
+      delivery: 'unknown',
       error: `Resend send timed out after ${RESEND_SEND_TIMEOUT_MS}ms`,
     });
     expect(send.mock.calls[0][1]).toMatchObject({ idempotencyKey: 'otp-1' });

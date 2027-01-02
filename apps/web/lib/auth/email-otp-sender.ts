@@ -26,6 +26,14 @@ export interface EmailOtpSendInput {
   readonly otp: string;
 }
 
+/** The code email failed. A provider timeout may still deliver it. */
+export class OtpSendError extends Error {
+  constructor(readonly mayHaveSent: boolean) {
+    super('Email OTP was not sent');
+    this.name = 'OtpSendError';
+  }
+}
+
 type EmailOtpSendOutcome = 'sent' | 'skipped_test_email' | 'failed';
 
 function logOutcome(
@@ -87,13 +95,16 @@ export async function sendEmailOtp(input: EmailOtpSendInput): Promise<void> {
       html: getAuthOtpHtml({ otpCode: input.otp }),
     });
     if (!result.success) {
-      throw new Error('Email OTP was not sent');
+      throw new OtpSendError(result.mayHaveSent === true);
     }
     logOutcome('sent', input, { messageId: result.messageId });
-  } catch {
+  } catch (cause) {
     if (otpRequestId) await tracker?.recordSendFailure(otpRequestId);
     logOutcome('failed', input);
-    const error = new Error('Email OTP was not sent');
+    // Never report the cause itself: provider errors can name the recipient.
+    const error = new OtpSendError(
+      cause instanceof OtpSendError && cause.mayHaveSent
+    );
     await captureError('Email OTP send failed', error, {
       type: input.type,
       operation: 'sendVerificationOTP',
