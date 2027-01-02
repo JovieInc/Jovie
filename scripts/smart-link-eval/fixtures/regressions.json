@@ -4641,24 +4641,11 @@
         ]
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:JPU902305042": {
+        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=JPU902305042": {
           "status": 200,
           "body": {
-            "id": 2580253682,
-            "type": "track",
-            "readable": true,
-            "title": "Bling-Bang-Bang-Born",
-            "isrc": "JPU902305042",
-            "link": "https://www.deezer.com/track/2580253682",
-            "duration": 169,
-            "artist": {
-              "id": 13046819,
-              "name": "Creepy Nuts"
-            },
-            "album": {
-              "id": 522318972,
-              "link": "https://www.deezer.com/album/522318972"
-            }
+            "resultCount": 0,
+            "results": []
           }
         },
         "GET https://musicbrainz.org/ws/2/recording/6f92c637-dec2-4899-b0bc-aea55255dfb2?fmt=json&inc=artist-credits%20isrcs": {
@@ -4745,24 +4732,11 @@
         ]
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:USGF19942501": {
+        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=USGF19942501": {
           "status": 200,
           "body": {
-            "id": 13693484,
-            "type": "track",
-            "readable": true,
-            "title": "Smells Like Teen Spirit",
-            "isrc": "USGF19942501",
-            "link": "https://www.deezer.com/track/13693484",
-            "duration": 301,
-            "artist": {
-              "id": 415,
-              "name": "Nirvana"
-            },
-            "album": {
-              "id": 1252978,
-              "link": "https://www.deezer.com/album/1252978"
-            }
+            "resultCount": 0,
+            "results": []
           }
         },
         "GET https://musicbrainz.org/ws/2/recording/5fb524f1-8cc8-4c04-a921-e34c0a911ea7?fmt=json&inc=artist-credits%20isrcs": {
@@ -4850,24 +4824,11 @@
         ]
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:JPU902203702": {
+        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=JPU902203702": {
           "status": 200,
           "body": {
-            "id": 1946911957,
-            "type": "track",
-            "readable": true,
-            "title": "KICK BACK",
-            "isrc": "JPU902203702",
-            "link": "https://www.deezer.com/track/1946911957",
-            "duration": 193,
-            "artist": {
-              "id": 5289039,
-              "name": "Kenshi Yonezu"
-            },
-            "album": {
-              "id": 363015357,
-              "link": "https://www.deezer.com/album/363015357"
-            }
+            "resultCount": 0,
+            "results": []
           }
         },
         "GET https://musicbrainz.org/ws/2/artist/09d4a85c-4916-4b4e-bc96-c4cfcf371046?fmt=json&inc=aliases": {
@@ -5170,24 +5131,11 @@
         ]
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:USUM71703085": {
+        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=USUM71703085": {
           "status": 200,
           "body": {
-            "id": 350171311,
-            "type": "track",
-            "readable": true,
-            "title": "HUMBLE.",
-            "isrc": "USUM71703085",
-            "link": "https://www.deezer.com/track/350171311",
-            "duration": 177,
-            "artist": {
-              "id": 525046,
-              "name": "Kendrick Lamar"
-            },
-            "album": {
-              "id": 39949511,
-              "link": "https://www.deezer.com/album/39949511"
-            }
+            "resultCount": 0,
+            "results": []
           }
         },
         "GET https://musicbrainz.org/ws/2/recording/398bf241-7d57-4993-860b-1f9ef496c97f?fmt=json&inc=artist-credits%20isrcs": {
@@ -5274,24 +5222,11 @@
         ]
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:USUM71211793": {
+        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=USUM71211793": {
           "status": 200,
           "body": {
-            "id": 60978718,
-            "type": "track",
-            "readable": true,
-            "title": "Diamonds",
-            "isrc": "USUM71211793",
-            "link": "https://www.deezer.com/track/60978718",
-            "duration": 225,
-            "artist": {
-              "id": 564,
-              "name": "Rihanna"
-            },
-            "album": {
-              "id": 5969396,
-              "link": "https://www.deezer.com/album/5969396"
-            }
+            "resultCount": 0,
+            "results": []
           }
         },
         "GET https://musicbrainz.org/ws/2/recording/9077d216-6a67-43d8-bf4f-0efe83dac8bc?fmt=json&inc=artist-credits%20isrcs": {
@@ -5374,24 +5309,11 @@
         ]
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:USFP71765203": {
+        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=USFP71765203": {
           "status": 200,
           "body": {
-            "id": 439775752,
-            "type": "track",
-            "readable": true,
-            "title": "Your Dog",
-            "isrc": "USFP71765203",
-            "link": "https://www.deezer.com/track/439775752",
-            "duration": 194,
-            "artist": {
-              "id": 10758284,
-              "name": "Soccer Mommy"
-            },
-            "album": {
-              "id": 53298252,
-              "link": "https://www.deezer.com/album/53298252"
-            }
+            "resultCount": 0,
+            "results": []
           }
         },
         "GET https://musicbrainz.org/ws/2/recording/c1128a68-cab3-43ae-ae7a-06b25e67d8ad?fmt=json&inc=artist-credits%20isrcs": {

@@ -1,7 +1,7 @@
 /**
  * Catalog URLs whose identity Jovie verifies. Spotify, Apple Music and Deezer
  * are read from the provider. YouTube and Tidal are named by a MusicBrainz
- * url-rel that Deezer confirms. oEmbed is not a catalog source: those identity
+ * url-rel confirmed by Apple Music or Spotify. oEmbed is not a catalog source: those identity
  * calls stay rights-blocked. `verified-catalog.ts` implements exactly these
  * sources; every other DSP URL family is unsupported input, never an upstream
  * outage (TIM-10, F1).

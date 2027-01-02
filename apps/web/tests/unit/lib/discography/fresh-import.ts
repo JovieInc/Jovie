@@ -5,6 +5,7 @@ vi.mock('@/lib/discography/musicfetch', () => ({
   isMusicfetchAvailable: () => false,
 }));
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
+  lookupMusicBrainzReleaseByBarcode: async () => null,
   lookupMusicBrainzRecordingUrlRels: async () => [],
 }));
 vi.mock('@/lib/dsp-enrichment/providers/apple-music', () => ({

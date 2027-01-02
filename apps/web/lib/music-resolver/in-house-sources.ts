@@ -1,16 +1,20 @@
 import 'server-only';
 
 import { musicBrainzBudget } from '@/lib/dsp-enrichment/providers/musicbrainz-retry';
-import type {
-  MusicBrainzArtist,
-  MusicBrainzRelation,
-} from '@/lib/dsp-enrichment/types';
+import type { MusicBrainzArtist } from '@/lib/dsp-enrichment/types';
+import {
+  catalogLinksFromRelations,
+  linksFromRelations,
+} from './catalog-relations';
 import {
   deezerAlbumsByUpc,
   deezerSearchAlbums,
   spotifyAlbumsByUpc,
   spotifySearchAlbums,
 } from './catalog-upc-sources';
+
+export { linksFromRelations } from './catalog-relations';
+
 import {
   type ArtistCandidate,
   type CatalogAlbum,
@@ -19,7 +23,6 @@ import {
   isrcProvenance,
   PROVENANCE_CONFIDENCE,
   type ResolvedArtistMetadata,
-  type ResolvedDspLink,
 } from './in-house-contracts';
 import { lookupIsrcUrlRels } from './isrc-url-rel-source';
 import {
@@ -119,32 +122,6 @@ function isArtistUrl(href: string, provider: string | null): boolean {
   return false;
 }
 
-function linkFromRelation(
-  relation: MusicBrainzRelation
-): ResolvedDspLink | null {
-  if (relation.ended) return null;
-  const resource = relation.url?.resource;
-  if (!resource) return null;
-  const href = httpsUrl(resource);
-  const provider = href ? providerForListenUrl(href) : null;
-  if (!href || !provider) return null;
-  return {
-    provider,
-    url: href,
-    provenance: 'musicbrainz_url_rel',
-    confidence: PROVENANCE_CONFIDENCE.musicbrainz_url_rel,
-  };
-}
-
-export function linksFromRelations(
-  relations: readonly MusicBrainzRelation[] | undefined
-): ResolvedDspLink[] {
-  return (relations ?? []).flatMap(relation => {
-    const link = linkFromRelation(relation);
-    return link ? [link] : [];
-  });
-}
-
 function appleTrack(row: Record<string, unknown>): CatalogTrack | null {
   const title = text(row.trackName);
   const artist = text(row.artistName);
@@ -240,20 +217,20 @@ export function createDefaultInHouseSources(
       ...spotify,
       ...deezer,
     ];
-    if (albums.length > 0 || !musicbrainz?.artist) return albums;
-    const rel = linksFromRelations(musicbrainz.relations)[0];
-    if (!rel) return albums;
-    return [
-      {
-        provider: rel.provider,
+    if (!musicbrainz?.artist || musicbrainz.barcode !== upc) return albums;
+    for (const rel of catalogLinksFromRelations(
+      musicbrainz.relations,
+      'album'
+    )) {
+      if (albums.some(album => album.provider === rel.provider)) continue;
+      albums.push({
+        ...rel,
         title: musicbrainz.title,
         artist: musicbrainz.artist,
-        url: rel.url,
-        upc: musicbrainz.barcode,
-        provenance: 'musicbrainz_url_rel',
-        confidence: PROVENANCE_CONFIDENCE.musicbrainz_url_rel,
-      },
-    ];
+        upc,
+      });
+    }
+    return albums;
   };
   return {
     health,
@@ -503,7 +480,8 @@ export function createDefaultInHouseSources(
       return lookupIsrcUrlRels({
         isrc,
         signal,
-        linksFromRelations,
+        linksFromRelations: relations =>
+          catalogLinksFromRelations(relations, 'track', true),
         record: health.record.bind(health),
       });
     },

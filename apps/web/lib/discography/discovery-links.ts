@@ -4,7 +4,7 @@
  */
 
 import { lookupMusicBrainzRecordingUrlRels } from '@/lib/dsp-enrichment/providers/musicbrainz';
-import { linksFromRelations } from '@/lib/music-resolver/in-house-sources';
+import { catalogLinksFromRelations } from '@/lib/music-resolver/catalog-relations';
 import type { DiscoveryResult } from './discovery';
 import { upsertProviderLink } from './queries';
 
@@ -68,10 +68,11 @@ export async function discoverMusicBrainzRecordingLinks(opts: {
   result: DiscoveryResult;
 }): Promise<void> {
   const { releaseId, isrc, existingSet, result } = opts;
-  let links: ReturnType<typeof linksFromRelations>;
+  let links: ReturnType<typeof catalogLinksFromRelations>;
   try {
-    links = linksFromRelations(
-      await lookupMusicBrainzRecordingUrlRels(isrc, undefined, true)
+    links = catalogLinksFromRelations(
+      await lookupMusicBrainzRecordingUrlRels(isrc, undefined, true),
+      'track'
     );
   } catch (error) {
     result.errors.push(
@@ -79,15 +80,8 @@ export async function discoverMusicBrainzRecordingLinks(opts: {
     );
     return;
   }
-  const urlsByProvider = new Map<string, Set<string>>();
-  for (const link of links) {
-    const urls = urlsByProvider.get(link.provider) ?? new Set<string>();
-    urls.add(link.url);
-    urlsByProvider.set(link.provider, urls);
-  }
-  for (const [providerId, urls] of urlsByProvider) {
-    const [url] = [...urls];
-    if (urls.size !== 1 || !url || existingSet.has(providerId)) continue;
+  for (const { provider: providerId, url } of links) {
+    if (existingSet.has(providerId)) continue;
     if (
       [...result.discovered, ...result.recordingCandidates].some(
         link => link.provider === providerId
