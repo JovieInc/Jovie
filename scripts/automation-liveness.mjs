@@ -50,6 +50,8 @@ import {
   observeGithubWorkflowJob,
   observeWorkflowFailureStreak as readWorkflowFailureStreak,
 } from './lib/automation-workflow-observation.mjs';
+import { emitFactoryFailure } from './lib/factory-failure-event.mjs';
+import { buildAutomationStaleStallEvents } from './lib/factory-silent-stall-guards.mjs';
 import { startFleetRun } from './lib/fleet-ledger-client.mjs';
 import {
   githubHeaders,
@@ -903,6 +905,17 @@ export async function main({
       if (!result.ok)
         state[decision.fingerprint] =
           decisionPrevious[decision.fingerprint] ?? 'unknown';
+    }
+    for (const event of buildAutomationStaleStallEvents(report, {
+      link:
+        runUrl ??
+        'https://github.com/JovieInc/Jovie/actions/workflows/automation-liveness.yml',
+      firstSeen: endedAt,
+    })) {
+      const filed = await emitFactoryFailure(event, { env });
+      process.stdout.write(
+        `${JSON.stringify({ kind: 'factory-stall-automation', fingerprint: event.fingerprint, ok: filed.ok, action: filed.action, reason: 'reason' in filed ? filed.reason : null })}\n`
+      );
     }
     // Busy unattended workflows report through one sweep (JOV-14467).
     const { SWEEP_STATE_KEY, sweepOutcomes } = await import(

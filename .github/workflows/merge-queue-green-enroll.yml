@@ -1944,3 +1944,80 @@ jobs:
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
           FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
         run: node scripts/merge-group-victim-rearm.mjs --event-path "$GITHUB_EVENT_PATH"
+
+  # Reconcile-only: fail loud when queue freeze or parked greens stall throughput.
+  # Runs during QUEUE_FREEZE (enroll is skipped) so eligible greens are never silent.
+  factory-silent-stall-guards:
+    name: Factory silent-stall guards
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.pr_number == '')
+    runs-on: ${{ fromJSON(vars.RUNNER_CONTROL_PLANE || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout stall-guard policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          # sparse-closure: .nvmrc packages/api-client scripts/factory/run-silent-stall-guards.mjs .github/actions/prime-node-toolcache
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client
+            scripts/factory/run-silent-stall-guards.mjs
+            scripts/lib/admission-hold-labels.mjs
+            scripts/lib/auto-ready-provenance.mjs
+            scripts/lib/automation-liveness-decisions.mjs
+            scripts/lib/automation-registry.mjs
+            scripts/lib/factory-failure-event.mjs
+            scripts/lib/factory-green-enroll-eligible.mjs
+            scripts/lib/factory-projection-red-flag.mjs
+            scripts/lib/factory-ratchet-forecast.mjs
+            scripts/lib/factory-ratchet-named.mjs
+            scripts/lib/factory-ratchet-paths.mjs
+            scripts/lib/factory-ratchet-registry.mjs
+            scripts/lib/factory-ratchet-serialize.mjs
+            scripts/lib/factory-silent-stall-guards.mjs
+            scripts/lib/github-json-read.mjs
+            scripts/lib/github-rate-limit.mjs
+            scripts/lib/green-enqueue-admission.mjs
+            scripts/lib/linear-cooldown-transport.mjs
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-request.mjs
+            scripts/lib/linear-usage.mjs
+            scripts/lib/queue-critical-repairs.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/workflow-outcome-proof.mjs
+            scripts/lib/writer-owned-pr-promotion.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Generate Jovie Bot roster token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.CI_APP_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-pull-requests: read
+          permission-checks: read
+
+      - name: Emit factory failures on silent stalls
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          QUEUE_FREEZE: ${{ vars.QUEUE_FREEZE }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: node scripts/factory/run-silent-stall-guards.mjs
