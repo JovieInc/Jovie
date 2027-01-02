@@ -139,7 +139,6 @@
   "app/api/cron/data-retention/route.ts",
   "app/api/cron/frequent/route.ts",
   "app/api/cron/generate-insights/route.ts",
-  "app/api/cron/generate-playlist/route.ts",
   "app/api/cron/monitor-metadata-submissions/route.ts",
   "app/api/cron/pixel-forwarding/route.ts",
   "app/api/cron/process-campaigns/route.ts",

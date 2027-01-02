@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, Button, ConfirmDialog, Input, Switch } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,21 +9,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
-import {
-  generateTestPlaylist,
-  setCurrentAdminAsPlaylistSpotifyPublisher,
-  updatePlaylistEngineSettings,
-} from '@/app/app/(shell)/admin/platform-connections/actions';
-import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
+import { useState, useTransition } from 'react';
+import { setCurrentAdminAsPlaylistSpotifyPublisher } from '@/app/app/(shell)/admin/platform-connections/actions';
 import { SpotifyAccountIdentity } from '@/components/features/admin/SpotifyAccountIdentity';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { APP_ROUTES } from '@/constants/routes';
 import { useUserSafe } from '@/hooks/useClerkSafe';
-
-const INTERVAL_UNITS = ['hours', 'days', 'weeks'] as const;
-
-type IntervalUnit = (typeof INTERVAL_UNITS)[number];
 
 interface SpotifyStatus {
   readonly connected: boolean;
@@ -37,18 +28,8 @@ interface SpotifyStatus {
   readonly error: string | null;
 }
 
-interface EngineSettings {
-  readonly enabled: boolean;
-  readonly intervalValue: number;
-  readonly intervalUnit: IntervalUnit;
-  readonly lastGeneratedAt: string | null;
-  readonly nextEligibleAt: string | null;
-}
-
 interface PlatformConnectionsClientProps {
-  readonly currentTab: 'spotify' | 'engine';
   readonly spotifyStatus: SpotifyStatus;
-  readonly engineSettings: EngineSettings;
   readonly currentUser: {
     readonly hasSpotify: boolean;
     readonly label: string | null;
@@ -62,15 +43,6 @@ function formatDate(value: string | null): string {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date(value));
-}
-
-function StatusBadge({ ok, label }: Readonly<{ ok: boolean; label: string }>) {
-  return (
-    <Badge variant={ok ? 'success' : 'secondary'} size='sm' className='gap-1'>
-      {ok ? <CheckCircle2 className='size-3.5' aria-hidden /> : null}
-      {label}
-    </Badge>
-  );
 }
 
 function getSpotifySourceLabel(source: SpotifyStatus['source']) {
@@ -145,35 +117,9 @@ function ResultMessage({
 }
 
 export function PlatformConnectionsClient({
-  currentTab,
   spotifyStatus,
-  engineSettings,
   currentUser,
 }: PlatformConnectionsClientProps) {
-  if (currentTab === 'spotify') {
-    return (
-      <SpotifyTabContent
-        spotifyStatus={spotifyStatus}
-        currentUser={currentUser}
-      />
-    );
-  }
-
-  return (
-    <EngineTabContent
-      spotifyStatus={spotifyStatus}
-      engineSettings={engineSettings}
-    />
-  );
-}
-
-function SpotifyTabContent({
-  spotifyStatus,
-  currentUser,
-}: Readonly<{
-  spotifyStatus: SpotifyStatus;
-  currentUser: PlatformConnectionsClientProps['currentUser'];
-}>) {
   const router = useRouter();
   const { user } = useUserSafe();
   const [isPending, startTransition] = useTransition();
@@ -329,186 +275,5 @@ function SpotifyTabContent({
         <ResultMessage result={result} />
       </div>
     </ContentSurfaceCard>
-  );
-}
-
-function EngineTabContent({
-  spotifyStatus,
-  engineSettings,
-}: Readonly<{
-  spotifyStatus: SpotifyStatus;
-  engineSettings: EngineSettings;
-}>) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [result, setResult] = useState<{
-    success: boolean;
-    message: string;
-  } | null>(null);
-  const [enabled, setEnabled] = useState(engineSettings.enabled);
-  const [intervalValue, setIntervalValue] = useState(
-    String(engineSettings.intervalValue)
-  );
-  const [intervalUnit, setIntervalUnit] = useState<IntervalUnit>(
-    engineSettings.intervalUnit
-  );
-  const [confirmOpen, setConfirmOpen] = useState(false);
-
-  useEffect(() => {
-    setEnabled(engineSettings.enabled);
-    setIntervalValue(String(engineSettings.intervalValue));
-    setIntervalUnit(engineSettings.intervalUnit);
-  }, [
-    engineSettings.enabled,
-    engineSettings.intervalValue,
-    engineSettings.intervalUnit,
-  ]);
-
-  function refresh() {
-    router.refresh();
-  }
-
-  function handleSaveEngine() {
-    setResult(null);
-    startTransition(async () => {
-      const response = await updatePlaylistEngineSettings({
-        enabled,
-        intervalValue: Number.parseInt(intervalValue, 10),
-        intervalUnit,
-      });
-      setResult(response);
-      if (response.success) refresh();
-    });
-  }
-
-  function handleGenerate() {
-    setResult(null);
-    setIsGenerating(true);
-    startTransition(async () => {
-      try {
-        const response = await generateTestPlaylist();
-        setResult(response);
-        if (response.success) refresh();
-      } catch (error) {
-        setResult({
-          success: false,
-          message:
-            error instanceof Error
-              ? error.message
-              : 'Test playlist generation failed.',
-        });
-      } finally {
-        setIsGenerating(false);
-      }
-    });
-  }
-
-  const isBusy = isPending || isGenerating;
-  const publisherNote = spotifyStatus.accountLabel
-    ? ` Publisher: ${spotifyStatus.accountLabel}.`
-    : '';
-
-  return (
-    <>
-      <ContentSurfaceCard
-        surface='settings'
-        className='divide-y divide-(--app-shell-frame-seam) overflow-hidden'
-        data-testid='platform-connections-engine-surface'
-      >
-        <div className='flex flex-wrap items-center justify-between gap-3 px-4 py-3'>
-          <div className='flex min-w-0 flex-wrap items-center gap-2'>
-            <StatusBadge ok={enabled} label={enabled ? 'Enabled' : 'Paused'} />
-            <Badge variant='secondary' size='sm'>
-              Minimum Interval
-            </Badge>
-          </div>
-          <Button type='button' variant='ghost' size='sm' onClick={refresh}>
-            Refresh Status
-          </Button>
-        </div>
-
-        <div className='grid gap-4 px-4 py-4 sm:grid-cols-[1fr_1.2fr]'>
-          <div className='flex items-center gap-3 text-app text-primary-token'>
-            <Switch
-              checked={enabled}
-              onCheckedChange={setEnabled}
-              aria-labelledby='playlist-engine-toggle-label'
-            />
-            <span id='playlist-engine-toggle-label'>Playlist Engine</span>
-          </div>
-
-          <div className='flex flex-wrap items-center gap-2 text-app'>
-            <label
-              htmlFor='playlist-generation-interval-value'
-              className='text-secondary-token'
-            >
-              Eligible every
-            </label>
-            <Input
-              id='playlist-generation-interval-value'
-              type='number'
-              min={1}
-              value={intervalValue}
-              onChange={event => setIntervalValue(event.target.value)}
-              className='h-8 w-20'
-            />
-            <FixedChoiceField
-              id='playlist-generation-interval-unit'
-              label='Playlist Generation Interval Unit'
-              value={intervalUnit}
-              options={INTERVAL_UNITS}
-              onValueChange={setIntervalUnit}
-            />
-          </div>
-        </div>
-
-        <div className='grid gap-3 px-4 py-4 text-app sm:grid-cols-2'>
-          <div>
-            <p className='font-medium text-primary-token'>Last Generated</p>
-            <p className='mt-1 text-secondary-token'>
-              {formatDate(engineSettings.lastGeneratedAt)}
-            </p>
-          </div>
-          <div>
-            <p className='font-medium text-primary-token'>Next Eligible</p>
-            <p className='mt-1 text-secondary-token'>
-              {formatDate(engineSettings.nextEligibleAt)}
-            </p>
-          </div>
-        </div>
-
-        <div className='flex flex-wrap items-center gap-2 px-4 py-3'>
-          <Button
-            type='button'
-            size='sm'
-            onClick={handleSaveEngine}
-            disabled={isBusy}
-          >
-            Save Settings
-          </Button>
-          <Button
-            type='button'
-            size='sm'
-            variant='secondary'
-            onClick={() => setConfirmOpen(true)}
-            disabled={!spotifyStatus.healthy || isBusy}
-          >
-            {isGenerating ? 'Generating' : 'Generate Test Playlist'}
-          </Button>
-          <ResultMessage result={result} />
-        </div>
-      </ContentSurfaceCard>
-
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title='Generate Test Playlist?'
-        description={`This runs playlist discovery now and creates a pending playlist for review. It will not publish to Spotify.${publisherNote}`}
-        confirmLabel='Generate'
-        cancelLabel='Cancel'
-        onConfirm={handleGenerate}
-      />
-    </>
   );
 }

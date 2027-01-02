@@ -18,9 +18,6 @@
     "apps/web/app/a/[handle]/[slug]/page.tsx": {
       "copy:dead-end-coming-soon:Coming soon · ${pending.artistName} · Jovie": 1
     },
-    "apps/web/app/app/(shell)/admin/platform-connections/page.tsx": {
-      "copy:dead-end-not-available:Publisher connection and playlist settings could not be read. Their status is unknown; cha": 1
-    },
     "apps/web/app/app/(shell)/admin/revenue-lift/RevenueLiftDashboardView.tsx": {
       "copy:dead-end-not-available:Prior-window comparison unavailable": 1
     },

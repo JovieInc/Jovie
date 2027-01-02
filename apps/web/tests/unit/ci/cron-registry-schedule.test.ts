@@ -1,6 +1,18 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
+
+it.each(['vercel.json', '../../vercel.json'])(
+  'keeps automated playlist generation out of %s and the API',
+  configPath => {
+    const route = '/api/cron/generate-playlist';
+    const config = JSON.parse(readFileSync(configPath, 'utf8')) as {
+      crons: { path: string }[];
+    };
+    expect(config.crons.map(cron => cron.path)).not.toContain(route);
+    expect(existsSync(`app${route}/route.ts`)).toBe(false);
+  }
+);
 
 /**
  * docs/CRON_REGISTRY.md said a privacy purge ran every night. Nothing

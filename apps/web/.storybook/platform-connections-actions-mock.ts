@@ -3,8 +3,4 @@ async function previewOnly(): Promise<never> {
   throw new Error('Playlist changes are unavailable in Storybook.');
 }
 
-export {
-  previewOnly as generateTestPlaylist,
-  previewOnly as setCurrentAdminAsPlaylistSpotifyPublisher,
-  previewOnly as updatePlaylistEngineSettings,
-};
+export { previewOnly as setCurrentAdminAsPlaylistSpotifyPublisher };

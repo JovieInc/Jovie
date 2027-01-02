@@ -29,10 +29,6 @@
       "schedule": "0 5 * * *"
     },
     {
-      "path": "/api/cron/generate-playlist",
-      "schedule": "0 6 * * *"
-    },
-    {
       "path": "/api/cron/process-pre-saves",
       "schedule": "0 2 * * *"
     },

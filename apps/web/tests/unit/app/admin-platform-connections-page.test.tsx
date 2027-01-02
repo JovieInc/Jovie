@@ -77,13 +77,6 @@ describe('AdminPlatformConnectionsPage', () => {
         updatedByUserId: null,
         error: null,
       },
-      engineSettings: {
-        enabled: true,
-        intervalValue: 3,
-        intervalUnit: 'days',
-        lastGeneratedAt: null,
-        nextEligibleAt: null,
-      },
       currentUser: {
         hasSpotify: true,
         label: 'Jovie Publisher',
@@ -99,11 +92,9 @@ describe('AdminPlatformConnectionsPage', () => {
       '@/app/app/(shell)/admin/platform-connections/page'
     );
 
-    await expect(
-      AdminPlatformConnectionsPage({
-        searchParams: Promise.resolve({ tab: 'spotify' }),
-      })
-    ).rejects.toThrow('NEXT_REDIRECT');
+    await expect(AdminPlatformConnectionsPage()).rejects.toThrow(
+      'NEXT_REDIRECT'
+    );
     expect(mockLoadAdminPlatformConnectionsData).not.toHaveBeenCalled();
     expect(mockPlatformConnectionsClient).not.toHaveBeenCalled();
   });
@@ -116,11 +107,9 @@ describe('AdminPlatformConnectionsPage', () => {
       '@/app/app/(shell)/admin/platform-connections/page'
     );
 
-    await expect(
-      AdminPlatformConnectionsPage({
-        searchParams: Promise.resolve({ tab: 'spotify' }),
-      })
-    ).rejects.toThrow('PRIVACY_UNLOCK_REQUIRED');
+    await expect(AdminPlatformConnectionsPage()).rejects.toThrow(
+      'PRIVACY_UNLOCK_REQUIRED'
+    );
     expect(mockLoadAdminPlatformConnectionsData).not.toHaveBeenCalled();
     expect(mockCaptureError).not.toHaveBeenCalledWith(
       'Admin platform connections failed to load optional settings',
@@ -139,11 +128,7 @@ describe('AdminPlatformConnectionsPage', () => {
       '@/app/app/(shell)/admin/platform-connections/page'
     );
 
-    render(
-      await AdminPlatformConnectionsPage({
-        searchParams: Promise.resolve({ tab: 'engine' }),
-      })
-    );
+    render(await AdminPlatformConnectionsPage());
 
     expect(
       screen.getByTestId('admin-platform-connections')
@@ -162,12 +147,15 @@ describe('AdminPlatformConnectionsPage', () => {
     const { default: Page } = await import(
       '@/app/app/(shell)/admin/platform-connections/page'
     );
-    render(await Page({ searchParams: Promise.resolve({ tab: 'engine' }) }));
+    render(await Page());
+    expect(mockPlatformConnectionsClient).not.toHaveBeenCalledWith(
+      expect.objectContaining({ engineSettings: expect.anything() }),
+      undefined
+    );
     expect(mockPlatformConnectionsClient).toHaveBeenCalledWith(
       expect.objectContaining({
-        currentTab: 'engine',
         spotifyStatus: expect.objectContaining({ connected: true }),
-        engineSettings: expect.objectContaining({ enabled: true }),
+        currentUser: expect.objectContaining({ hasSpotify: true }),
       }),
       undefined
     );

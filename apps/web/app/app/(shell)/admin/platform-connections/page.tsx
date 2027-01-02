@@ -14,24 +14,8 @@ export const metadata: Metadata = { title: 'Platform Connections — Admin' };
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type PlatformConnectionsTab = 'spotify' | 'engine';
-
-const TAB_OPTIONS = [
-  { value: 'spotify' as const, label: 'Spotify Publisher' },
-  { value: 'engine' as const, label: 'Playlist Engine' },
-] as const;
-
-export default async function AdminPlatformConnectionsPage({
-  searchParams,
-}: Readonly<{
-  searchParams: Promise<{ tab?: string }>;
-}>) {
+export default async function AdminPlatformConnectionsPage() {
   await requireCurrentAdminPageAccess();
-
-  const { tab = 'spotify' } = await searchParams;
-  const currentTab = (
-    ['spotify', 'engine'].includes(tab) ? tab : 'spotify'
-  ) as PlatformConnectionsTab;
 
   let data: AdminPlatformConnectionsData | null = null;
   try {
@@ -49,14 +33,9 @@ export default async function AdminPlatformConnectionsPage({
   return (
     <AdminPage
       title='Platform Connections'
-      description='Manage internal publisher connections and playlist generation controls.'
-      tabs={{
-        param: 'tab',
-        value: currentTab,
-        options: TAB_OPTIONS,
-      }}
+      description='Manage the Spotify publisher connection.'
       testId='admin-platform-connections'
-      viewTestId={`admin-platform-connections-${currentTab}`}
+      viewTestId='admin-platform-connections-spotify'
     >
       <p className='mb-4 text-sm text-secondary'>
         <Link
@@ -68,12 +47,10 @@ export default async function AdminPlatformConnectionsPage({
         through the shared Settings connection flow.
       </p>
       {data === null ? (
-        <AdminReadUnavailable message='Publisher connection and playlist settings could not be read. Their status is unknown; changes are unavailable until the current settings can be verified.' />
+        <AdminReadUnavailable message='Publisher connection settings could not be read. Their status is unknown. Retry to check again.' />
       ) : (
         <PlatformConnectionsClient
-          currentTab={currentTab}
           spotifyStatus={data.spotifyStatus}
-          engineSettings={data.engineSettings}
           currentUser={data.currentUser}
         />
       )}

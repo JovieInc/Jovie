@@ -48,7 +48,6 @@
     "apps/web/tests/unit/actions/save-release-status.test.ts": 1,
     "apps/web/tests/unit/agent-os/design-lab/dispatch.test.ts": 1,
     "apps/web/tests/unit/api/account/delete-route.test.ts": 1,
-    "apps/web/tests/unit/api/cron/generate-playlist.test.ts": 1,
     "apps/web/tests/unit/api/feedback/route.test.ts": 2,
     "apps/web/tests/unit/api/hud/shipping-state.route.contract.test.ts": 2,
     "apps/web/tests/unit/api/insights/generate.test.ts": 4,
