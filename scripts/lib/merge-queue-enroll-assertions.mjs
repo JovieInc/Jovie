@@ -2,7 +2,7 @@
  * Enrollment assertions for merge-queue-backend (JOV-18479).
  */
 import {
-  evaluateCrossFamilyLaneAdmission,
+  evaluateCrossFamilyLaneAdmissionWithEvidence,
   mapGraphqlReviewThreads,
 } from './cross-family-lane-admission.mjs';
 
@@ -89,9 +89,8 @@ async function fetchCapyReviewThreads(deps, number) {
     deps.graphqlArgs(query, { owner, name, number }, { typed: ['number'] }),
     `reading review threads for PR #${number}`
   );
-  const nodes =
-    payload?.data?.repository?.pullRequest?.reviewThreads?.nodes ?? [];
-  return mapGraphqlReviewThreads(nodes);
+  const nodes = payload?.data?.repository?.pullRequest?.reviewThreads?.nodes;
+  return Array.isArray(nodes) ? mapGraphqlReviewThreads(nodes) : undefined;
 }
 
 /** Open/draft/base/head holds, then Capy cross-family lane admission. */
@@ -106,17 +105,27 @@ export async function assertEnrollCandidateForEnqueue(
     fetchPullReviews(deps, state.number),
     fetchCapyReviewThreads(deps, state.number),
   ]);
-  const admission = evaluateCrossFamilyLaneAdmission({
-    pr: {
-      headRefName: String(state.headRefName ?? ''),
-      body: String(state.body ?? ''),
-      authorLogin: String(state.authorLogin ?? ''),
+  const { owner, name } = deps.parseRepositorySlug(deps.repository);
+  const admission = await evaluateCrossFamilyLaneAdmissionWithEvidence(
+    {
+      pr: {
+        headRefName: String(state.headRefName ?? ''),
+        body: String(state.body ?? ''),
+        authorLogin: String(state.authorLogin ?? ''),
+      },
+      headSha: expectedHeadOid,
+      comments,
+      reviews,
+      reviewThreads,
     },
-    headSha: expectedHeadOid,
-    comments,
-    reviews,
-    reviewThreads,
-  });
+    `repos/${owner}/${name}/pulls/${state.number}`,
+    path =>
+      deps.runGhJson(
+        deps.runner,
+        ['api', path],
+        `reading unnamed Capy review evidence for PR #${state.number}`
+      )
+  );
   if (admission.allowed) return admission;
   throw deps.backendError(
     'cross_family_hold',
