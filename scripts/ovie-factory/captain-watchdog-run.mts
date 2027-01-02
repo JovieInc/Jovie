@@ -66,7 +66,7 @@ export type Capy = {
   send(id: string, text: string, clientKey: string): Promise<void>;
 };
 
-export function askTextFromThread(t: CapyThread | null): string {
+export function askTextFromThread(t: Pick<CapyThread, 'ask'> | null): string {
   if (!t?.ask || typeof t.ask !== 'object') return '';
   const ask = t.ask;
   return [

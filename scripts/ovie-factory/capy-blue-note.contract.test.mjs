@@ -20,6 +20,9 @@ const fixtures = JSON.parse(
   readFileSync(new URL('./captain-watchdog.json', import.meta.url), 'utf8')
 ).blueNoteCases;
 
+/** @param {Partial<import('./captain-watchdog.mts').Captain>} overrides
+ * @returns {import('./captain-watchdog.mts').Captain}
+ */
 function captain(overrides = {}) {
   return {
     name: 'Worker',
@@ -94,19 +97,18 @@ test('only an identified routine ask can steer; reserved and ambiguous asks stop
     }).bucket,
     'tim_stop'
   );
-  assert.equal(
-    classifyBlueNote({
-      needsYou: true,
-      askText: askTextFromThread({
-        ask: {
-          title: 'Install Playwright WebKit.',
-          text: 'Install Playwright WebKit.',
-          message: 'Change the firewall settings so the tests can run.',
-        },
-      }),
-    }).kind,
-    'live_host_security'
-  );
+  const mixed = classifyBlueNote({
+    needsYou: true,
+    askText: askTextFromThread({
+      ask: {
+        title: 'Install Playwright WebKit.',
+        text: 'Install Playwright WebKit.',
+        message: 'Change the firewall settings so the tests can run.',
+      },
+    }),
+  });
+  assert.ok(mixed.bucket === 'tim_stop');
+  assert.equal(mixed.kind, 'live_host_security');
 });
 
 test('gem test-environment ask auto-steers twice then waits', () => {
@@ -159,6 +161,10 @@ test('a credit pause stays retryable until Linear confirms the same fingerprint'
       run.decisions,
       { now, breakerTripped: false, rollup: null, models: {} },
       {
+        send: async () => assert.fail('unexpected steer'),
+        status: async () => assert.fail('unexpected status read'),
+        incident: async () => assert.fail('unexpected legacy incident'),
+        comment: async () => assert.fail('unexpected roll-up'),
         async factoryFailure(d) {
           assert.equal(d.factoryFailure?.needsTim, true);
           assert.equal(d.factoryFailure?.fingerprint, fingerprint);
