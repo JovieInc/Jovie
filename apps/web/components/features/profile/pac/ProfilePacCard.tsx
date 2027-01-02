@@ -178,14 +178,14 @@ function getCaptureCopy(
 ): CaptureCopy {
   if (arm === 'alternate') {
     return {
-      title: 'The next launch, in your inbox',
-      body: `One email when ${artistName} releases something new.`,
+      title: `Join ${artistName}’s list`,
+      body: 'Join the artist’s list for new music.',
       cta: 'Get Alerts',
     };
   }
   return {
     title: `Get ${artistName} alerts`,
-    body: 'A short email when new music is out.',
+    body: 'Join the artist’s list for new music.',
     cta: 'Get Alerts',
   };
 }
@@ -876,7 +876,7 @@ export function ProfilePacCard({
       contextLabel = 'Following';
       ContextIcon = Bell;
       subjectTitle = `You follow ${artist.name}`;
-      subjectMeta = "You'll hear about new launches first.";
+      subjectMeta = 'You’re on the artist’s list for new music.';
       action = (
         <PrimaryPill
           shape={pillShape}

@@ -103,7 +103,7 @@ describe('SettingsNotificationsSection', () => {
     });
   });
 
-  it('presents Max as the canonical upgrade for non-entitled accounts', () => {
+  it('sells no upgrade to accounts without the setting', () => {
     render(
       <TooltipProvider>
         <SettingsNotificationsSection />
@@ -111,7 +111,7 @@ describe('SettingsNotificationsSection', () => {
     );
 
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    expect(screen.getByText('Max')).toBeInTheDocument();
+    expect(screen.queryByText('Max')).not.toBeInTheDocument();
   });
 
   it('uses the same entitlement gate on the Audience surface', () => {

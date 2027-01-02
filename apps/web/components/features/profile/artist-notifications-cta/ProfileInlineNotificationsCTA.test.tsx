@@ -121,6 +121,7 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
       name: `Get ${artist.name} alerts`,
     });
     expect(dialog).not.toHaveTextContent(/Switch to SMS|automated texts/i);
+    expect(dialog).not.toHaveTextContent(/email you|text you|when .* drops/i);
     await expectNoA11yViolations(dialog);
     fireEvent(dialog, new Event('cancel', { cancelable: true }));
     expect(dialog).not.toBeInTheDocument();

@@ -12,9 +12,8 @@ interface SettingsNotificationsSectionProps {
   readonly isGrowth?: boolean;
 }
 
-// ui-casing-allow: Max is a plan name
 const DOUBLE_OPT_IN_DESCRIPTION =
-  'New fans verify their email before notifications begin. This prevents spam signups and protects your deliverability. On Max, you can disable this.';
+  'People confirm their email before they join your list. This keeps out spam sign-ups.';
 
 export function SettingsNotificationsSection({
   isGrowth = false,
@@ -49,32 +48,24 @@ export function SettingsNotificationsSection({
     panel?.scrollIntoView({ block: 'start' });
   }, []);
 
+  // No plan on sale turns this off, so there is nothing to choose or upgrade to.
+  if (!isGrowth) return null;
+
   return (
     <SettingsPanel
       id='settings-notifications'
       title='Verification'
-      description='Choose how email confirmation works before fan notifications begin.'
+      description='Choose how people confirm their email when they join your list.'
     >
-      {isGrowth ? (
-        <SettingsToggleRow
-          icon={<ShieldCheck className='h-4 w-4' aria-hidden />}
-          title='Double Opt-in Verification'
-          description={DOUBLE_OPT_IN_DESCRIPTION}
-          checked={checked}
-          onCheckedChange={handleToggle}
-          disabled={isPending || !selectedProfileId}
-          ariaLabel='Toggle double opt-in email confirmation'
-        />
-      ) : (
-        <SettingsToggleRow
-          gated
-          icon={<ShieldCheck className='h-4 w-4' aria-hidden />}
-          title='Double Opt-in Verification'
-          description={DOUBLE_OPT_IN_DESCRIPTION}
-          gatePlanName='Max'
-          gateFeatureContext='Double opt-in confirmation'
-        />
-      )}
+      <SettingsToggleRow
+        icon={<ShieldCheck className='h-4 w-4' aria-hidden />}
+        title='Double Opt-in Verification'
+        description={DOUBLE_OPT_IN_DESCRIPTION}
+        checked={checked}
+        onCheckedChange={handleToggle}
+        disabled={isPending || !selectedProfileId}
+        ariaLabel='Toggle double opt-in email confirmation'
+      />
     </SettingsPanel>
   );
 }
