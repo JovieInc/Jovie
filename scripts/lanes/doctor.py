@@ -650,7 +650,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         **health_checks.observe(state, now),
         "sentinel": throughput_sentinel.observe(
             state, now, receipts,
-            {"inventoryBytes": getattr(lane, "REPAIR_INVENTORY_MAX_BYTES", 16 * 1024 * 1024)},
+            {"inventoryBytes": getattr(lane, "REPAIR_INVENTORY_MAX_BYTES", 16 * 1024 * 1024)}, backlog=pool, host=lane.HOST,
             fetch_remote=not os.environ.get("LANES_SELFTEST")),
         "linearError": linear_error, "linearSkipped": linear_skipped, "githubRemaining": github,
         "linearSync": {**linear_sync.status(state, now), "urgentSla": urgent_sla.view(state)},
@@ -1356,6 +1356,7 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
     alerts.update(throughput_sentinel.judge(obs))
     alerts.update(claim_ratchet.judge(obs))
     alerts.update(health_checks.judge(obs))
+    throughput_sentinel.queue_investigator.combine(obs, alerts)
     # Closed loop, last hop: Validating issues owing an `outcome` receipt wait on the outcome
     # lane. Its daily budget exhausted (or the drain gone silent) with owed receipts older than
     # OUTCOME_OWED_MAX_S used to stall in silence for the rest of the UTC day.

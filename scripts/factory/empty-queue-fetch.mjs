@@ -1,4 +1,4 @@
-// api-budget: github-app-core 96/hr - empty-queue investigator hosted backstop (≤24 calls/run × 4 cron/hour) across four shipping repos
+// api-budget: github-app-core 96/hr - Gem doctor cache, at most 24 calls per 15 minutes across four shipping repos
 import { readFileSync } from 'node:fs';
 import { runGh } from '../../packages/api-client/gh.ts';
 
@@ -12,14 +12,18 @@ repository(owner:$owner,name:$name){
 pullRequests(states:OPEN,first:50,after:$after,baseRefName:"main"){
 pageInfo{hasNextPage endCursor}
 nodes{
-number isDraft body headRefOid headRefName mergeStateStatus mergeable
-labels(first:30){nodes{name}}
+number isDraft body updatedAt headRefOid headRefName mergeStateStatus isInMergeQueue isCrossRepository baseRefName
+labels(first:30){nodes{name} pageInfo{hasNextPage}}
+commits(last:1){nodes{commit{oid statusCheckRollup{contexts(first:100){
+pageInfo{hasNextPage}
+nodes{__typename ... on CheckRun{status conclusion} ... on StatusContext{state}}
+}}}}}
 author{login}
 reviews(last:20,states:[APPROVED,COMMENTED,CHANGES_REQUESTED]){
 nodes{author{login} body state submittedAt commit{oid}}
 }
 comments(last:30){nodes{author{login} body createdAt}}
-}}}}}`;
+}}}}`;
 
 function parseGhJson(result) {
   if (result.code !== 0) {
@@ -54,6 +58,7 @@ export async function fetchRepoSnapshot(repo, { runGh: run = runGh } = {}) {
   const depthBody = parseGhJson(depthResult);
   const queueDepth =
     depthBody?.data?.repository?.mergeQueue?.entries?.totalCount ?? null;
+  if (queueDepth !== 0) return { repo, queueDepth };
 
   let queueFreeze = null;
   try {
@@ -84,10 +89,16 @@ export async function fetchRepoSnapshot(repo, { runGh: run = runGh } = {}) {
     if (after) args.push('-F', `after=${after}`);
     const pageResult = await run(args, { priority: 'report' });
     const pageBody = parseGhJson(pageResult);
-    const connection = pageBody?.data?.repository?.pullRequests;
-    for (const node of connection?.nodes ?? []) {
+    const connection = pageBody.data.repository.pullRequests;
+    for (const node of connection.nodes) {
+      const commit = node.commits?.nodes?.[0]?.commit;
+      const contexts = commit?.statusCheckRollup?.contexts;
       nodes.push({
         ...node,
+        statusCheckRollup:
+          commit?.oid === node.headRefOid && !contexts?.pageInfo?.hasNextPage
+            ? (contexts?.nodes ?? [])
+            : [],
         labelNames: (node.labels?.nodes ?? []).map(l => l.name),
         reviews: (node.reviews?.nodes ?? []).map(r => ({
           author: r.author,
@@ -110,7 +121,10 @@ export async function fetchRepoSnapshot(repo, { runGh: run = runGh } = {}) {
   const runnerHealth = { queuedRuns: null, recentCiFailureRate: null };
   try {
     const queued = await run(
-      ['api', `repos/${repo}/actions/runs?status=queued&per_page=1`],
+      [
+        'api',
+        `repos/${repo}/actions/runs?status=queued&per_page=1&created=%3E%3D${new Date(Date.now() - 7200000).toISOString()}`,
+      ],
       { priority: 'poll' }
     );
     if (queued.code === 0) {

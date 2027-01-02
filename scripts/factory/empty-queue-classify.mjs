@@ -1,3 +1,4 @@
+import { ADMISSION_BLOCKING_LABELS } from '../lib/admission-hold-labels.mjs';
 import { hasParkMarker } from '../lib/auto-ready-provenance.mjs';
 import {
   evaluateCrossFamilyLaneAdmission,
@@ -25,26 +26,10 @@ export const ROOT_CAUSES = Object.freeze([
   'dirty-or-conflict',
   'zero-ready-supply',
   'runner-or-ci-degraded',
+  'ready-not-enrolled',
 ]);
 
-const REVIEW_HOLD_REASONS = new Set([
-  'capy-review-model-missing',
-  'no-valid-cross-family-review',
-  'cross-family-review-in-flight',
-  'capy-review-has-findings',
-  'capy-unresolved-review-thread',
-  'request-changes-newer-than-approval',
-  'missing-or-invalid-head-sha',
-]);
-
-const BLOCKING_LABELS = new Set([
-  'hold',
-  'gated',
-  'incident',
-  'queue-deferred',
-  'lane-fix-red',
-  'queue-poison',
-]);
+const BLOCKING_LABELS = new Set(ADMISSION_BLOCKING_LABELS);
 
 export function labelSet(labels) {
   return new Set(
@@ -76,7 +61,13 @@ export function prReviewsForAdmission(pr) {
 }
 
 export function reviewMetadataHold(pr) {
-  if (pr.isDraft) return null;
+  if (
+    pr.isDraft ||
+    hasParkMarker(pr.body) ||
+    pr.isCrossRepository ||
+    pr.labels?.pageInfo?.hasNextPage
+  )
+    return null;
   const mergeState = String(pr.mergeStateStatus ?? '').toUpperCase();
   if (!GREENISH_MERGE_STATES.has(mergeState)) return null;
   if (!requiredChecksSettledGreen(pr)) return null;
@@ -98,7 +89,7 @@ export function reviewMetadataHold(pr) {
     })),
   });
   if (verdict.allowed) return null;
-  if (!REVIEW_HOLD_REASONS.has(verdict.reason)) return null;
+
   const model = (pr.reviews ?? [])
     .flatMap(r => [parseCapyReviewModel(r?.body ?? '')])
     .find(Boolean);
@@ -115,7 +106,10 @@ export function parkedGreenDraft(pr) {
   if (!hasParkMarker(pr.body)) return null;
   if (!requiredChecksSettledGreen(pr)) return null;
   const mergeState = String(pr.mergeStateStatus ?? '').toUpperCase();
-  if (!GREENISH_MERGE_STATES.has(mergeState) && mergeState !== 'BLOCKED') {
+  if (
+    !GREENISH_MERGE_STATES.has(mergeState) &&
+    !['BLOCKED', 'DRAFT'].includes(mergeState)
+  ) {
     return null;
   }
   return {
@@ -138,7 +132,13 @@ export function dirtyPr(pr) {
 }
 
 export function cleanUnqueuedReady(pr) {
-  if (pr.isDraft) return null;
+  if (
+    pr.isDraft ||
+    hasParkMarker(pr.body) ||
+    pr.isCrossRepository ||
+    pr.labels?.pageInfo?.hasNextPage
+  )
+    return null;
   const mergeState = String(pr.mergeStateStatus ?? '').toUpperCase();
   if (!GREENISH_MERGE_STATES.has(mergeState)) return null;
   if (!requiredChecksSettledGreen(pr)) return null;
@@ -153,7 +153,7 @@ export function cleanUnqueuedReady(pr) {
 }
 
 export function shippingDemand(snapshot) {
-  return (snapshot.openPrs ?? []).length > 0;
+  return (snapshot.openPrs ?? []).length > 0 || snapshot.backlogCount > 0;
 }
 
 export function topUnblockAction(rootCause, evidence) {
@@ -163,30 +163,35 @@ export function topUnblockAction(rootCause, evidence) {
     case 'review-metadata-hold':
       return `Request exact-head Capy cross-family review on ${first(evidence.reviewHolds)} (reason ${evidence.reviewHolds?.[0]?.reason ?? 'review-metadata'}).`;
     case 'parked-green-draft':
-      return `Unpark or run auto-ready on green draft ${first(evidence.parkedDrafts)} (${evidence.parkedDrafts?.[0]?.headSha?.slice(0, 7) ?? 'head'}).`;
+      return `The PR owner decides when the park marker on green draft ${first(evidence.parkedDrafts)} (${evidence.parkedDrafts?.[0]?.headSha?.slice(0, 7) ?? 'head'}) can be released.`;
     case 'queue-freeze-or-hold':
       if (evidence.queueFreeze === '1') {
-        return 'Clear repo variable QUEUE_FREEZE=0 then rerun merge-queue-green-enroll reconcile.';
+        return 'QUEUE_FREEZE=1: the repository freeze owner must decide when admission can resume.';
       }
-      return `Remove blocking hold labels on ${first(evidence.heldPrs)} or dequeue lane-fix-red after a new green head.`;
+      return `Respect ${evidence.heldPrs[0].labels.join(', ')} on ${first(evidence.heldPrs)}; the hold owner or enforcing controller decides release.`;
     case 'dirty-or-conflict':
       return `Restack or resolve merge conflicts on ${first(evidence.dirtyPrs)} (${evidence.dirtyPrs?.[0]?.mergeStateStatus ?? 'DIRTY'}).`;
+    case 'ready-not-enrolled':
+      return `Inspect Green Enroll receipts for ${first(evidence.cleanReady)} on the current head.`;
     case 'zero-ready-supply':
-      return 'Dispatch merge-queue-green-enroll roster sweep and unblock Capy review credits so ready PRs can enroll.';
+      return evidence.backlogCount
+        ? `Check admission for ${evidence.backlogCount} qualified backlog items with the lane owner.`
+        : 'Check pending checks and draft readiness with the PR owners.';
     case 'runner-or-ci-degraded':
-      return 'Inspect runner-health / Actions queue; rerun failed required workflows on ready heads.';
+      return 'Inspect runner health and Actions queue waits before retrying failed checks.';
     default:
       return 'Investigate merge-queue supply and enrollment receipts.';
   }
 }
 
 export function classifyEmptyQueue(snapshot) {
-  const depth = snapshot.queueDepth ?? 0;
+  const depth = snapshot.queueDepth;
   if (depth !== 0) return null;
   if (!shippingDemand(snapshot)) return null;
 
   const prs = snapshot.openPrs ?? [];
   const evidence = {
+    backlogCount: snapshot.backlogCount ?? 0,
     reviewHolds: prs.map(reviewMetadataHold).filter(Boolean),
     parkedDrafts: prs.map(parkedGreenDraft).filter(Boolean),
     heldPrs: prs
@@ -197,7 +202,9 @@ export function classifyEmptyQueue(snapshot) {
       .map(pr => ({
         number: pr.number,
         headSha: String(pr.headRefOid ?? pr.headSha ?? '').toLowerCase(),
-        labels: [...labelSet(prLabelNames(pr))],
+        labels: [...labelSet(prLabelNames(pr))].filter(label =>
+          BLOCKING_LABELS.has(label)
+        ),
       })),
     dirtyPrs: prs.map(dirtyPr).filter(Boolean),
     cleanReady: prs.map(cleanUnqueuedReady).filter(Boolean),
@@ -206,57 +213,37 @@ export function classifyEmptyQueue(snapshot) {
   };
 
   let rootCause;
-  if (evidence.reviewHolds.length > 0) {
-    rootCause = 'review-metadata-hold';
-  } else if (evidence.parkedDrafts.length > 0) {
-    rootCause = 'parked-green-draft';
-  } else if (
-    evidence.queueFreeze === '1' ||
-    (evidence.heldPrs.length > 0 &&
-      evidence.cleanReady.length === 0 &&
-      evidence.dirtyPrs.length === 0)
-  ) {
+  if (evidence.queueFreeze === '1') {
     rootCause = 'queue-freeze-or-hold';
-  } else if (evidence.dirtyPrs.length > 0) {
-    rootCause = 'dirty-or-conflict';
-  } else if (evidence.cleanReady.length === 0) {
-    rootCause = 'zero-ready-supply';
   } else if (
     (evidence.runnerHealth?.queuedRuns ?? 0) > 200 ||
     (evidence.runnerHealth?.recentCiFailureRate ?? 0) > 0.35
   ) {
     rootCause = 'runner-or-ci-degraded';
+  } else if (evidence.cleanReady.length) {
+    rootCause = 'ready-not-enrolled';
+  } else if (evidence.heldPrs.length) {
+    rootCause = 'queue-freeze-or-hold';
+  } else if (evidence.reviewHolds.length) {
+    rootCause = 'review-metadata-hold';
+  } else if (evidence.parkedDrafts.length) {
+    rootCause = 'parked-green-draft';
+  } else if (evidence.dirtyPrs.length) {
+    rootCause = 'dirty-or-conflict';
   } else {
     rootCause = 'zero-ready-supply';
   }
-
-  const primaryPrs =
-    rootCause === 'review-metadata-hold'
-      ? evidence.reviewHolds
-      : rootCause === 'parked-green-draft'
-        ? evidence.parkedDrafts
-        : rootCause === 'dirty-or-conflict'
-          ? evidence.dirtyPrs
-          : rootCause === 'queue-freeze-or-hold'
-            ? evidence.heldPrs
-            : evidence.cleanReady.length
-              ? evidence.cleanReady
-              : evidence.heldPrs;
-  const prRows =
-    primaryPrs.length > 0
-      ? primaryPrs
-      : prs.map(pr => ({
-          number: pr.number,
-          headSha: String(pr.headRefOid ?? pr.headSha ?? '').toLowerCase(),
-        }));
-
+  const prRows = prs.map(pr => ({
+    number: pr.number,
+    headSha: String(pr.headRefOid ?? pr.headSha ?? '').toLowerCase(),
+  }));
   return {
     schema: SCHEMA,
     repo: snapshot.repo,
     queueDepth: depth,
     rootCause,
     evidence,
-    prs: prRows.slice(0, 8),
+    prs: prRows,
     topUnblockAction: topUnblockAction(rootCause, evidence),
   };
 }
@@ -266,15 +253,10 @@ export function buildFailureEvent(
   { runUrl = '', now = new Date().toISOString() } = {}
 ) {
   const prLines = (report.prs ?? [])
-    .map(row => {
-      const sha = row.headSha ?? 'unknown';
-      const short =
-        typeof sha === 'string' && sha.length > 7 ? sha.slice(0, 7) : sha;
-      return `#${row.number}@${short}`;
-    })
+    .map(row => `#${row.number}@${row.headSha}`)
     .join(', ');
   const detail = [
-    `repo: ${report.repo}`,
+    `Always Be Shipping — ${report.repo}`,
     `queueDepth: 0`,
     `rootCause: ${report.rootCause}`,
     `prs: ${prLines || 'none listed'}`,

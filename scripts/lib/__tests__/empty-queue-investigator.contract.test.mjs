@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildFailureEvent,
   classifyEmptyQueue,
+  fetchRepoSnapshot,
+  investigateAll,
   linearIssueBody,
   loadSnapshotFromFixture,
   ROOT_CAUSES,
@@ -21,6 +23,61 @@ function load(name) {
   return loadSnapshotFromFixture(join(fixtureDir, name));
 }
 
+function github(snapshot, { truncated = false, oid } = {}) {
+  return args => {
+    const query = args.find(arg => arg.startsWith('query='));
+    const ok = data => ({ code: 0, stdout: JSON.stringify(data) });
+    if (!query) return ok({ value: snapshot.queueFreeze });
+    expect(query.match(/{/g)).toHaveLength(query.match(/}/g).length);
+    if (query.includes('mergeQueue(')) {
+      return ok({
+        data: {
+          repository: {
+            mergeQueue:
+              snapshot.queueDepth == null
+                ? null
+                : { entries: { totalCount: snapshot.queueDepth } },
+          },
+        },
+      });
+    }
+    expect(query).toMatch(
+      /commits\(last:1\).*commit\{oid statusCheckRollup\{contexts/
+    );
+    expect(query).toContain('... on CheckRun{status conclusion}');
+    expect(query).toContain('... on StatusContext{state}');
+    const nodes = snapshot.openPrs.map(
+      ({ statusCheckRollup, reviews, comments, ...pr }) => ({
+        ...pr,
+        reviews: { nodes: reviews },
+        comments: { nodes: comments },
+        commits: {
+          nodes: [
+            {
+              commit: {
+                oid: oid ?? pr.headRefOid,
+                statusCheckRollup: {
+                  contexts: {
+                    nodes: statusCheckRollup,
+                    pageInfo: { hasNextPage: truncated },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      })
+    );
+    return ok({
+      data: {
+        repository: {
+          pullRequests: { nodes, pageInfo: { hasNextPage: false } },
+        },
+      },
+    });
+  };
+}
+
 describe('empty-queue-investigator classification', () => {
   it('covers every root-cause bucket on a shipping repo', () => {
     const cases = [
@@ -30,6 +87,7 @@ describe('empty-queue-investigator classification', () => {
       ['dirty-or-conflict.json', 'dirty-or-conflict'],
       ['zero-ready-supply.json', 'zero-ready-supply'],
       ['runner-or-ci-degraded.json', 'runner-or-ci-degraded'],
+      ['ready-not-enrolled.json', 'ready-not-enrolled'],
     ];
     for (const [file, rootCause] of cases) {
       const report = classifyEmptyQueue(load(file));
@@ -38,7 +96,90 @@ describe('empty-queue-investigator classification', () => {
       expect(report.topUnblockAction, file).toMatch(/\S/);
       expect(report.prs?.[0]?.headSha, file).toMatch(/^[0-9a-f]{40}$/);
     }
-    expect(ROOT_CAUSES).toHaveLength(6);
+    expect(ROOT_CAUSES).toEqual(cases.map(([, cause]) => cause));
+  });
+
+  it.each(['review-metadata-hold', 'parked-green-draft', 'ready-not-enrolled'])(
+    'maps live checks into %s',
+    async cause => {
+      const snapshot = load(`${cause}.json`);
+      if (snapshot.openPrs[0].isDraft)
+        snapshot.openPrs[0].mergeStateStatus = 'DRAFT';
+      const fetched = await fetchRepoSnapshot(snapshot.repo, {
+        runGh: github(snapshot),
+      });
+      expect(classifyEmptyQueue(fetched)?.rootCause).toBe(cause);
+    }
+  );
+
+  it('never treats missing queues or stale and incomplete rollups as confirmed', async () => {
+    const base = load('review-metadata-hold.json');
+    for (const queueDepth of [null, undefined]) {
+      expect(classifyEmptyQueue({ ...base, queueDepth })).toBeNull();
+      expect(
+        classifyEmptyQueue(
+          await fetchRepoSnapshot(base.repo, {
+            runGh: github({ ...base, queueDepth }),
+          })
+        )
+      ).toBeNull();
+    }
+    for (const shape of [{ truncated: true }, { oid: 'b'.repeat(40) }]) {
+      const fetched = await fetchRepoSnapshot(base.repo, {
+        runGh: github(base, shape),
+      });
+      expect(classifyEmptyQueue(fetched).evidence.reviewHolds).toEqual([]);
+    }
+  });
+
+  it('identifies outages even when no check has settled and respects explicit holds', () => {
+    const blocked = load('zero-ready-supply.json');
+    expect(
+      classifyEmptyQueue({ ...blocked, runnerHealth: { queuedRuns: 201 } })
+        .rootCause
+    ).toBe('runner-or-ci-degraded');
+    const frozen = load('queue-freeze-or-hold.json');
+    expect(classifyEmptyQueue(frozen).topUnblockAction).toContain(
+      'freeze owner'
+    );
+    expect(
+      classifyEmptyQueue({ ...frozen, queueFreeze: '0' }).topUnblockAction
+    ).toContain('lane-fix-red');
+    expect(
+      classifyEmptyQueue(load('parked-green-draft.json')).topUnblockAction
+    ).toContain('PR owner');
+  });
+
+  it('produces one pair per repo and confines the doctor backlog to Jovie', async () => {
+    const runGh = github({ queueDepth: 0, openPrs: [] });
+    const result = await investigateAll({
+      runGh,
+      backlogCount: 3,
+      repos: [...SHIPPING_REPOS, SHIPPING_REPOS[0]],
+    });
+    expect(result.errors).toEqual([]);
+    expect(Object.keys(result.failures)).toEqual(['JovieInc/Jovie']);
+    const row = result.failures['JovieInc/Jovie'];
+    expect(row.event.detail).toContain('3 qualified backlog');
+    expect(row.investigation).toContain('3 qualified backlog');
+  });
+
+  it('leaves an eligible freeze to the installed Green Enroll guard only', async () => {
+    const snapshot = { ...load('ready-not-enrolled.json'), queueFreeze: '1' };
+    const options = { repos: ['JovieInc/Jovie'], runGh: github(snapshot) };
+    const guards = {
+      QUEUE_FREEZE_STALL_FINGERPRINT: 'freeze',
+      buildEnqueueGuardEvents: () => [{ fingerprint: 'freeze' }],
+    };
+    expect(
+      (await investigateAll({ ...options, guards: null })).failures[
+        'JovieInc/Jovie'
+      ].event.detail
+    ).toContain('QUEUE_FREEZE');
+    expect(await investigateAll({ ...options, guards })).toEqual({
+      failures: {},
+      errors: [],
+    });
   });
 
   it('classifies empty queue on all four Jovie shipping repos', () => {
