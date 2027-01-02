@@ -515,6 +515,14 @@
   flex: 1 1 auto;
 }
 
+@media (max-width: 767px) {
+  .profile-viewport:not(.profile-viewport--embedded)
+    .public-profile-layout-frame--compact
+    .public-profile-layout-compact-slot {
+    min-height: 0;
+  }
+}
+
 /* Desktop: slot sizes to the card so vertical centering has spare space. */
 @media (min-width: 768px) {
   .public-profile-layout-frame--compact {
@@ -4778,6 +4786,11 @@ html:not(.dark) .smart-link-powered-by {
     --profile-glass-alpha: 0.42;
     --profile-glass-filter: blur(12px) saturate(1.7);
     --profile-dock-motion: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    & .profile-tabs,
+    &[data-dock] .profile-cover-chrome {
+      --spacing: 4px;
+    }
   }
 
   [data-presentation="standalone"][data-render-mode="interactive"][data-dock] {

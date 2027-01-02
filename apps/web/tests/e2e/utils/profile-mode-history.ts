@@ -35,6 +35,38 @@ export async function certifyProfileModeHistory(
   const nav = desktop
     ? surface.getByRole('navigation', { name: 'Profile Navigation' })
     : page.getByTestId('profile-bottom-nav');
+  const bar = surface.locator('.profile-tab-strip__nav');
+  const navFrame = musicOpensFolded ? bar : nav;
+  const expectMusicDock = async () => {
+    await expect(surface).toHaveAttribute('data-dock', 'true');
+    const width = page.viewportSize()?.width ?? 0;
+    await expect
+      .poll(() => bar.boundingBox(), { message: 'Music tabs must dock on top' })
+      .toEqual({ x: 0, y: 0, width, height: 56 });
+    await expect(bar).toBeInViewport({ ratio: 1 });
+    const artist = surface.getByTestId('profile-compact-artist');
+    await expect(artist).toHaveCSS('opacity', '1');
+    await expect(artist).toBeInViewport({ ratio: 1 });
+    let edge = await artist.evaluate(el => el.getBoundingClientRect().right);
+    const labels = [
+      'Home',
+      'Music',
+      ...(events === 'offered' ? ['Events'] : []),
+      'About',
+      'Menu',
+    ];
+    for (const name of labels) {
+      const button = bar.getByRole('button', { name, exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await button.click({ trial: true, timeout: 5_000 });
+      const hit = await button.boundingBox();
+      expect(hit, name).toMatchObject({ y: 4, height: 48 });
+      expect(hit!.width, name).toBeGreaterThanOrEqual(44);
+      expect(hit!.x, name).toBeGreaterThanOrEqual(edge);
+      edge = hit!.x + hit!.width;
+      expect(edge, name).toBeLessThanOrEqual(width);
+    }
+  };
   // Wide destinations have hrefs, including the keyboard and modified-click
   // behavior of links. Compact mode controls are buttons in the dock.
   const destination = (label: string) =>
@@ -100,6 +132,7 @@ export async function certifyProfileModeHistory(
     );
     await expect(surface).toHaveAttribute('data-mode', mode);
     await expect(destination(label)).toHaveAttribute('aria-current', 'page');
+    if (!desktop && mode === 'listen') await expectMusicDock();
     await observe(stage);
   };
   try {
@@ -123,7 +156,7 @@ export async function certifyProfileModeHistory(
     ).toBe(200);
     await ready();
     await aligned(entryMode, entryLabel);
-    const navBox = await nav.boundingBox();
+    const navBox = await navFrame.boundingBox();
     await capture(`direct-${entryMode}.png`);
     stage = 'home';
     await destination('Home').click({
@@ -136,22 +169,19 @@ export async function certifyProfileModeHistory(
     await page.waitForTimeout(15_000);
     stage = 'home-after-15s';
     await aligned('profile', 'Home');
-    const homeNavBox = await nav.boundingBox();
+    const homeNavBox = await navFrame.boundingBox();
     expect(navBox).not.toBeNull();
     expect(homeNavBox).not.toBeNull();
     if (musicOpensFolded) {
       // A phone Music link opens with the header folded, so the tabs are docked
       // across the top. Home returns them to their resting place in the page.
       const width = page.viewportSize()?.width;
-      const docked = { y: 0, width };
       const boxes = JSON.stringify({ navBox, homeNavBox });
-      expect(navBox, `Music tabs must dock on top: ${boxes}`).toMatchObject(
-        docked
-      );
       expect(homeNavBox?.y, `Home must undock: ${boxes}`).toBeGreaterThan(
         navBox?.height ?? Number.POSITIVE_INFINITY
       );
       expect(homeNavBox?.width).toBeLessThan(width ?? 0);
+      await expect(bar).toBeInViewport({ ratio: 1 });
       await expect(nav).toBeInViewport({ ratio: 1 });
     } else {
       for (const key of ['x', 'y', 'width', 'height'] as const) {
@@ -195,6 +225,19 @@ export async function certifyProfileModeHistory(
       await control.press('Enter');
       await aligned(mode, label);
       await expect(control).toBeFocused();
+    }
+    if (musicOpensFolded) {
+      stage = 'home-to-music';
+      await destination('Music').click();
+      await aligned('listen', 'Music');
+      stage = 'music-reloaded';
+      expect(
+        (await page.reload({ waitUntil: 'domcontentloaded' }))?.status()
+      ).toBe(200);
+      await ready();
+      await aligned('listen', 'Music');
+      await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+      await capture('music-reloaded.png');
     }
   } finally {
     if (!page.isClosed()) await observe('last-observed');

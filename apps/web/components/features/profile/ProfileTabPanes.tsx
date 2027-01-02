@@ -90,7 +90,7 @@ export function ProfileTabPanes({
   const [stage, setStage] = useState<Stage | null>(null);
   const [incoming, setIncoming] = useState<number | null>(null);
   const savedScroll = useRef<Record<number, number>>({});
-  const pendingScroll = useRef<number | null>(null);
+  const pendingScroll = useRef<number | 'fold' | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const stageRef = useRef<Stage | null>(null);
   const suppressClick = useRef(false);
@@ -244,11 +244,12 @@ export function ProfileTabPanes({
   useLayoutEffect(() => {
     const root = scroller();
     if (root && pendingScroll.current !== null) {
-      root.scrollTop = pendingScroll.current;
+      root.scrollTop =
+        pendingScroll.current === 'fold' ? foldScroll() : pendingScroll.current;
       lastScroll.current = root.scrollTop;
     }
     pendingScroll.current = null;
-  }, [pane, scroller]);
+  }, [activeTab, foldScroll, pane, scroller]);
 
   useEffect(() => {
     const initial = scroller();
@@ -296,7 +297,9 @@ export function ProfileTabPanes({
       }
       const target = paneIndexOf(tabs, tab);
       if (target === paneRef.current) {
-        if (target === 0 && root && root.scrollTop < foldScroll()) {
+        if (tab === 'listen' && root?.classList.contains('profile-viewport')) {
+          pendingScroll.current = 'fold';
+        } else if (target === 0 && root && root.scrollTop < foldScroll()) {
           root.scrollTo?.({ top: foldScroll(), behavior });
         }
         setHomeLit(false);
