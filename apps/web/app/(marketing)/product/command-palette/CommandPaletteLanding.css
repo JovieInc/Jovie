@@ -1,0 +1,116 @@
+.story-search {
+  --panel: color-mix(
+    in srgb,
+    var(--color-bg-base) 86%,
+    var(--color-text-primary-token) 7%
+  );
+  text-align: center;
+  color: var(--color-text-primary-token);
+  background: var(--color-bg-base);
+  text-wrap: pretty;
+}
+.story-search .story-words p:empty {
+  display: none;
+}
+.story-search .story-words p {
+  max-width: min(100%, 60ch);
+}
+.story-search .story-wide {
+  padding-block: 108px;
+}
+.story-search :is(.story-hero, .story-wide) {
+  position: relative;
+  isolation: isolate;
+}
+.story-search .story-hero {
+  padding: 128px 16px 110px;
+}
+.story-search .story-hero h1 {
+  max-width: 11ch;
+}
+.story-search .story-hero .story-words {
+  padding: 0;
+}
+.story-search .story-action {
+  margin-block-start: 28px;
+}
+.story-search .story-end {
+  min-height: clamp(520px, 49vw, 860px);
+  padding: 120px 16px 320px;
+  position: relative;
+  isolation: isolate;
+}
+.story-search .story-end h2 {
+  font-size: 52px;
+  line-height: 1.1;
+}
+.story-search .story-panel {
+  margin-inline: auto;
+  max-width: 760px;
+  padding: 0;
+  text-align: left;
+  background: var(--panel);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 24px 64px
+    color-mix(in srgb, var(--color-bg-base) 65%, transparent);
+}
+.story-search .story-hero .story-panel {
+  margin-top: 76px;
+  max-width: 720px;
+}
+.story-search .story-panel [data-surface] > div:first-child {
+  border: 0;
+}
+@media (max-width: 700px) {
+  .story-search .story-hero {
+    padding-block: 72px 66px;
+  }
+  .story-search .story-wide {
+    padding-block: 72px;
+  }
+  .story-search .story-end {
+    padding-block: 90px 200px;
+  }
+  .story-search .story-end h2 {
+    font-size: 32px;
+  }
+  .story-search .story-words p {
+    max-width: 280px;
+  }
+  .story-search .story-words h1 {
+    font-size: clamp(32px, 9vw, 38px);
+    max-width: 11ch;
+  }
+  .story-search .story-words h2 {
+    font-size: clamp(26px, 7.5vw, 30px);
+  }
+}
+.story-search + .public-container {
+  border-top: none;
+}
+
+.story-search [role="option"] .truncate {
+  white-space: normal;
+  overflow: visible;
+  text-wrap: pretty;
+}
+.story-search [role="option"] {
+  height: auto;
+  min-height: 40px;
+}
+.story-search [data-surface] {
+  height: auto;
+}
+.story-search [role="listbox"] {
+  flex-basis: auto;
+}
+.story-search img.story-lights {
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: center bottom;
+}
+.story-search .story-hero img.story-lights {
+  object-position: 25% top;
+}
