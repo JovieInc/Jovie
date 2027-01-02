@@ -149,7 +149,7 @@ describe('buildReleaseActions', () => {
 
     expect(items[2]).toMatchObject({
       id: 'copy-smart-link',
-      label: 'Scheduled smart link (Pro)',
+      label: 'Smart link not public yet',
       disabled: true,
     });
     // Share submenu should be omitted entirely when locked (nothing to share)

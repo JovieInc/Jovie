@@ -476,15 +476,16 @@ export function ShellReleasesView({
     albumArtFlagEnabled && Boolean(canGenerateAlbumArt);
 
   // Smart-link gating: partition releases by released/scheduled + apply cap.
-  const { unlockedIds, lockReasons, releasedCount, unreleasedCount } = useMemo(
-    () =>
-      computeSmartLinkGating(rows, smartLinksLimit, canAccessFutureReleases),
-    [rows, smartLinksLimit, canAccessFutureReleases]
-  );
+  const { lockReasons, futureTrackLockedIds, releasedCount, unreleasedCount } =
+    useMemo(
+      () =>
+        computeSmartLinkGating(rows, smartLinksLimit, canAccessFutureReleases),
+      [rows, smartLinksLimit, canAccessFutureReleases]
+    );
 
   const isSmartLinkLocked = useCallback(
-    (id: string) => unlockedIds !== null && !unlockedIds.has(id),
-    [unlockedIds]
+    (id: string) => lockReasons.has(id),
+    [lockReasons]
   );
 
   const getSmartLinkLockReason = useCallback(
@@ -778,8 +779,7 @@ export function ShellReleasesView({
           <TrackSidebar
             track={editingTrack}
             futureAccessBlocked={
-              !!editingTrack &&
-              getSmartLinkLockReason(editingTrack.releaseId) === 'scheduled'
+              !!editingTrack && futureTrackLockedIds.has(editingTrack.releaseId)
             }
             isOpen={isTrackSidebarOpen}
             width={RELEASE_DETAIL_PANEL_WIDTH}
@@ -930,7 +930,7 @@ export function ShellReleasesView({
     isReleaseSidebarOpen,
     isRescanningIsrc,
     isSaving,
-    getSmartLinkLockReason,
+    futureTrackLockedIds,
     isTrackSidebarOpen,
     openTrackDrawer,
     providerConfig,

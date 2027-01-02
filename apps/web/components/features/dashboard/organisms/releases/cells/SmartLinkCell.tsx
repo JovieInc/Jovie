@@ -5,6 +5,7 @@ import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
 import { CopyableUrlRow } from '@/components/molecules/CopyableUrlRow';
 import { VisitorNotice } from '@/components/molecules/VisitorNotice';
+import { SCHEDULED_SMART_LINK_LOCK_LABEL } from '@/features/dashboard/organisms/release-provider-matrix/smart-link-gating';
 import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import type { ReleaseViewModel } from '@/lib/discography/types';
@@ -44,7 +45,7 @@ export const SmartLinkCell = memo(function SmartLinkCell({
         )}
         title={
           isScheduled
-            ? 'Listening links appear on release day.'
+            ? SCHEDULED_SMART_LINK_LOCK_LABEL
             : `Upgrade to ${PRO_PLAN_DISPLAY_NAME} to unlock this smart link`
         }
         data-testid={`smart-link-locked-${release.id}`}
@@ -55,7 +56,7 @@ export const SmartLinkCell = memo(function SmartLinkCell({
           aria-hidden='true'
         />
         <span className='truncate'>
-          {isScheduled ? 'Scheduled' : 'Smart link (Pro)'}
+          {isScheduled ? SCHEDULED_SMART_LINK_LOCK_LABEL : 'Smart link (Pro)'}
         </span>
       </div>
     );

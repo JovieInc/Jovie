@@ -189,7 +189,7 @@ export const PermissionDeniedSmartLinkCapped: Story = {
   },
 };
 
-/** Permission denied: a scheduled release's smart link waits for release day. */
+/** Permission denied: the scheduled release is not public yet. */
 export const PermissionDeniedSmartLinkScheduled: Story = {
   args: {
     release: { ...release, status: 'scheduled' },
@@ -198,7 +198,7 @@ export const PermissionDeniedSmartLinkScheduled: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText('Scheduled smart link (Pro)')
+      within(canvasElement).getByText('Smart link not public yet')
     ).toBeVisible();
   },
 };

@@ -276,7 +276,7 @@ describe('release actions certificate', () => {
 
   it.each([
     ['cap', 'Smart link (Pro)'],
-    ['scheduled', 'Scheduled smart link (Pro)'],
+    ['scheduled', 'Smart link not public yet'],
   ] as const)(
     'disables a %s-locked smart link and hides sharing',
     async (reason, label) => {

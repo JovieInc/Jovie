@@ -24,6 +24,7 @@ import { getReleaseTypeStyle } from '@/lib/discography/release-type-styles';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { cn } from '@/lib/utils';
 import { shellReleaseRowTypography } from './shell-releases/ShellReleaseRow';
+import { SCHEDULED_SMART_LINK_LOCK_LABEL } from './smart-link-gating';
 
 type SmartLinkLockReason = 'scheduled' | 'cap' | null;
 
@@ -115,10 +116,10 @@ const SwipeActions = memo(function SwipeActions({
     }
   }, [onCopy, isLocked, release]);
 
-  const lockedLabel = lockReason === 'scheduled' ? 'Scheduled' : 'Pro';
+  const lockedLabel = lockReason === 'scheduled' ? 'Not public' : 'Pro';
   const lockedAriaLabel =
     lockReason === 'scheduled'
-      ? 'Smart link scheduled — goes live on release day'
+      ? SCHEDULED_SMART_LINK_LOCK_LABEL
       : 'Smart link locked (Pro)';
 
   return (
