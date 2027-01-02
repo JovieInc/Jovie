@@ -1,12 +1,4 @@
 'use client';
-import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
-
-/**
- * ReleaseLandingPage Component
- *
- * Uses the same visual shell as artist profiles: full-width artwork hero,
- * menu button top-right, streaming platform buttons below.
- */
 
 import { PlainButton } from '@jovie/ui';
 import { Download, Share2, Sparkles, UserPlus, Users } from 'lucide-react';
@@ -26,6 +18,7 @@ import {
   VERIFIED_PROFILE_CLAIM_SUPPORT,
 } from '@/data/marketingCtaIntents';
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 import {
   AlbumArtworkContextMenu,
   buildArtworkSizes,
@@ -225,6 +218,9 @@ export function ReleaseLandingPage({
     parentRelease,
     smartLinkSlug: tracking?.smartLinkSlug,
   });
+  const reportHref = buildSmartLinkReportHref(
+    tracking?.smartLinkSlug ? reportAt : null
+  );
   const handleProviderClick = useCallback(
     (providerKey: ProviderKey) => {
       rememberListen();
@@ -381,10 +377,16 @@ export function ReleaseLandingPage({
           <Mark size={16} /> Powered by Jovie
         </PlainButton>
         <Link
-          className='inline-flex h-11 items-center focus-ring-themed'
+          className='ml-auto inline-flex h-11 items-center focus-ring-themed'
           href={APP_ROUTES.LEGAL_PRIVACY}
         >
           Privacy
+        </Link>
+        <Link
+          className='ml-5 inline-flex h-11 items-center focus-ring-themed md:hidden'
+          href={reportHref}
+        >
+          Report
         </Link>
       </footer>
 
@@ -462,12 +464,7 @@ export function ReleaseLandingPage({
           >
             Get Your Own Page
           </Link>
-          <Link
-            className={PROFILE_DRAWER_MENU_ITEM_CLASS}
-            href={buildSmartLinkReportHref(
-              tracking?.smartLinkSlug ? reportAt : null
-            )}
-          >
+          <Link className={PROFILE_DRAWER_MENU_ITEM_CLASS} href={reportHref}>
             Report
           </Link>
         </div>
