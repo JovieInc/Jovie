@@ -134,8 +134,8 @@ describe('AuthShell states', () => {
       screen.getByRole('group', { name: 'Social sign-in options' })
     ).not.toHaveAttribute('aria-busy');
     expect(
-      screen.getByRole('button', { name: 'Continue with email' })
-    ).toBeInTheDocument();
+      screen.getAllByRole('button', { name: /^Continue with/ }).at(-1)
+    ).toHaveAccessibleName('Continue with email');
     expect(screen.queryByText('or use email')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',

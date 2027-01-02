@@ -1,5 +1,6 @@
 import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe/client';
+import { soldByLink } from '@/lib/stripe/seller';
 
 import { resolveSafeFirstName } from './templates/personalization';
 import type { ReceiptFacts } from './templates/subscription-receipt';
@@ -70,6 +71,7 @@ export async function receiptFacts(
   ]);
 
   return {
+    soldByLink: soldByLink(sub),
     first,
     product,
     card,

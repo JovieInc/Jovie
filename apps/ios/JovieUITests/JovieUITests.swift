@@ -374,7 +374,7 @@ final class JovieUITests: XCTestCase {
     }
 
     attachScreenshot(named: "settings", app: app)
-    for linkTitle in ["Manage Account", "Delete Account", "Support", "Billing", "Privacy", "Terms"] {
+    for linkTitle in ["Manage Account", "Delete Account", "Support", "Plan", "Privacy", "Terms"] {
       // Settings rows are native Links, which XCUITest may classify as either
       // buttons or links depending on OS/style, and the accessibility snapshot
       // needs settle time on cold merge-group runners. Match by label across
@@ -978,7 +978,7 @@ final class JovieUITests: XCTestCase {
       if app.buttons["Retry"].exists {
         sawRetry = true
       }
-      if app.buttons["Continue on web"].exists || app.links["Continue on web"].exists {
+      if app.buttons["chat-finish-on-web"].exists {
         sawWebHandoff = true
       }
       if !snappedChips,

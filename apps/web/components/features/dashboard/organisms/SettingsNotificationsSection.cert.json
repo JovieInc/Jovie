@@ -9,7 +9,8 @@
     "forced-caps"
   ],
   "waivers": {
-    "offline": "A save that fails offline goes through the same failure path as the ErrorSaveFailed story; the section has no separate offline UI.",
-    "long-content": "The section title, descriptions and toggle labels are fixed copy in the component; no caller text reaches it, so it cannot grow long."
+    "empty": "The section owns no collection that could be empty. The detector matched the early return for accounts without the setting, which draws nothing on purpose (asserted in SettingsNotificationsSection.test.tsx).",
+    "long-content": "The section title, descriptions and toggle labels are fixed copy in the component; no caller text reaches it, so it cannot grow long.",
+    "offline": "A save that fails offline goes through the same failure path as the ErrorSaveFailed story; the section has no separate offline UI."
   }
 }

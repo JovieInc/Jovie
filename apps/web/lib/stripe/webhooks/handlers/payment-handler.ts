@@ -1,6 +1,7 @@
 /** Stripe invoice.payment_succeeded / invoice.payment_failed webhook handler. */
 
 import type Stripe from 'stripe';
+import { invoiceRevenue } from '@/lib/billing/invoice-amounts';
 import { sendSubscriptionReceipt } from '@/lib/email/subscription-receipt';
 import {
   captureCriticalError,
@@ -137,6 +138,7 @@ export class PaymentHandler extends BaseSubscriptionHandler {
         );
       }
 
+      const revenue = invoiceRevenue(invoice);
       const result = await this.processSubscription({
         subscription,
         userId,
@@ -146,7 +148,11 @@ export class PaymentHandler extends BaseSubscriptionHandler {
         paymentFacts: {
           logicalOrderId: invoice.id,
           invoiceId: invoice.id,
-          grossAmountCents: invoice.amount_paid,
+          // What the sale earned. Cash paid stays beside it for refunds.
+          grossAmountCents: revenue,
+          ...(revenue === invoice.amount_paid
+            ? {}
+            : { amountPaid: invoice.amount_paid }),
           currency: invoice.currency,
           attemptCount: invoice.attempt_count ?? 0,
         },

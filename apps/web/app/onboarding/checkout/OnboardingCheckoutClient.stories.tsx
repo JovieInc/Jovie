@@ -163,3 +163,15 @@ export const EarlierPrice: Story = {
     isDefaultUpsell: false,
   },
 };
+
+/** Link sells it and adds the tax, and the terms by the button say both. */
+export const SoldByLink: Story = {
+  args: { soldByLink: true },
+  play: async ({ canvasElement }) => {
+    const terms = within(canvasElement).getByTestId(
+      'onboarding-checkout-terms'
+    );
+    await expect(terms).toHaveTextContent('plus any tax, until you cancel');
+    await expect(terms).toHaveTextContent(paywall.soldThrough);
+  },
+};

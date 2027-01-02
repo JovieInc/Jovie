@@ -75,6 +75,8 @@ describe('shipped import closure before native enrollment', () => {
         cpSync(new URL(path, sourceRoot), join(work, path));
       }
       mkdirSync(join(work, 'scripts/lanes'), { recursive: true });
+      const laneModule = 'scripts/lanes/cross-family-capy-evidence.mjs';
+      cpSync(new URL(laneModule, sourceRoot), join(work, laneModule));
       mkdirSync(join(work, 'scripts/tests'), { recursive: true });
       writeFileSync(
         join(work, 'scripts/lanes/lane_runner.py'),
@@ -169,7 +171,7 @@ class AtomicState(unittest.TestCase):
   it('qualifies complete shipped source through the actual release closure class', () => {
     const result = run('complete');
     expect(result.output).toContain('ReleaseImportClosureTest');
-    expect(result.output).toContain('Ran 6 tests');
+    expect(result.output).toContain('Ran 7 tests');
     expect(result.status).toBe(0);
   });
 
@@ -178,7 +180,7 @@ class AtomicState(unittest.TestCase):
     expect(result.output).toContain('ReleaseImportClosureTest');
     expect(result.output).toContain('UpdateTest');
     expect(result.output).toContain('test_lanes_atomic_state.py');
-    expect(result.output).toContain('Ran 8 tests');
+    expect(result.output).toContain('Ran 9 tests');
     expect(result.status).toBe(0);
   });
 

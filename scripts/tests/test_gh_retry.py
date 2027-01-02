@@ -4027,6 +4027,7 @@ JSON
                 if [[ "$1 $2" == "pr view" && " $* " == *" --json files "* ]]; then echo '["scripts/drain-pr-queue.sh"]'; exit 0; fi
                 if [[ "$1 $2" == "pr view" ]]; then jq -nc --arg head "$head" --arg body "$agent_pr_body" '{{state:"OPEN",isDraft:false,mergeable:"MERGEABLE",labels:[],headRefOid:$head,baseRefName:"main",body:$body}}'; exit 0; fi
                 if [[ "$1" == api && "$2" == *"/issues/904/comments"* ]]; then echo '[]'; exit 0; elif [[ "$1" == api && "$2" == *"/pulls/904/reviews"* ]]; then review_body=$(printf '%s' '{body}' | base64 --decode); capy_body=$(printf '%s' '{capy_body_b64}' | base64 --decode); jq -nc --arg body "$review_body" --arg capy "$capy_body" --arg head "$head" '[[{{id:17219,state:"APPROVED",commit_id:$head,author_association:"MEMBER",user:{{login:"trusted-reviewer"}},body:$body}},{{id:17220,state:"COMMENTED",commit_id:$head,submitted_at:"2026-09-05T00:00:00Z",user:{{login:"capy-ai[bot]"}},body:$capy}}]]'; exit 0; fi
+                if [[ "$1" == api && "$2" == *"/pulls/904/comments?per_page=100&page=1" ]]; then echo '[]'; exit 0; fi
                 if [[ "$1" == api && "$2" == *"/pulls/904" ]]; then echo '{{"user":{{"login":"itstimwhite"}}}}'; exit 0; fi
                 if [[ "$1" == api && "$2" == *"/git/ref/heads/main"* ]]; then
                   calls=$(<"$main_calls"); calls=$((calls + 1)); echo "$calls" >"$main_calls"

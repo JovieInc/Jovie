@@ -401,6 +401,11 @@ export function cadencePhrase(interval: 'month' | 'year'): string {
   return interval === 'year' ? 'a year' : 'a month';
 }
 
+/** What a plan's next date is, in front of the date ("Renews January 12"). */
+export function planDateWord(ending: boolean): string {
+  return ending ? 'Ends' : 'Renews';
+}
+
 export function claimCostAnswer(offer: Offer = OFFER): string {
   requireClaim('price.free', offer);
   const pro = offer.plans.pro;

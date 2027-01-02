@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { declareFallbackArt } from './lib/changelog-fallback-art.mjs';
 import {
   changelogWritingProblems,
   normalizeChangelogAudience,
@@ -206,8 +207,10 @@ const plan = planDailyPublication({
 });
 // Check the planned receipt before opening a release PR, using the same
 // overlay contract as source CI without changing any approved customer copy.
-const overlay = JSON.parse(
-  readFileSync('apps/web/data/customer-changelog-editorial.json', 'utf8')
+const overlayPath = 'apps/web/data/customer-changelog-editorial.json';
+const overlay = declareFallbackArt(
+  JSON.parse(readFileSync(overlayPath, 'utf8')),
+  plan.status === 'publish' ? plan.result.stories : []
 );
 const editorialFindings = publicationEditorialFindings({
   content: plan.content,
@@ -312,6 +315,7 @@ if (process.argv.includes('--write') && plan.status === 'publish') {
   if ((await git(['status', '--porcelain'])).trim())
     throw new Error('Publisher requires a clean release checkout');
   writeFileSync('CHANGELOG.md', plan.content);
+  writeFileSync(overlayPath, `${JSON.stringify(overlay, null, 2)}\n`);
   // Pre-push content gate (JOV-13111): the release PR must not open with an
   // editorial overlay violation. That used to surface only in Source
   // Validation's disk-read source contracts — minutes into the run, on every

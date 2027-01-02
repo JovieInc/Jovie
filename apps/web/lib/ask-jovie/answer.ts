@@ -454,7 +454,7 @@ function alertsCard(ctx: AskJovieProfileContext): EntityCardModel {
     imageAlt: `Alerts for ${ctx.displayName}`,
     eyebrow: ctx.displayName,
     title: 'Jovie Alerts',
-    meta: 'A short email when new music is out.',
+    meta: 'Join the artist’s list for new music.',
     cta: { label: 'Get Alerts', href },
   };
 }

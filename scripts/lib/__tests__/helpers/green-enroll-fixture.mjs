@@ -172,6 +172,7 @@ export async function fixture(
     eventName = 'workflow_dispatch',
     payload = {},
     associatedPages,
+    capy,
     beforeStatusResponse,
     labelRemovalError,
     afterStatusWrite,
@@ -450,6 +451,7 @@ export async function fixture(
   };
   const previousFetch = globalThis.fetch;
   globalThis.fetch = greenEnrollFetchForFixture({
+    capy,
     stackNumber,
     stack,
     previousFetch,

@@ -2,6 +2,9 @@
   "id": "ios.settings",
   "platform": "ios",
   "owner": "ios-settings",
-  "sources": ["apps/ios/Jovie/Features/Settings/SettingsView.swift"],
+  "sources": [
+    "apps/ios/Jovie/Features/Settings/SettingsView.swift",
+    "apps/ios/Jovie/Features/Settings/PlanView.swift"
+  ],
   "viewports": ["compact"]
 }

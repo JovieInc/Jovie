@@ -157,6 +157,16 @@ describe('inbox delivery proof', () => {
     expect(workflow).toContain('--no-exit-on-missing-only-secrets');
     expect(workflow).not.toContain('schedule:');
   });
+  it('reads Skipped, never Passed, until the inbox is switched on', () => {
+    const workflow = read('.github/workflows/inbox-delivery-proof.yml');
+    const job = workflow.slice(
+      workflow.indexOf('  proof:'),
+      workflow.indexOf('  report-setup:')
+    );
+    const [head, steps] = job.split('    steps:');
+    expect(head).toContain("vars.INBOX_DELIVERY_ENABLED == 'true' &&");
+    expect(steps).not.toContain('INBOX_DELIVERY_ENABLED');
+  });
   it('stays out of release certification and never gets a database', () => {
     const workflow = read('.github/workflows/inbox-delivery-proof.yml');
     expect(workflow).not.toMatch(/DATABASE_URL|PROD_CERT|BETTER_AUTH_SECRET/u);
