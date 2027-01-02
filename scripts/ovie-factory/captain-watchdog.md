@@ -16,6 +16,14 @@ reports.
   (`openai/gpt-6.2-sol`), and the Capy and Linear calls are free.
 - **stop:** this is a permanent captain health signal. Exit review is on
   Dec 28 with the captains.
+- **blue notes:** `captain-watchdog-blue-note.mts` classifies Capy **Needs
+  you** asks. Routine blockers (Gem loopback, Playwright WebKit 2287, Python
+  venv, `QUEUE_FREEZE`, locked installs) get up to **two** auto-steer replies
+  per ask key. True Tim Stops (paid Capy credits, secrets, outbound, prod data,
+  live host/network changes) emit `jovie.factory-failure/v1` through
+  `emitFactoryFailure` for the Ovie dashboard — not Slack, not silent blue
+  dots. Optional `factoryThreads` in `captain-watchdog.json` watches extra
+  non-captain threads the same way.
 - **breaker:** 3 fresh stalls in 30 minutes hold every retry and file one
   alert. It closes on the next run below that rate. Each captain gets at most
   3 retries per failure episode, and Tim is alerted once after 2 runs that
@@ -72,8 +80,9 @@ Dec 18 and checks that the code takes the same actions.
 
 - Never switch a captain's model, and never use a paid model, Capy credits or
   the Vercel AI Gateway. A retry resumes the captain on its own model.
-- Never message, interrupt, archive or delete a thread that is `working` or
-  `waiting`.
+- Blue-note **routine** steers may be sent while a thread is `waiting` (or
+  `idle` / `working`). Other steers stay `idle`-only; retries stay `failed`-only.
+- Never archive or delete threads from the watchdog.
 - Never put secrets in Linear, the log or the thread.
 - To change behavior, change `captain-watchdog.mts` and its tests through a
   PR. Never improvise decisions in a run.

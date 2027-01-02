@@ -13,6 +13,10 @@ import {
 import { join } from 'node:path';
 import type { LinearClient } from '../../packages/api-client/linear.ts';
 import {
+  buildFactoryFailure,
+  emitFactoryFailure,
+} from '../lib/factory-failure-event.mjs';
+import {
   type Captain,
   type Decision,
   decide,
@@ -40,7 +44,15 @@ export type CapyThread = {
   queuedAt: string | null;
   updatedAt: string;
   needsYou?: boolean;
-  ask?: unknown;
+  ask?: {
+    key?: string;
+    kind?: string;
+    requestKind?: string;
+    text?: string;
+    message?: string;
+    title?: string;
+  };
+  device?: { name?: string };
 };
 export type Charter = {
   open: number;
@@ -50,8 +62,35 @@ export type Charter = {
 export type Capy = {
   thread(id: string): Promise<CapyThread | null>;
   lastAssistantAt(id: string): Promise<string | null>;
+  lastAskText(id: string): Promise<string | null>;
   send(id: string, text: string, clientKey: string): Promise<void>;
 };
+
+export function askTextFromThread(t: CapyThread | null): string {
+  if (!t?.ask || typeof t.ask !== 'object') return '';
+  const ask = t.ask;
+  for (const field of ['text', 'message', 'title'] as const) {
+    const value = ask[field];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return '';
+}
+
+export function askTextFromMessages(
+  items: { source?: string; text?: string; content?: string }[]
+): string {
+  for (const item of items) {
+    const body = (item.text ?? item.content ?? '').trim();
+    if (!body) continue;
+    if (
+      /needs you|provide a working test environment|add credits|pick a plan|waiting_for_user|input_required|blocked/i.test(
+        body
+      )
+    )
+      return body;
+  }
+  return '';
+}
 type Fetch = typeof fetch;
 
 export function capyClient(
@@ -87,6 +126,14 @@ export function capyClient(
         .filter(m => m.source === 'assistant' && m.createdAt)
         .map(m => m.createdAt as string);
       return times.sort().at(-1) ?? null;
+    },
+    async lastAskText(id) {
+      const page = (await call(
+        `/threads/${encodeURIComponent(id)}/messages?limit=30`
+      )) as {
+        items: { source?: string; text?: string; content?: string }[];
+      } | null;
+      return askTextFromMessages(page?.items ?? []) || null;
     },
     async send(id, text, clientKey) {
       await call(`/threads/${encodeURIComponent(id)}/message`, {
@@ -180,8 +227,15 @@ export function toCaptain(
   entry: RosterEntry,
   t: CapyThread | null,
   said: string | null,
-  charter: Charter
+  charter: Charter,
+  askText: string | null = null
 ): Captain {
+  const inlineAsk = askTextFromThread(t);
+  const resolvedAsk = inlineAsk || (askText?.trim() ?? '');
+  const askKind =
+    t?.ask?.requestKind === 'credits' || t?.ask?.kind === 'credits'
+      ? 'credits'
+      : (t?.ask?.kind ?? t?.ask?.requestKind ?? '');
   return {
     name: entry.name,
     thread: entry.thread,
@@ -191,6 +245,14 @@ export function toCaptain(
     failure: null,
     updatedAt: t?.updatedAt ?? null,
     openAsks: t && (t.ask || t.needsYou) ? 1 : 0,
+    needsYou: t?.needsYou,
+    ask:
+      t?.ask?.key && askKind
+        ? { key: t.ask.key, kind: askKind }
+        : t?.ask?.key
+          ? { key: t.ask.key, kind: askKind || 'conversation' }
+          : undefined,
+    askText: resolvedAsk || undefined,
     awaitingCi: 0,
     queued: Boolean(t?.queuedAt),
     lastMovementAt: latest([said, charter.movedAt]),
@@ -198,6 +260,11 @@ export function toCaptain(
     nextLane: charter.next,
   };
 }
+
+type WatchdogConfig = {
+  captains: RosterEntry[];
+  factoryThreads?: RosterEntry[];
+};
 
 export async function gather(
   roster: RosterEntry[],
@@ -211,17 +278,33 @@ export async function gather(
   const captains: Captain[] = [];
   for (const entry of roster) {
     const t = await capy.thread(entry.thread);
-    const said = t ? await capy.lastAssistantAt(entry.thread) : null;
+    const needsAskText = t && (t.needsYou || t.ask || t.status === 'waiting');
+    const [said, askText] = await Promise.all([
+      t ? capy.lastAssistantAt(entry.thread) : null,
+      needsAskText ? capy.lastAskText(entry.thread) : null,
+    ]);
     captains.push(
       toCaptain(
         entry,
         t,
         said,
-        await charterOf(client, entry.charter, charters, entry.name)
+        await charterOf(client, entry.charter, charters, entry.name),
+        askText
       )
     );
   }
   return { now, captains };
+}
+
+export function mergeRoster(config: WatchdogConfig): RosterEntry[] {
+  const seen = new Set<string>();
+  const merged: RosterEntry[] = [];
+  for (const entry of [...config.captains, ...(config.factoryThreads ?? [])]) {
+    if (seen.has(entry.thread)) continue;
+    seen.add(entry.thread);
+    merged.push(entry);
+  }
+  return merged;
 }
 
 export type Effects = {
@@ -229,6 +312,7 @@ export type Effects = {
   status(thread: string): Promise<string>;
   incident(title: string, body: string): Promise<string>;
   comment(issue: string, body: string): Promise<void>;
+  factoryFailure?(decision: Decision): Promise<void>;
 };
 
 export async function act(
@@ -244,9 +328,14 @@ export async function act(
   const done: string[] = [];
   for (const d of decisions) {
     if ((d.action === 'retry' || d.action === 'steer') && d.message) {
-      const want = d.action === 'retry' ? 'failed' : 'idle';
       const status = await effects.status(d.thread);
-      if (status !== want) {
+      const allowed =
+        d.action === 'retry'
+          ? status === 'failed'
+          : d.kind === 'blue_routine'
+            ? ['idle', 'waiting', 'working'].includes(status)
+            : status === 'idle';
+      if (!allowed) {
         done.push(
           `${d.thread}: ${d.action} skipped, status changed to ${status}`
         );
@@ -258,6 +347,11 @@ export async function act(
         `watchdog-${d.thread}-${extras.now}`
       );
       done.push(`${d.thread}: ${d.action} sent`);
+    } else if (d.action === 'factory_failure') {
+      if (!effects.factoryFailure || !d.factoryFailure)
+        throw new Error('Incomplete factory failure action');
+      await effects.factoryFailure(d);
+      done.push(`${d.thread}: factory_failure emitted`);
     } else if (d.action === 'alert') {
       const id = await effects.incident(
         `Captain watchdog: ${d.captain} (${d.thread}) not recovering`,
@@ -333,8 +427,13 @@ function previousDay(iso: string) {
 }
 
 async function main() {
-  const key = process.env.CAPY_API_KEY;
-  if (!key) throw new Error('Missing CAPY_API_KEY');
+  const key = process.env.CAPY_API_KEY?.trim();
+  if (!key) {
+    console.log(
+      'Captain watchdog: CAPY_API_KEY is not set; exiting without changes.'
+    );
+    return;
+  }
   const dir =
     process.env.CAPTAIN_WATCHDOG_DIR ??
     join(process.cwd(), '.captain-watchdog');
@@ -353,9 +452,10 @@ async function main() {
   }
   const statePath = join(dir, 'state.json');
   const logPath = join(dir, 'log.jsonl');
-  const roster: RosterEntry[] = JSON.parse(
+  const config: WatchdogConfig = JSON.parse(
     readFileSync(new URL('./captain-watchdog.json', import.meta.url), 'utf8')
-  ).captains;
+  );
+  const roster = mergeRoster(config);
   const capy = capyClient(key);
   const client = linear();
   const previous: State = existsSync(statePath)
@@ -410,6 +510,29 @@ async function main() {
           { input: { issueId: found.id, body } },
           { maxAttempts: 1 }
         );
+      },
+      factoryFailure: async d => {
+        if (!d.factoryFailure) return;
+        const runUrl =
+          process.env.GITHUB_SERVER_URL &&
+          process.env.GITHUB_REPOSITORY &&
+          process.env.GITHUB_RUN_ID
+            ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
+            : 'https://github.com/JovieInc/Jovie/actions/workflows/captain-watchdog.yml';
+        const event = buildFactoryFailure({
+          source: `captain-watchdog:blue-note:${d.thread}`,
+          severity: d.factoryFailure.severity,
+          owner: d.factoryFailure.needsTim ? 'tim' : 'jovie-ci',
+          link: runUrl,
+          fingerprint: d.factoryFailure.fingerprint,
+          needsTim: d.factoryFailure.needsTim,
+          detail: `${d.reason}\n\n${d.factoryFailure.detail}\n\nThread: ${d.thread}\nCaptain: ${d.captain}`,
+        });
+        const result = await emitFactoryFailure(event, {
+          env: process.env,
+        });
+        if (result.action === 'invalid')
+          throw new Error(result.errors?.join('; ') ?? 'invalid factory event');
       },
     }
   );

@@ -41,6 +41,7 @@ jobs:
             packages/api-client/cache.ts
             packages/api-client/client.ts
             packages/api-client/contract.ts
+            packages/api-client/gh.ts
             packages/api-client/headers.ts
             packages/api-client/legacy.ts
             packages/api-client/linear.ts
@@ -48,6 +49,15 @@ jobs:
             packages/api-client/providers.json
             packages/api-client/store.ts
             packages/api-client/types.ts
+            scripts/lib/automation-liveness-decisions.mjs
+            scripts/lib/automation-registry.mjs
+            scripts/lib/factory-failure-event.mjs
+            scripts/lib/factory-projection-red-flag.mjs
+            scripts/lib/factory-ratchet-forecast.mjs
+            scripts/lib/factory-ratchet-named.mjs
+            scripts/lib/factory-ratchet-paths.mjs
+            scripts/lib/factory-ratchet-registry.mjs
+            scripts/lib/factory-ratchet-serialize.mjs
             scripts/lib/linear-cooldown-transport.mjs
             scripts/lib/linear-cooldown.mjs
             scripts/lib/linear-issue-evidence.mjs
@@ -61,6 +71,7 @@ jobs:
             scripts/lib/remediation-resolution.mjs
             scripts/lib/remediation-signal.mjs
             scripts/lib/workflow-outcome-proof.mjs
+            scripts/ovie-factory/captain-watchdog-blue-note.mts
             scripts/ovie-factory/captain-watchdog-run.mts
             scripts/ovie-factory/captain-watchdog.json
             scripts/ovie-factory/captain-watchdog.mts

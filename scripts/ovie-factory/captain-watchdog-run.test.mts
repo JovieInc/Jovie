@@ -225,8 +225,74 @@ test('public thread fields map onto the snapshot without inventing failure text'
     'the public API has no failure text, so failures alert instead of retrying'
   );
   assert.equal(failed.openAsks, 1);
+  assert.equal(failed.needsYou, true);
   assert.equal(failed.queued, true);
   assert.equal(failed.lastMovementAt, '2026-12-18T09:30:00.000Z');
+});
+
+test('blue-note steer sends while a thread is waiting', async () => {
+  const steer: Decision = {
+    captain: 'Worker',
+    thread: 'JOVI-9',
+    charter: null,
+    outcome: 'steered',
+    kind: 'blue_routine',
+    action: 'steer',
+    reason: 'routine',
+    message: 'Watchdog blue-note steer',
+    line: '',
+  };
+  const { calls, effects } = recorder({ 'JOVI-9': 'waiting' });
+  const done = await act(
+    [steer],
+    {
+      now: '2026-12-18T10:00:00.000Z',
+      breakerTripped: false,
+      rollup: null,
+      models: {},
+    },
+    effects
+  );
+  assert.deepEqual(done, ['JOVI-9: steer sent']);
+  assert.equal(calls.length, 1);
+});
+
+test('factory_failure action delegates to the effect seam', async () => {
+  const emitted: string[] = [];
+  const decision: Decision = {
+    captain: 'Worker',
+    thread: 'JOVI-9',
+    charter: null,
+    outcome: 'alerted',
+    kind: 'blue_tim_stop',
+    action: 'factory_failure',
+    reason: 'paid credits',
+    message: null,
+    factoryFailure: {
+      fingerprint: 'captain-watchdog-blue-JOVI-9-credits',
+      detail: 'detail',
+      needsTim: true,
+      severity: 'P0',
+    },
+    line: '',
+  };
+  const done = await act(
+    [decision],
+    {
+      now: '2026-12-18T10:00:00.000Z',
+      breakerTripped: false,
+      rollup: null,
+      models: {},
+    },
+    {
+      ...recorder().effects,
+      factoryFailure: async d => {
+        emitted.push(d.factoryFailure?.fingerprint ?? '');
+      },
+    }
+  );
+  assert.deepEqual(done, ['JOVI-9: factory_failure emitted']);
+  assert.deepEqual(emitted, ['captain-watchdog-blue-JOVI-9-credits']);
 });
 
 test('capy client reads threads, newest assistant message and sends queued messages', async () => {
@@ -357,6 +423,7 @@ test('gather skips message reads for missing threads', async () => {
       reads.push(id);
       return null;
     },
+    lastAskText: async () => null,
     send: async () => {},
   };
   const snap = await gather(

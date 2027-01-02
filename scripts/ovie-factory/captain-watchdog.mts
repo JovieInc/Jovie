@@ -13,6 +13,13 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import {
+  type BlueClassification,
+  blueNoteSteerMessage,
+  classifyBlueNote,
+  factoryFailureFingerprint,
+  MAX_BLUE_AUTO_STEERS,
+} from './captain-watchdog-blue-note.mts';
 
 export type Status =
   | 'working'
@@ -30,6 +37,9 @@ export type Captain = {
   failure: { code: string; message: string } | null;
   updatedAt: string | null;
   openAsks: number;
+  needsYou?: boolean;
+  ask?: { key: string; kind: string };
+  askText?: string;
   awaitingCi: number;
   queued: boolean;
   lastMovementAt: string | null;
@@ -54,13 +64,27 @@ export type Kind =
   | 'none'
   | 'model_unavailable'
   | 'gateway_402'
+  | 'blue_routine'
+  | 'blue_tim_stop'
   | 'waiting_on_tim'
   | 'waiting_on_ci'
   | 'idle_with_work'
   | 'no_movement'
   | 'unknown';
-export type Outcome = 'ok' | 'stalled' | 'fixed' | 'steered' | 'alerted';
-export type Action = 'none' | 'retry' | 'steer' | 'alert' | 'wait';
+export type Outcome =
+  | 'ok'
+  | 'stalled'
+  | 'fixed'
+  | 'steered'
+  | 'alerted'
+  | 'waiting_on_tim';
+export type Action =
+  | 'none'
+  | 'retry'
+  | 'steer'
+  | 'alert'
+  | 'factory_failure'
+  | 'wait';
 export type Decision = {
   captain: string;
   thread: string;
@@ -70,6 +94,12 @@ export type Decision = {
   action: Action;
   reason: string;
   message: string | null;
+  factoryFailure?: {
+    fingerprint: string;
+    detail: string;
+    needsTim: boolean;
+    severity: 'P0' | 'P1' | 'P2';
+  };
   line: string;
 };
 
@@ -83,7 +113,7 @@ const BREAKER_WINDOW_MS = 30 * 60_000;
 const MINUTE = 60_000;
 
 const GATEWAY =
-  /\b402\b|payment required|ai gateway|insufficient (?:credits|balance|funds)|out of credits/i;
+  /\b402\b|payment required|ai gateway|insufficient[_ ]credits|insufficient (?:credits|balance|funds)|out of credits|need Capy credits|none left|out of cloud machine time|add credits or pick a plan to resume/i;
 const TRANSIENT =
   /doesn'?t serve this model|model (?:is )?not supported|not supported when using codex|model[^.]{0,40}\b(?:not available|unavailable)|model_not_found|overloaded|rate[ -]?limit|too many requests|temporarily unavailable|service unavailable|\b(?:429|503)\b/i;
 
@@ -116,6 +146,87 @@ function retryText(c: Captain, attempt: number) {
 
 function steerText(c: Captain) {
   return `Watchdog steer: you are idle with ${c.openCharterWork} open item(s) on ${c.charter} and no question waiting on Tim. Next lane: ${c.nextLane ?? 'the highest-priority open item on your charter'}. Pick it up, or post the blocker on ${c.charter}.`;
+}
+
+function blueSignals(c: Captain): Parameters<typeof classifyBlueNote>[0] {
+  return {
+    needsYou: c.needsYou,
+    status: c.status,
+    askKind: c.ask?.kind,
+    failureText: c.failure ? `${c.failure.code} ${c.failure.message}` : '',
+    askText: c.askText,
+  };
+}
+
+function handleBlueNote(
+  c: Captain,
+  classification: BlueClassification,
+  nowIso: string,
+  push: (
+    outcome: Outcome,
+    kind: Kind,
+    action: Action,
+    reason: string,
+    message?: string | null,
+    factoryFailure?: Decision['factoryFailure']
+  ) => void,
+  episode: (key: string) => Entry
+) {
+  if (classification.bucket === 'none') return false;
+  if (classification.bucket === 'routine') {
+    const entry = episode(`blue:routine:${c.ask?.key ?? classification.kind}`);
+    if (entry.tries >= MAX_BLUE_AUTO_STEERS) {
+      push(
+        'stalled',
+        'blue_routine',
+        'wait',
+        `${classification.summary}; ${MAX_BLUE_AUTO_STEERS} auto-steers already sent`
+      );
+      return true;
+    }
+    entry.tries += 1;
+    entry.lastTryAt = nowIso;
+    push(
+      'steered',
+      'blue_routine',
+      'steer',
+      `blue-note routine (${classification.kind}): ${classification.summary}`,
+      blueNoteSteerMessage(c.thread, classification)
+    );
+    return true;
+  }
+  const entry = episode(`blue:stop:${c.ask?.key ?? classification.kind}`);
+  if (entry.alerted) {
+    push(
+      'waiting_on_tim',
+      'blue_tim_stop',
+      'wait',
+      `${classification.summary}; Tim Stop already filed`
+    );
+    return true;
+  }
+  entry.alerted = true;
+  const fingerprint = factoryFailureFingerprint(c.thread, c.ask?.key ?? null);
+  push(
+    'alerted',
+    'blue_tim_stop',
+    'factory_failure',
+    `Tim Stop (${classification.kind}): ${classification.summary}`,
+    null,
+    {
+      fingerprint,
+      detail: [
+        classification.summary,
+        c.askText ? `Ask: ${c.askText.slice(0, 500)}` : null,
+        c.charter ? `Charter: ${c.charter}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      needsTim: classification.needsTim,
+      severity: classification.kind === 'paid_credits' ? 'P0' : 'P1',
+    }
+  );
+  return true;
 }
 
 export function decide(
@@ -156,7 +267,8 @@ export function decide(
       kind: Kind,
       action: Action,
       reason: string,
-      message: string | null = null
+      message: string | null = null,
+      factoryFailure?: Decision['factoryFailure']
     ) =>
       decisions.push({
         captain: c.name,
@@ -167,6 +279,7 @@ export function decide(
         action,
         reason,
         message,
+        ...(factoryFailure ? { factoryFailure } : {}),
         line: `${c.name} (${c.thread}): ${outcome} — ${reason}`,
       });
     const healthy = (kind: Kind, reason: string) => {
@@ -261,7 +374,18 @@ export function decide(
       continue;
     }
 
-    if (c.status === 'waiting' || c.openAsks > 0) {
+    if (c.status === 'waiting' || c.openAsks > 0 || c.needsYou) {
+      const substantive =
+        Boolean(c.needsYou) ||
+        Boolean(c.ask?.kind) ||
+        Boolean(c.askText?.trim());
+      if (!substantive) {
+        healthy('waiting_on_tim', `waiting on Tim (${c.openAsks} open ask(s))`);
+        continue;
+      }
+      const classification = classifyBlueNote(blueSignals(c));
+      if (handleBlueNote(c, classification, snapshot.now, push, episode))
+        continue;
       healthy('waiting_on_tim', `waiting on Tim (${c.openAsks} open ask(s))`);
       continue;
     }
