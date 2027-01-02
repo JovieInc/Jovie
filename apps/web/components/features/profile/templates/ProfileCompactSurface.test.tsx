@@ -210,12 +210,10 @@ function renderSurface(
 describe('ProfileCompactSurface', () => {
   it('exposes one full-width scroll region to keyboard users', () => {
     const { container } = renderSurface();
-    const region = screen.getByRole('region', {
-      name: `${artist.name} profile content`,
-    });
-    expect([...container.querySelectorAll('.overflow-y-auto')]).toEqual([
-      region,
-    ]);
+    const name = `${artist.name} profile content`;
+    const region = screen.getByRole('region', { name });
+    const scrollers = container.querySelectorAll('.overflow-y-auto');
+    expect([...scrollers]).toEqual([region]);
     expect(region).toHaveClass('-mx-(--page-pad)', 'px-(--page-pad)');
     expect(region.tabIndex).toBe(0);
     region.focus();
@@ -591,7 +589,6 @@ describe('ProfileCompactSurface', () => {
 
   it('bleeds the Music scrollport to the shell edge and locks horizontal panning', () => {
     renderSurface({ activeMode: 'listen' });
-
     const scrollRegion = screen.getByTestId('profile-content-scroll');
     expect(scrollRegion.className).toContain('-mx-(--page-pad)');
     expect(scrollRegion.className).toContain('px-(--page-pad)');
@@ -602,7 +599,6 @@ describe('ProfileCompactSurface', () => {
 
   it('keeps the chrome, identity header, and content regions in the responsive layout contract', () => {
     renderSurface();
-
     expect(screen.getByTestId('profile-cover')).toHaveClass(
       'pointer-events-none',
       'absolute',
@@ -613,7 +609,7 @@ describe('ProfileCompactSurface', () => {
     expect(
       within(scroll).getByTestId('profile-identity-header')
     ).toBeInTheDocument();
-    expect(screen.getByTestId('profile-content-scroll')).toHaveClass(
+    expect(scroll).toHaveClass(
       'profile-home-content-scroll',
       'min-h-0',
       'flex-1',

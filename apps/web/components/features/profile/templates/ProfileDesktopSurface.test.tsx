@@ -551,21 +551,7 @@ describe('ProfileDesktopSurface', () => {
   });
 
   it('chains overscroll to the document instead of trapping the wheel (JOV-7412)', () => {
-    render(
-      <ProfileDesktopSurface
-        artist={artist}
-        socialLinks={[]}
-        contacts={contacts}
-        drawerOpen={false}
-        drawerView='menu'
-        activeMode='profile'
-        onDrawerOpenChange={vi.fn()}
-        onDrawerViewChange={vi.fn()}
-        onOpenMenu={vi.fn()}
-        onPlayClick={vi.fn()}
-        profileHref='/timwhite'
-      />
-    );
+    renderDesktopSurface();
 
     const scrollPane = screen.getByTestId('profile-desktop-content-scroll');
     expect(scrollPane).toHaveClass('overflow-y-auto', 'overscroll-auto');
