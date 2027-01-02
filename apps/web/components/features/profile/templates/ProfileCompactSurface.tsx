@@ -858,7 +858,7 @@ export function ProfileCompactSurface({
           {allowFanCapture && showSubscriptionConfirmedBanner ? (
             <SubscriptionConfirmedBanner />
           ) : null}
-          <div
+          <section
             className={cn(
               'profile-content-scroll-region overflow-y-auto overscroll-contain md:overscroll-auto',
               (publicPhone || isHomeMode || isMusicMode || usesPanes) &&
@@ -871,7 +871,8 @@ export function ProfileCompactSurface({
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'
             )}
             data-testid='profile-content-scroll'
-            tabIndex={isHomeMode ? undefined : 0}
+            aria-label={`${artist.name} profile content`}
+            tabIndex={renderMode === 'interactive' ? 0 : undefined}
           >
             <ProfileIdentityHeader
               publicPhone={standalone}
@@ -929,7 +930,7 @@ export function ProfileCompactSurface({
               </>
             )}
             {!creditInPane && credit}
-          </div>
+          </section>
         </div>
       </div>
       {renderMode !== 'preview' && renderInteractiveOverlays ? (

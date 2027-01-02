@@ -58,6 +58,7 @@ import {
   SWEEP_OVERLAY_WIDTHS,
   SWEEP_RESIZE_STEP,
 } from '../utils/viewport-sweep-plan';
+import { checkProfileScroll } from './viewport-sweep-scroll';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -79,8 +80,7 @@ const GOLDEN_PATH_PAGES = [
 ] as const;
 const GOLDEN_PATH_WIDTHS = [320, 390, 768, 1024, 1440] as const;
 
-// Every test below fits the config's default per-test timeout: one test per
-// width, per tab, per resize segment and per route/width combination.
+checkProfileScroll(PROFILE_VARIANTS.rail);
 const RESIZE_SEGMENT_SIZE = 8;
 const MENU_RESIZE_SEGMENT_SIZE = 7;
 const GOLDEN_RESIZE_SEGMENT_SIZE = 5;

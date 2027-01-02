@@ -225,6 +225,24 @@ function renderDesktopSurface(
 }
 
 describe('ProfileDesktopSurface', () => {
+  const modes = ['profile', 'listen', 'tour', 'about'] as const;
+  it.each(modes)('has one keyboard scroll region in %s', activeMode => {
+    const { container } = renderDesktopSurface({ activeMode });
+    const name = `${artist.name} profile content`;
+    const region = screen.getByRole('region', { name });
+    const panes = container.querySelectorAll('.overflow-y-auto');
+    expect([...panes]).toEqual([region]);
+    const surface = screen.getByTestId('profile-desktop-surface');
+    expect(surface).toHaveClass('w-full');
+    expect(region).toHaveClass('flex-1', 'min-h-0');
+    expect(region.tabIndex).toBe(activeMode === 'profile' ? -1 : 0);
+    region.focus();
+    expect(region).toHaveFocus();
+    for (const key of ['PageDown', ' ', 'End']) {
+      expect(fireEvent.keyDown(region, { key })).toBe(true);
+    }
+  });
+
   beforeEach(() => {
     mockUseIsAuthenticated.mockReturnValue(false);
     mockGetCanonicalProfileDSPs.mockReturnValue([SPOTIFY_PROFILE_DSP]);
@@ -535,21 +553,7 @@ describe('ProfileDesktopSurface', () => {
   });
 
   it('chains overscroll to the document instead of trapping the wheel (JOV-7412)', () => {
-    render(
-      <ProfileDesktopSurface
-        artist={artist}
-        socialLinks={[]}
-        contacts={contacts}
-        drawerOpen={false}
-        drawerView='menu'
-        activeMode='profile'
-        onDrawerOpenChange={vi.fn()}
-        onDrawerViewChange={vi.fn()}
-        onOpenMenu={vi.fn()}
-        onPlayClick={vi.fn()}
-        profileHref='/timwhite'
-      />
-    );
+    renderDesktopSurface();
 
     const scrollPane = screen.getByTestId('profile-desktop-content-scroll');
     expect(scrollPane).toHaveClass('overflow-y-auto', 'overscroll-auto');
