@@ -4,12 +4,22 @@ import { classifyCrossFamilyChanges } from '../cross-family-change-risk.mjs';
 
 const BASE = '262c4e67b710f27c4bd7c7ba4719266f5a49ff37';
 const HEAD = '64bf2f68579600a9bb7f4eb071c10fbd66825959';
-const row = (filename, additions, deletions, status = 'modified') => ({
+const row = (
+  filename,
+  additions,
+  deletions,
+  status = 'modified',
+  patch = ''
+) => ({
   filename,
   additions,
   deletions,
   status,
+  patch,
 });
+const linePatch = (added, removed = 'const className = "old";') =>
+  `@@ -1 +1 @@\n-${removed}\n+${added}`;
+const cosmeticPatch = linePatch('const className = "new";');
 const classify = (files, headSha = HEAD, baseSha = BASE) =>
   classifyCrossFamilyChanges(
     { baseSha, headSha, count: files.length, files },
@@ -39,7 +49,32 @@ const everydayPulls = [
     '1758fd06cc61a868ff4306bf5f996d2a9a94c2ae',
     [
       row('apps/web/components/features/release/ActionDial.test.tsx', 17, 0),
-      row('apps/web/components/features/release/ActionDial.tsx', 2, 2),
+      row(
+        'apps/web/components/features/release/ActionDial.tsx',
+        2,
+        2,
+        'modified',
+        [
+          '@@ -243,7 +243,7 @@ export function ActionDial({',
+          '           live.current.selectionHaptic();',
+          '         }',
+          '         if (',
+          '-          !picker &&',
+          '+          !(picker || releaseReel) &&',
+          "           !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches",
+          '         ) {',
+          '           pulse();',
+          '@@ -263,7 +263,7 @@ export function ActionDial({',
+          '       engine.destroy();',
+          '       engineRef.current = null;',
+          '     };',
+          '-  }, [count, reducedMotion, paint, pulse, picker, wrap]);',
+          '+  }, [count, reducedMotion, paint, pulse, picker, releaseReel, wrap]);',
+          ' ',
+          '   useLayoutEffect(() => {',
+          "     paint(positionRef.current, engineRef.current?.currentState ?? 'idle');",
+        ].join('\n')
+      ),
       row(
         'apps/web/components/features/release/ActionDial.wheel.test.tsx',
         44,
@@ -172,11 +207,100 @@ for (const filename of [
   'apps/web/components/guide/CardContract.test.tsx',
   'apps/web/components/guide/CardReviewPolicy.spec.tsx',
   'apps/web/components/guide/Card.css',
-  'apps/web/components/guide/Card.tsx',
   'apps/web/components/guide/CardCatalog.png',
   'docs/testing/coverage-guide.md',
 ]) {
   test(`ordinary edit remains everyday: ${filename}`, () => {
     assert.equal(classify([row(filename, 10, 1)]).reason, 'everyday');
+  });
+}
+
+for (const filename of [
+  'apps/web/constants/plans.ts',
+  'apps/web/data/product-truth/public-access-flags.ts',
+  'apps/web/hooks/useClerkSafe.tsx',
+  'apps/web/components/molecules/UpgradeButton.tsx',
+  'apps/web/components/atoms/InvisibleTurnstile.tsx',
+  'apps/web/components/organisms/CookieBannerSection.tsx',
+  'apps/web/components/organisms/CookieModal.tsx',
+  'apps/web/components/organisms/CreateProfileDialog.tsx',
+  'apps/web/components/organisms/PageAccountBoundary.tsx',
+  'apps/web/components/features/tracking/JoviePixel.tsx',
+  'apps/web/components/features/alerts/AlertGrowthLanding.tsx',
+  'apps/web/components/marketing/MarketingOfferSummary.tsx',
+  'apps/web/components/features/library/library-add-version-upload.ts',
+  'apps/web/lib/images/validate-magic-bytes.ts',
+  'apps/web/public/sw.js',
+  'apps/web/components/guide/compile.ts',
+  'apps/web/components/guide/index.html',
+  'apps/web/components/guide/prepare.py',
+  'apps/web/components/guide/ResetCAPTCHA.tsx',
+  'apps/web/components/guide/PermissionFlags.tsx',
+  'apps/web/components/guide/FlagPicker.tsx',
+  'apps/web/components/guide/ProfileEditor.tsx',
+  'apps/web/app/(marketing)/offers/page.tsx',
+  'packages/ui/src/Providers.tsx',
+]) {
+  test(`allowlist holds ${filename}`, () => {
+    assert.equal(
+      classify([row(filename, 1, 1, 'modified', cosmeticPatch)]).sensitive,
+      true
+    );
+  });
+}
+
+const marketingScreen = 'apps/web/components/marketing/LandingHero.tsx';
+for (const [name, patch] of Object.entries({
+  'a payment call': linePatch('void startPayment();'),
+  'a sign-in call': linePatch('void signIn();'),
+  'a customer-data fetch': linePatch('void fetch("/api/customers");'),
+  'a cookie write': linePatch('document.cookie = "seen=1";'),
+  'a server action': linePatch('"use server";'),
+  'a removed auth call': linePatch('return null;', 'return useSession();'),
+  'an environment variable': linePatch(
+    'const mode = process.env.NEXT_PUBLIC_MODE;'
+  ),
+  'a browser storage call': linePatch('sessionStorage.setItem("seen", "1");'),
+  'a tracking call': linePatch('trackEvent("shown");'),
+  'a library import': linePatch('import Thing from "@/lib/thing";'),
+  'a relative hook import': linePatch(
+    'import { useThing } from "../../hooks/use-thing";'
+  ),
+  'a multiline API import':
+    '@@ -1,3 +1,3 @@\n import {\n-  former,\n+  next,\n } from "@/app/api/example";',
+  'a server-only import': linePatch('import "server-only";'),
+  'a missing patch': '',
+  'a cut-off patch': '@@ -1,2 +1,2 @@\n-previous\n+next',
+})) {
+  test(`screen with ${name} holds`, () => {
+    assert.equal(
+      classify([row(marketingScreen, 1, 1, 'modified', patch)]).sensitive,
+      true
+    );
+  });
+}
+
+test('screen with fewer changed lines than GitHub counts holds', () => {
+  assert.equal(
+    classify([row(marketingScreen, 2, 1, 'modified', cosmeticPatch)]).sensitive,
+    true
+  );
+});
+
+for (const filename of [
+  marketingScreen,
+  'apps/web/components/marketing/PublicProfilePreview.tsx',
+  'apps/web/app/(home)/page.tsx',
+  'apps/web/app/(marketing)/showcase/page.tsx',
+  'apps/web/app/brand/page.tsx',
+  'apps/web/app/demo/page.tsx',
+  'apps/web/app/ui/page.tsx',
+  'packages/ui/src/Card.tsx',
+]) {
+  test(`complete cosmetic patch stays everyday: ${filename}`, () => {
+    assert.equal(
+      classify([row(filename, 1, 1, 'modified', cosmeticPatch)]).reason,
+      'everyday'
+    );
   });
 }

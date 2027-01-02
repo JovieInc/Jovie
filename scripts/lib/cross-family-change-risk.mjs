@@ -44,6 +44,18 @@ const TEST_SUPPORT =
 const CODE_FILE = /\.(?:[cm]?[jt]sx?|py|go|rs|swift|sh|rb|java|kts?)$/i;
 const ACCEPTANCE_CODE_NAME =
   /(?:^|[\/._-])(?:contracts?|polic(?:y|ies)|rules?|guards?|gates?|ledgers?|census|catalogs?|quarantines?|invariants?|thresholds?|coverage|audits?|certified|approvals?|receipts?)(?=[\/._-]|$)/i;
+const EVERYDAY_ASSET = /\.(?:md|css|avif|gif|ico|jpe?g|png|svg|webp)$/i;
+const SCREEN_PATH =
+  /^(?:apps\/web\/(?:components|app\/(?:\(home\)|\(marketing\)|brand|demo|ui))|packages\/ui)\/.+\.tsx$/i;
+const SCREEN_SENSITIVE_NAME =
+  /\b(?:accounts?|alerts?|clerk|turnstile|captcha|cookies?|consent|tracking|pixels?|analytics|upgrades?|plans?|offers?|prices?|subscribe|subscriptions?|referrals?|claims?|uploads?|downloads?|permissions?|access|flags?|admins?|operators?|settings?|providers?)\b/;
+const PROFILE_WRITE_NAME =
+  /\b(?:add|create|creation|edit|editing|editor|new|save|update|delete|remove)\b/;
+const SENSITIVE_SCREEN_LINE =
+  /\b(?:fetch(?:ed|es|ing)?|requests?|axios|xml http request|ajax|quer(?:y|ies)|mutations?|actions?|server|auth(?:entication|orization)?|sign (?:in|up|out)|sign(?:in|up|out)|log (?:in|out)|login|logout|sessions?|clerk|payments?|billing|checkout|stripe|plans?|pricing|subscribe|subscriptions?|entitlements?|cookies?|storage|indexed db|indexeddb|env|environment variables?|tracking|track(?:ed|ing)?|analytics|pixels?|gtag|posthog|mixpanel|telemetry|beacon)\b/;
+const SENSITIVE_SCREEN_IMPORT =
+  /(?:['"`]|\/)(?:lib|actions?|hooks|api)(?=\/|['"`])/i;
+const PATCH_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/;
 
 function isRepoPath(path) {
   return (
@@ -72,6 +84,85 @@ function isAcceptanceCode(path) {
         .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
         .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     )
+  );
+}
+
+function words(value) {
+  return value
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[^a-z0-9]+/gi, ' ')
+    .toLowerCase();
+}
+
+function isEverydayScreenPath(path) {
+  if (!SCREEN_PATH.test(path)) return false;
+  const name = words(path);
+  return (
+    !SCREEN_SENSITIVE_NAME.test(name) &&
+    !(/\bprofiles?\b/.test(name) && PROFILE_WRITE_NAME.test(name))
+  );
+}
+
+function hasEverydayScreenPatch({ patch, additions, deletions }) {
+  if (
+    typeof patch !== 'string' ||
+    !patch ||
+    !Number.isSafeInteger(additions) ||
+    !Number.isSafeInteger(deletions) ||
+    additions < 0 ||
+    deletions < 0 ||
+    additions + deletions === 0
+  ) {
+    return false;
+  }
+
+  let added = 0;
+  let removed = 0;
+  let oldRemaining = 0;
+  let newRemaining = 0;
+  let inHunk = false;
+  let afterContent = false;
+  for (const line of patch.replace(/\r?\n$/, '').split(/\r?\n/)) {
+    const header = PATCH_HEADER.exec(line);
+    if (header) {
+      if (oldRemaining || newRemaining) return false;
+      oldRemaining = Number(header[2] ?? 1);
+      newRemaining = Number(header[4] ?? 1);
+      if (
+        !Number.isSafeInteger(oldRemaining) ||
+        !Number.isSafeInteger(newRemaining) ||
+        (!oldRemaining && !newRemaining)
+      ) {
+        return false;
+      }
+      inHunk = true;
+      afterContent = false;
+      continue;
+    }
+    if (line === '\\ No newline at end of file' && afterContent) {
+      afterContent = false;
+      continue;
+    }
+
+    const marker = line[0];
+    if (!inHunk || ![' ', '+', '-'].includes(marker)) return false;
+    const content = line.slice(1);
+    if (marker !== '+') oldRemaining -= 1;
+    if (marker !== '-') newRemaining -= 1;
+    if (oldRemaining < 0 || newRemaining < 0) return false;
+    if (SENSITIVE_SCREEN_IMPORT.test(content)) return false;
+    if (marker !== ' ' && SENSITIVE_SCREEN_LINE.test(words(content)))
+      return false;
+    if (marker === '+') added += 1;
+    if (marker === '-') removed += 1;
+    afterContent = true;
+  }
+  return (
+    oldRemaining === 0 &&
+    newRemaining === 0 &&
+    added === additions &&
+    removed === deletions
   );
 }
 
@@ -148,6 +239,17 @@ export function classifyCrossFamilyChanges(changedFiles, expectedHead) {
   );
   if (held) return { sensitive: true, reason: held.class, path: held.path };
   if (risk.unknown) return { sensitive: true, reason: 'unknown-risk' };
+  for (const file of files) {
+    for (const path of [file.filename, file.previous_filename]) {
+      if (!path || TEST_FILE.test(path) || EVERYDAY_ASSET.test(path)) continue;
+      if (!isEverydayScreenPath(path)) {
+        return { sensitive: true, reason: 'outside-everyday-allowlist', path };
+      }
+      if (!hasEverydayScreenPatch(file)) {
+        return { sensitive: true, reason: 'screen-patch-unverified', path };
+      }
+    }
+  }
   return { sensitive: false, reason: 'everyday', path: files[0].filename };
 }
 
