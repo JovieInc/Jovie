@@ -7,7 +7,7 @@
  * entry in that one list or it only gets an owner issue. `plan` (CLI mode)
  * is pure; `apply` upserts the Linear owner issue via the existing intake
  * primitive, validates the mutated quarantine ledger and opens a DRAFT PR
- * with the ledger evidence. An auto-managed entry older than the 14-day cap
+ * with the ledger evidence. An auto-managed entry older than the 24h SLA cap
  * escalates to the owning area's agent lane — never Tim.
  */ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -21,7 +21,8 @@ import { upsertLinearIssueByTitleFingerprint } from './lib/linear-issue-intake.m
 const REPO = 'JovieInc/Jovie';
 const QUARANTINE_LEDGER = 'apps/web/tests/quarantine.json';
 const BRANCH_PREFIX = 'codex/quarantine-heal-flip-';
-export const FLIP_QUARANTINE_CAP_DAYS = 14;
+/** JOV-18684: align flip-driven auto-quarantine with the 24h fix-or-delete SLA. */
+export const FLIP_QUARANTINE_CAP_DAYS = 1;
 const DAY = 86400000;
 const RUN_OPTS = {
   encoding: 'utf8',
@@ -146,7 +147,7 @@ export function buildFlipQuarantinePlan({
           `Heads: ${offender.heads.join(', ')}`,
           `Runs: ${runUrls(offender)}`,
           `Evidence window first flip: ${offender.firstAt} last flip: ${offender.lastAt}`,
-          'The test still runs non-blocking with alerts while quarantined; exit needs 50 clean executions after the last failure plus 7 stable days, or the 14-day age cap escalates to the owning agent (never Tim).',
+          'The test still runs non-blocking with alerts while quarantined; exit needs 50 clean executions after the last failure plus 7 stable days, or the 24h SLA cap escalates to the owning agent (never Tim).',
         ].join('\n'),
       },
     });
@@ -240,7 +241,7 @@ export async function applyFlipQuarantinePlan({
           ({ entry, evidence }) =>
             `Added: ${entry.path} — ${evidence.flips} same-(head, base) rerun flips in 7d across heads ${evidence.heads.join(', ')}; runs ${evidence.failedRunIds.join(', ')}.`
         ),
-        'Feeds the existing quarantine list (apps/web/tests/quarantine.json); no second list. The test still runs non-blocking with alerts while quarantined. Exit needs 50 clean executions after the last failure plus 7 stable days; the 14-day age cap escalates to the owning agent.',
+        'Feeds the existing quarantine list (apps/web/tests/quarantine.json); no second list. The test still runs non-blocking with alerts while quarantined. Exit needs 50 clean executions after the last failure plus 7 stable days; the 24h SLA cap escalates to the owning agent.',
         '<!-- customer-changelog/v1 {"releaseWorthy":false} -->',
       ].join('\n\n')
     );

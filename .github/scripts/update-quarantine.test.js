@@ -119,14 +119,18 @@ test('missing observations and old quarantine age never certify clean execution'
   const l = ledger([entry({ consecutiveSuccesses: 49 })]);
   assert.deepEqual(apply(l, report()).ledger, l);
 });
-test('three distinct verified successful retries admit a tracked unit quarantine', () => {
-  const result = apply(ledger(), report(flakes()));
+test('one verified flaky retry admits a tracked unit quarantine with 24h expiry (JOV-18684)', () => {
+  const result = apply(ledger(), report(flakes().slice(0, 1)));
   assert.deepEqual(result.added, [FILE]);
   assert.equal(result.ledger.entries[0].fixIssueUrl, ISSUE);
   assert.equal(result.ledger.entries[0].consecutiveSuccesses, 0);
+  assert.equal(
+    result.ledger.entries[0].expiresAt,
+    new Date(NOW + 86400000).toISOString().slice(0, 10)
+  );
 });
-test('deterministic failures, two runs and untracked flakes cannot admit', () => {
-  for (const rows of [flakes({ outcome: 'failed' }), flakes().slice(0, 2)])
+test('deterministic failures and untracked flakes cannot admit', () => {
+  for (const rows of [flakes({ outcome: 'failed' }), []])
     assert.equal(apply(ledger(), report(rows)).added.length, 0);
   for (const issues of [
     {},

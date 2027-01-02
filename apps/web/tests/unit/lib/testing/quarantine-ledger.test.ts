@@ -7,6 +7,10 @@ import {
   isQuarantineLedgerValid,
   parseQuarantineLedger,
 } from '@/lib/testing/quarantine-ledger';
+import {
+  expiredQuarantineViolations,
+  formatQuarantineSlaFailureMessage,
+} from '@/lib/testing/quarantine-sla';
 import { calendarDeadlineClock } from '@/tests/utils/calendar-deadline-clock';
 
 // Fixture ledgers are read on a fixed clock so their expiry dates never lapse.
@@ -222,5 +226,37 @@ describe('quarantine ledger', () => {
     expect(formatQuarantineValidationReport(parsed)).toContain(
       'Quarantine ledger is valid'
     );
+  });
+
+  it('reports 24h SLA violations for expired ledger entries (JOV-18684)', () => {
+    const now = new Date('2027-01-02T12:00:00.000Z');
+    const violations = expiredQuarantineViolations(
+      [
+        {
+          path: 'apps/web/tests/e2e/example.spec.ts',
+          expiresAt: '2027-01-01',
+          fixIssueUrl: 'https://linear.app/jovie/issue/JOV-18684',
+        },
+      ],
+      now
+    );
+    expect(violations).toEqual([
+      'apps/web/tests/e2e/example.spec.ts (expired 2027-01-01; fix or remove — https://linear.app/jovie/issue/JOV-18684)',
+    ]);
+    expect(formatQuarantineSlaFailureMessage(violations)).toContain(
+      'Quarantine 24h SLA violated'
+    );
+    expect(
+      expiredQuarantineViolations(
+        [
+          {
+            path: 'apps/web/tests/unit/fresh.test.ts',
+            expiresAt: '2027-01-03',
+            fixIssueUrl: 'https://linear.app/jovie/issue/JOV-1',
+          },
+        ],
+        now
+      )
+    ).toEqual([]);
   });
 });

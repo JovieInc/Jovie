@@ -124,7 +124,7 @@ test('deduplicates a root-cause signature and maps only the canonical Linear rec
 test('partial, skipped, legacy, insufficient and changed-hash executions cannot file a quarantine incident', async () => {
   for (const kind of ['partial', 'skipped', 'legacy', 'insufficient', 'hash']) {
     const f = fixture();
-    if (kind === 'insufficient') f.bundles.pop();
+    if (kind === 'insufficient') f.bundles.length = 0;
     if (kind === 'partial')
       f.bundles[0].artifacts[0].reports[0].complete = false;
     if (kind === 'skipped')
@@ -251,23 +251,24 @@ test('verified retry artifacts file one signature and idempotent recurrence comm
   assert.equal(f.comments.length, 2);
 });
 
-test('ten shard copies of one retry and terminal failures remain diagnostic, not filing candidates', async () => {
+test('one verified retry is a filing candidate even across shards; terminal failures are not', async () => {
   const f = await filingFixture();
   const records = Array.from({ length: 10 }, (_, i) => ({
     ...f.records[0],
     artifactShard: String(i),
   }));
-  for (const sample of [
-    records,
-    f.records.map(row => ({ ...row, kind: 'failure' })),
-  ]) {
-    const clusters = clusterFailureRecords(sample, now);
-    assert.equal(clusters.length, 1);
-    assert.equal(clusters[0].quarantineCandidate, false);
-    f.options.clusters.clusters = clusters;
-    assert.deepEqual(await fileReportedFlakeClusters(f.options), {});
-    assert.equal(f.created.size, 0);
-  }
+  const shardClusters = clusterFailureRecords(records, now);
+  assert.equal(shardClusters.length, 1);
+  assert.equal(shardClusters[0].quarantineCandidate, true);
+  f.options.clusters.clusters = shardClusters;
+  await fileReportedFlakeClusters(f.options);
+  assert.equal(f.created.size, 1);
+
+  const failures = f.records.map(row => ({ ...row, kind: 'failure' }));
+  const failureClusters = clusterFailureRecords(failures, now);
+  assert.equal(failureClusters[0].quarantineCandidate, false);
+  f.options.clusters.clusters = failureClusters;
+  assert.deepEqual(await fileReportedFlakeClusters(f.options), {});
 });
 
 test('partial, skipped, legacy and terminal execution receipts cannot create successful retry signatures', async () => {
@@ -321,7 +322,7 @@ test('malformed, stale, duplicate or foreign signature evidence fails before any
         o.clusters.clusters[0].flakyAttempts24h[1];
     },
     o => {
-      o.clusters.clusters[0].flakyAttempts24h.pop();
+      o.clusters.clusters[0].flakyAttempts24h = [];
     },
   ]) {
     const f = await filingFixture();

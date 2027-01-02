@@ -43,7 +43,11 @@ export default defineConfig({
         userAgent: devices['iPhone 13'].userAgent + ' Instagram 360.0.0.0.0',
         browserName: 'webkit',
         launchOptions: { executablePath: webkit.executablePath() },
+        // WebKit + in-app UA needs longer scroll/click budgets (JOV-18684).
+        actionTimeout: 15_000,
+        navigationTimeout: 15_000,
       },
+      expect: { timeout: 10_000 },
     },
   ],
 });

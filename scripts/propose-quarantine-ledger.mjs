@@ -128,7 +128,7 @@ export function proposeQuarantineLedger({
       [
         `Reconcile verified execution evidence collected at source ${sourceHead}.`,
         `Added: ${JSON.stringify(result.added)}. Released: ${JSON.stringify(result.unquarantined)}.`,
-        'The guarded writer requires three successful flaky retry attempts within 24 hours to add a file, and 50 distinct clean executions after the last failure plus seven stable days to release an automatically managed file. Manual entries are preserved; skipped, stale, partial or missing evidence cannot authorize release.',
+        'The guarded writer quarantines on the first verified flaky retry in 24 hours (JOV-18684) with a 24h fix-or-delete expiry, and releases after 50 distinct clean executions after the last failure plus seven stable days. Manual entries are preserved; skipped, stale, partial or missing evidence cannot authorize release.',
         'This draft changes only the quarantine ledger. Normal review, source checks and native combined-head CI are required before landing. Linear issues are not closed by proposing a ledger change.',
         '<!-- customer-changelog/v1 {"releaseWorthy":false} -->',
       ].join('\n\n')

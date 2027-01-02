@@ -25,7 +25,8 @@ export const LEDGER_SCHEMA = 'jovie-flake-ledger/v1';
 export const FLIP_WINDOW_MS = 7 * DAY;
 export const RETRY_WINDOW_MS = DAY;
 export const MAX_RETRIES_PER_WINDOW = 1;
-export const MIN_FLIPS_FOR_QUARANTINE = 2;
+/** JOV-18684: first same-(head, base) flip is enough to propose quarantine. */
+export const MIN_FLIPS_FOR_QUARANTINE = 1;
 export const BULK_WINDOW_MS = 10 * 60000;
 export const BULK_MIN_RUNS = 5;
 const SHA = /^[a-f0-9]{40}$/;

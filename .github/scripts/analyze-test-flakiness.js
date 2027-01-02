@@ -32,7 +32,8 @@ const MERGE_GROUP_ARTIFACT_LIMIT = 12; // Max merge_group runs to scan (queue-on
 // these runs: a PR's terminal failures stay deterministic, never flakiness.
 const SOURCE_VALIDATION_RUN_LIMIT = 20;
 const QUARANTINE_WINDOW_HOURS = 24; // Rolling window for quarantine candidacy
-const QUARANTINE_MIN_OCCURRENCES = 3; // Flakes in window -> quarantine candidate
+// JOV-18684: first verified flaky retry in window -> quarantine candidate (see update-quarantine.js).
+const QUARANTINE_MIN_OCCURRENCES = 1;
 const FLAKY_FAILURE_THRESHOLD = 5; // % failure rate to flag as flaky
 const FLAKY_RETRY_THRESHOLD = 10; // % retry rate to flag as flaky
 const HIGH_FLAKINESS_THRESHOLD = 5; // Number of flaky tests to trigger alert

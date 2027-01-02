@@ -207,7 +207,9 @@ test('an existing active proposal blocks duplicate ledger changes', () => {
 
 test('insufficient execution evidence creates no commit, push or draft', () => {
   const f = fixture();
-  f.report.observations.pop();
+  // JOV-18684: one verified flaky retry quarantines; clearing all observations
+  // is the insufficient-evidence case (formerly one pop sufficed when min was 3).
+  f.report.observations = [];
   writeFileSync(
     join(f.root, 'quarantine-evidence.json'),
     JSON.stringify(f.report)

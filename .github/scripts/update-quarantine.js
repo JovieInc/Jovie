@@ -6,6 +6,10 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const DAY = 86400000;
+/** JOV-18684: quarantine on first verified flaky retry in the rolling window. */
+const AUTO_QUARANTINE_MIN_FLAKY_RUN_ATTEMPTS = 1;
+/** JOV-18684: hard fix-or-delete SLA for auto-managed quarantine entries. */
+const AUTO_QUARANTINE_SLA_MS = DAY;
 const REPOSITORY = 'JovieInc/Jovie';
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const text = x => typeof x === 'string' && x.trim().length > 0;
@@ -189,8 +193,12 @@ function updateQuarantine(ledger, report, issues, options) {
     let entry = next.entries.find(
       x => x.kind === mapped.kind && x.path === mapped.path
     );
-    // Three run attempts, not three shards or deterministic failures.
-    if (flakes.length >= 3 && !entry && LINEAR.test(issues[file] || '')) {
+    // Distinct run attempts, not shards or deterministic failures.
+    if (
+      flakes.length >= AUTO_QUARANTINE_MIN_FLAKY_RUN_ATTEMPTS &&
+      !entry &&
+      LINEAR.test(issues[file] || '')
+    ) {
       entry = {
         id: `auto-${crypto.createHash('sha256').update(file).digest('hex').slice(0, 16)}`,
         ...mapped,
@@ -201,7 +209,9 @@ function updateQuarantine(ledger, report, issues, options) {
             ? `pnpm --filter @jovie/web exec vitest run ${mapped.path}`
             : `pnpm --filter @jovie/web exec playwright test ${mapped.path.slice(9)} --project=chromium`,
         fixIssueUrl: issues[file],
-        expiresAt: new Date(options.now + 30 * DAY).toISOString().slice(0, 10),
+        expiresAt: new Date(options.now + AUTO_QUARANTINE_SLA_MS)
+          .toISOString()
+          .slice(0, 10),
         quarantinedAt: new Date(options.now).toISOString(),
         lastSeenFlakyAt: flakes.at(-1).runAt,
         consecutiveSuccesses: 0,
@@ -310,4 +320,7 @@ module.exports = {
   updateQuarantine,
   processQuarantine,
   validateLedger,
+  AUTO_QUARANTINE_MIN_FLAKY_RUN_ATTEMPTS,
+  AUTO_QUARANTINE_SLA_MS,
+  DAY,
 };

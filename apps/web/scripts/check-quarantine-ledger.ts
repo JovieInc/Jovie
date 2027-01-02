@@ -7,6 +7,10 @@ import {
   isQuarantineLedgerValid,
   parseQuarantineLedger,
 } from '@/lib/testing/quarantine-ledger';
+import {
+  expiredQuarantineViolations,
+  formatQuarantineSlaFailureMessage,
+} from '@/lib/testing/quarantine-sla';
 
 const ledgerPath = resolve(process.cwd(), 'tests/quarantine.json');
 
@@ -17,6 +21,14 @@ function main() {
   console.log(formatQuarantineValidationReport(parsed));
 
   if (!isQuarantineLedgerValid(parsed)) {
+    process.exit(1);
+  }
+
+  const slaMessage = formatQuarantineSlaFailureMessage(
+    expiredQuarantineViolations(parsed.ledger.entries)
+  );
+  if (slaMessage) {
+    console.error(slaMessage);
     process.exit(1);
   }
 }
