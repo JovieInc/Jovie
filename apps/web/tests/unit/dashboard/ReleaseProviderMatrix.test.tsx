@@ -201,62 +201,9 @@ vi.mock('@/features/dashboard/atoms/DashboardHeaderActionGroup', () => ({
 
 vi.mock(
   '@/features/dashboard/organisms/release-provider-matrix/ReleaseTable',
-  () => ({
-    ReleaseTable: ({
-      rowMode,
-      onTrackClick,
-      releases,
-      onEdit,
-      canGenerateAlbumArt,
-      onGenerateAlbumArt,
-      isSmartLinkLocked,
-    }: {
-      rowMode?: string;
-      onTrackClick?: (track: { id: string; releaseId: string }) => void;
-      releases: Array<{ id: string; title?: string }>;
-      onEdit?: (release: { id: string; title?: string }) => void;
-      canGenerateAlbumArt?: boolean;
-      onGenerateAlbumArt?: (release: { id: string; title?: string }) => void;
-      isSmartLinkLocked?: (releaseId: string) => boolean;
-    }) => (
-      <div data-testid='release-table' data-mode={rowMode}>
-        ids:{releases.map(release => release.id).join(',')}
-        <div data-testid='locked-release-links'>
-          {releases
-            .filter(release => isSmartLinkLocked?.(release.id))
-            .map(release => release.id)
-            .join(',')}
-        </div>
-        {releases.map(release => (
-          <React.Fragment key={release.id}>
-            <button
-              type='button'
-              onClick={() =>
-                onTrackClick?.({ id: 'one', releaseId: release.id })
-              }
-            >
-              track-{release.id}
-            </button>
-            <button
-              type='button'
-              data-testid={`edit-release-${release.id}`}
-              onClick={() => onEdit?.(release)}
-            >
-              edit-{release.id}
-            </button>
-            {canGenerateAlbumArt && onGenerateAlbumArt ? (
-              <button
-                type='button'
-                aria-label={`Generate Album Art For ${release.title}`}
-                onClick={() => onGenerateAlbumArt(release)}
-              >
-                Generate Album Art
-              </button>
-            ) : null}
-          </React.Fragment>
-        ))}
-      </div>
-    ),
+  async () => ({
+    ReleaseTable: (await import('./release-provider-matrix-mocks'))
+      .MockReleaseTable,
   })
 );
 

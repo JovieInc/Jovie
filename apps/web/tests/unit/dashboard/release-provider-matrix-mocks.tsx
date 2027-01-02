@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+
 /**
  * Stand-ins for the release create flow in ReleaseProviderMatrix tests: the
  * header's create and sync buttons, and the post-create release plan modal
@@ -99,3 +101,57 @@ export const MockReleasePlanWizard = ({
       )}
     </div>
   ) : null;
+
+export const MockReleaseTable = ({
+  rowMode,
+  onTrackClick,
+  releases,
+  onEdit,
+  canGenerateAlbumArt,
+  onGenerateAlbumArt,
+  isSmartLinkLocked,
+}: {
+  rowMode?: string;
+  onTrackClick?: (track: { id: string; releaseId: string }) => void;
+  releases: Array<{ id: string; title?: string }>;
+  onEdit?: (release: { id: string; title?: string }) => void;
+  canGenerateAlbumArt?: boolean;
+  onGenerateAlbumArt?: (release: { id: string; title?: string }) => void;
+  isSmartLinkLocked?: (releaseId: string) => boolean;
+}) => (
+  <div data-testid='release-table' data-mode={rowMode}>
+    ids:{releases.map(release => release.id).join(',')}
+    <div data-testid='locked-release-links'>
+      {releases
+        .filter(release => isSmartLinkLocked?.(release.id))
+        .map(release => release.id)
+        .join(',')}
+    </div>
+    {releases.map(release => (
+      <Fragment key={release.id}>
+        <button
+          type='button'
+          onClick={() => onTrackClick?.({ id: 'one', releaseId: release.id })}
+        >
+          track-{release.id}
+        </button>
+        <button
+          type='button'
+          data-testid={`edit-release-${release.id}`}
+          onClick={() => onEdit?.(release)}
+        >
+          edit-{release.id}
+        </button>
+        {canGenerateAlbumArt && onGenerateAlbumArt ? (
+          <button
+            type='button'
+            aria-label={`Generate Album Art For ${release.title}`}
+            onClick={() => onGenerateAlbumArt(release)}
+          >
+            Generate Album Art
+          </button>
+        ) : null}
+      </Fragment>
+    ))}
+  </div>
+);
