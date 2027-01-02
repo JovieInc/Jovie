@@ -98,20 +98,28 @@ function useStuckToScrollTop(
     if (!strip || !scroll) return;
     const phone = scroll.closest<HTMLElement>('[data-public-phone]');
     if (isStuck && phone) phone.dataset.dock = 'true';
+    let frame: number | undefined;
     const onScroll = () => {
       if (!scroll.closest('[data-public-phone]')) return;
       if (scroll.scrollTop <= 0) {
         setIsStuck(false);
-      } else if (
-        !isStuck &&
-        strip.getBoundingClientRect().top <= scroll.getBoundingClientRect().top
-      ) {
-        setIsStuck(true);
+      } else if (!isStuck && frame === undefined) {
+        frame = requestAnimationFrame(() => {
+          frame = undefined;
+          if (
+            scroll.scrollTop > 0 &&
+            strip.getBoundingClientRect().top <=
+              scroll.getBoundingClientRect().top
+          ) {
+            setIsStuck(true);
+          }
+        });
       }
     };
     onScroll();
     scroll.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
       scroll.removeEventListener('scroll', onScroll);
       if (phone) delete phone.dataset.dock;
     };

@@ -8,7 +8,7 @@ afterEach(() => {
 
 it.each([true, false])(
   'docks on tap and Back with one Safari probe report (phone known at mount: %s)',
-  phoneAtMount => {
+  async phoneAtMount => {
     type Notify = (entries: Partial<IntersectionObserverEntry>[]) => void;
     let notify: Notify = vi.fn();
     vi.stubGlobal(
@@ -54,20 +54,23 @@ it.each([true, false])(
         },
       ])
     );
-    const move = (top: number) => {
+    const move = async (top: number) => {
       scroll.scrollTop = top;
       fireEvent.scroll(scroll);
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
     };
-    move(100);
+    await move(100);
     expect(phone).not.toHaveAttribute('data-dock');
-    move(204);
+    await move(204);
     expect(phone).toHaveAttribute('data-dock', 'true');
-    move(805);
-    move(100);
+    await move(805);
+    await move(100);
     expect(phone).toHaveAttribute('data-dock', 'true');
-    move(0);
+    await move(0);
     expect(phone).not.toHaveAttribute('data-dock');
-    move(204);
+    await move(204);
     expect(phone).toHaveAttribute('data-dock', 'true');
   }
 );
