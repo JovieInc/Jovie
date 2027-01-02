@@ -20,3 +20,19 @@ export const COMMAND_PALETTE_COPY = {
     { href: APP_ROUTES.PRICING, label: 'Pricing' },
   ],
 } as const;
+
+export const CLAIM_PROFILE = 'Claim your profile';
+
+export const SEARCH_STORY = {
+  title: 'Two keys to anywhere.',
+  support: 'Press Command and K, then type where you’re going.',
+  find: {
+    title: 'A few letters are enough.',
+    support: 'It finds the page, or the song.',
+  },
+  ask: {
+    title: 'Ask from the same box.',
+    support: 'Pick one, and Jovie opens it in chat.',
+  },
+  close: { title: 'Less looking. More making.', support: 'Your page is free.' },
+} as const;

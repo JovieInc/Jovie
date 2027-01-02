@@ -787,14 +787,31 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
+      ),
+      approvedBinding(
+        'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
+        'feature-layout',
+        undefined,
+        'search-find'
+      ),
+      approvedBinding(
+        'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
+        'feature-layout',
+        undefined,
+        'search-ask'
+      ),
+      approvedVariantBinding(
+        'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
+        'cta',
+        'final-single-claim'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
-      source: 'Command palette ships on /product/command-palette',
+      source: 'CommandPaletteLanding mounts the Search product story',
       notes:
-        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live command palette. Cmd+K filters routes and skills from the workspace registry. An empty query shows five items in each group. Pen identity is explicitly unknown. No visual admission.',
+        'The centered hero mounts the interactive command palette. Two wide feature layouts show finding a release and asking Jovie. The final section offers one claim action. Section bindings only; no visual approval.',
     },
     status: 'active',
     specVersion: '1.5.0',
