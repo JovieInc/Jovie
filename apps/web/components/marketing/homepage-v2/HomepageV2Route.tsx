@@ -136,6 +136,7 @@ function HomepageV2Hero() {
                       aria-hidden='true'
                       inert
                       className='homepage-v2-hero__demo-scale pointer-events-none absolute left-0 top-0'
+                      data-marketing-heading-matrix-decorative
                     >
                       <DemoPublicProfileSurface />
                     </div>

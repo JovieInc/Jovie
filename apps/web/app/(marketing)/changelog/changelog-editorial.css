@@ -296,7 +296,7 @@
   /* pen iekBP: Fira Code 80px w650 lh 1.05 ls -2.4 → 48px narrow.
      650 has no registered step; bold (680) is the closest. Mono family
      resolves to the repo --font-mono stack (Fira Code is not bundled). */
-  font-size: clamp(var(--text-5xl), 5.6vw, 5rem); /* 48px → 80px @1440 */
+  font-size: clamp(var(--text-2xl), 5.6vw, var(--text-5xl));
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.03em;
   line-height: 1.05;

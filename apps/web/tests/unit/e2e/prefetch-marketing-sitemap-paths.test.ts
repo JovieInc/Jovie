@@ -80,4 +80,29 @@ describe('readMarketingSitemapPathnamesFromPublicDir', () => {
       readMarketingSitemapPathnamesFromPublicDir(publicDir).sort()
     ).toEqual(['/', '/blog/hello', '/pricing']);
   });
+
+  it('keeps JSON feed urls in the raw sitemap inventory', () => {
+    const publicDir = fixturePublicDir(
+      `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://jov.ie/sitemap-0.xml</loc></sitemap>
+</sitemapindex>`,
+      `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://jov.ie/changelog</loc></url>
+  <url><loc>https://jov.ie/changelog/feed.json</loc></url>
+  <url><loc>https://jov.ie/changelog/whats-new.json</loc></url>
+  <url><loc>https://jov.ie/engineering/feed.json</loc></url>
+</urlset>`
+    );
+
+    expect(
+      readMarketingSitemapPathnamesFromPublicDir(publicDir).sort()
+    ).toEqual([
+      '/changelog',
+      '/changelog/feed.json',
+      '/changelog/whats-new.json',
+      '/engineering/feed.json',
+    ]);
+  });
 });

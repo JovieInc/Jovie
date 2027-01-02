@@ -1658,6 +1658,8 @@
   "tests/unit/e2e/golden-path-money-user.test.ts",
   "tests/unit/e2e/golden-path-tasks-gate.test.ts",
   "tests/unit/e2e/golden-path-tracking.test.ts",
+  "tests/unit/e2e/heading-line-limits.test.ts",
+  "tests/unit/e2e/marketing-heading-html-routes.test.ts",
   "tests/unit/e2e/marketing-heading-matrix-routes.test.ts",
   "tests/unit/e2e/mobile-overflow-navigation.test.ts",
   "tests/unit/e2e/noauth-playwright-config.test.ts",

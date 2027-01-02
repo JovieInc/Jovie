@@ -7,6 +7,10 @@ import {
 } from '@/data/marketing/routeManifest';
 import { measureHeadings } from './utils/heading-line-limits';
 import {
+  defaultMarketingHeadingContentTypeProbe,
+  filterMarketingHeadingRoutesByResponseContentType,
+} from './utils/marketing-heading-html-routes';
+import {
   filterBaselineToRoutes,
   filterVolatileMarketingHeadingRoutes,
   type HeadingMatrixScope,
@@ -41,7 +45,18 @@ async function allMarketingRoutes() {
   expect(locations).toContain('/');
   for (const path of locations)
     if (prefixes.some(prefix => path.startsWith(prefix))) result.add(path);
-  return filterVolatileMarketingHeadingRoutes([...result]);
+  const volatile = await filterVolatileMarketingHeadingRoutes([...result]);
+  const baseUrl = process.env.BASE_URL;
+  if (!baseUrl?.trim()) {
+    throw new Error(
+      'BASE_URL is required so the heading matrix can drop non-HTML sitemap routes'
+    );
+  }
+  return filterMarketingHeadingRoutesByResponseContentType(
+    volatile,
+    pathname => defaultMarketingHeadingContentTypeProbe(baseUrl, pathname),
+    headingMatrixConcurrency()
+  );
 }
 
 function matrixNavigationWait(_scope: HeadingMatrixScope) {
@@ -162,10 +177,69 @@ async function checkRouteOnFreshPage(
   page.setDefaultTimeout(scope === 'pr' ? 60_000 : 90_000);
   try {
     return await checkRoute(page, route, scope);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`marketing heading matrix route ${route}: ${detail}`, {
+      cause: error,
+    });
   } finally {
     await page.close();
   }
 }
+
+test('marketing heading decorative marker does not exempt visible headings', async ({
+  page,
+}) => {
+  await page.setContent(`
+    <main>
+      <div data-marketing-heading-matrix-decorative>
+        <h2 style="width:60px;overflow:hidden">Misplaced marker</h2>
+      </div>
+    </main>
+  `);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const items = await page.evaluate(measureHeadings);
+  expect(items.map(i => i.text)).toContain('Misplaced marker');
+});
+
+test('marketing heading decorative preview exemption', async ({ page }) => {
+  await page.setContent(`
+    <main>
+      <h1>Page title</h1>
+      <div data-marketing-heading-matrix-decorative inert>
+        <h2 style="width:60px;overflow:hidden">Night Ferry inside phone</h2>
+      </div>
+      <div inert style="width:60px;overflow:hidden">
+        <h2>Inert but counted</h2>
+      </div>
+    </main>
+  `);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const items = await page.evaluate(measureHeadings);
+  expect(items.map(i => i.text)).toEqual(['Page title', 'Inert but counted']);
+});
+
+test('marketing heading line assembly avoids duplicate tokens', async ({
+  page,
+}) => {
+  await page.setContent(
+    '<main><h1 style="text-wrap:balance;max-width:18rem">Free smart links from the terminal.</h1></main>'
+  );
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+  });
+  const items = await page.evaluate(measureHeadings);
+  const joined = items[0]?.lines.join(' ') ?? '';
+  expect(joined).not.toMatch(/(\w{2,})\1/);
+  expect(joined).toContain('terminal');
+});
 
 test('marketing heading deliberate-red', async ({ page }) => {
   await page.setContent(

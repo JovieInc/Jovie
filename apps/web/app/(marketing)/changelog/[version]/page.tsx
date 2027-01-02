@@ -265,8 +265,8 @@ export default async function ChangelogReleasePage({
             </ol>
           </nav>
 
-          <div className='mt-8 flex flex-wrap items-center gap-5'>
-            <h1 className='changelog-version-identity line-clamp-2 font-mono text-primary-token'>
+          <div className='mt-8 flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-center'>
+            <h1 className='changelog-version-identity marketing-h1-max-two-lines min-w-0 font-mono text-primary-token text-balance'>
               {title}
             </h1>
             <div className='flex flex-col items-start gap-2'>

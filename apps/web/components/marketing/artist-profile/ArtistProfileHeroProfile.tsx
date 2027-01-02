@@ -13,7 +13,11 @@ export function ArtistProfileHeroProfile({
 }: Readonly<{ label: string }>) {
   return (
     <div role='img' aria-label={label} className='ap-hero__profile'>
-      <div inert className='ap-hero__profile-surface'>
+      <div
+        inert
+        className='ap-hero__profile-surface'
+        data-marketing-heading-matrix-decorative
+      >
         <ArtistProfileHeroScreen />
       </div>
     </div>
