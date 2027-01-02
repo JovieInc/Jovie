@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { loadJovieWorkRecordFeed } from '@/lib/activity/jovie-work-record.server';
 import { loadJovieWorkFeed } from '@/lib/activity/load-jovie-work-feed';
 import { withDashboardRoute } from '@/lib/api/with-dashboard-route';
 import { captureError } from '@/lib/error-tracking';
@@ -15,6 +16,8 @@ export const GET = withDashboardRoute(async (ctx, request: NextRequest) => {
     phase: searchParams.get('phase') ?? undefined,
     limit: searchParams.get('limit') ?? undefined,
     range: searchParams.get('range') ?? undefined,
+    include: searchParams.get('include') ?? undefined,
+    result: searchParams.get('result') ?? undefined,
   });
 
   if (!parsed.success) {
@@ -24,7 +27,7 @@ export const GET = withDashboardRoute(async (ctx, request: NextRequest) => {
     );
   }
 
-  const { limit, range, profileId, phase } = parsed.data;
+  const { limit, range, profileId, phase, include, result } = parsed.data;
 
   if (profileId && profileId !== ctx.profile.id) {
     return NextResponse.json(
@@ -34,18 +37,19 @@ export const GET = withDashboardRoute(async (ctx, request: NextRequest) => {
   }
 
   try {
-    const items = await loadJovieWorkFeed({
+    const input = {
       userId: ctx.user.id,
       creatorProfileId: ctx.profile.id,
       limit,
       range,
       phase,
-    });
+    };
+    const body =
+      include || result
+        ? await loadJovieWorkRecordFeed({ ...input, result })
+        : { items: await loadJovieWorkFeed(input) };
 
-    return NextResponse.json(
-      { items },
-      { status: 200, headers: CACHE_HEADERS }
-    );
+    return NextResponse.json(body, { status: 200, headers: CACHE_HEADERS });
   } catch (error) {
     await captureError('Jovie work feed fetch failed', error, {
       route: '/api/dashboard/jovie-work/recent',

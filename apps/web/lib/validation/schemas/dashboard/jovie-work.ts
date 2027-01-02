@@ -5,6 +5,7 @@
  */
 
 import { z } from 'zod';
+import { JOVIE_WORK_RESULTS } from '@/lib/activity/jovie-work-record';
 import { activityRangeSchema } from './activity';
 
 export const recentJovieWorkQuerySchema = z.object({
@@ -15,6 +16,10 @@ export const recentJovieWorkQuerySchema = z.object({
     z.number().int().min(1).max(50)
   ),
   range: activityRangeSchema.optional().default('7d'),
+  /** Adds each item's record and the count of every result. */
+  include: z.enum(['record']).optional(),
+  /** Only work that ended this way. Implies `include=record`. */
+  result: z.enum(JOVIE_WORK_RESULTS).optional(),
 });
 
 export type RecentJovieWorkQueryParams = z.infer<

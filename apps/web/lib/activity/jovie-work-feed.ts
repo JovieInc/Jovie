@@ -497,10 +497,10 @@ export function mapFanNotificationToJovieWorkItem(input: {
   };
 }
 
-export function mergeJovieWorkItems(
-  items: readonly JovieWorkItem[],
+export function mergeJovieWorkItems<T extends { readonly timestamp: string }>(
+  items: readonly T[],
   limit: number
-): JovieWorkItem[] {
+): T[] {
   return [...items]
     .sort((left, right) => right.timestamp.localeCompare(left.timestamp))
     .slice(0, limit);
