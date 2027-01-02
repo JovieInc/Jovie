@@ -13,6 +13,14 @@ const FILE_STATUSES = new Set([
 ]);
 const SENSITIVE_PATHS = [
   /^(\.github|\.capy|\.cursor|ops|scripts|infra|supabase)\//i,
+  /^apps\/web\/(scripts|data\/marketing\/factory|eslint-rules|lib\/a11y-gates)\//i,
+  /^apps\/web\/lib\/ovie\/generated\/performance-invariants-v1\.json$/i,
+  /^docs\/ACCESSIBILITY\.md$/i,
+  /baseline|ratchet|allowlist|exemption|waiver|budget|registry|manifest|snapshot/i,
+  /\.cert\.json$/i,
+  /(^|\/)\.storybook\//i,
+  /(^|\/)(?:\.(?:eslint|prettier|stylelint|babel)rc(?:\.[^/]+)?|\.(?:eslint|prettier|stylelint)ignore)$/i,
+  /(^|\/)(?:(?:tsconfig|jsconfig|biome|turbo|jest|vitest|playwright)\.[^/]+|[^/]*\.config\.[^/]+|(?:makefile|cmakelists\.txt|pytest\.ini|pyproject\.toml|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc))$/i,
   /(^|\/)CODEOWNERS$/i,
   /^apps\/(console|desktop|eve-pilot|extension|ios|macos|ovie)\//i,
   /^apps\/web\/app\/(?!(?:\(home\)|\(marketing\)|brand|demo|ui)\/|globals\.css$)/i,
@@ -26,6 +34,11 @@ const SENSITIVE_PATHS = [
   /(^|\/)(package\.json|vercel\.json|next\.config\.[^/]+|wrangler\.(toml|jsonc?))$/i,
   /merge[-_]?queue|cross[-_]?family|release[-_]?controller|lane[-_]?admission|review[-_]?gate/i,
 ];
+const TEST_FILE =
+  /\.(test|spec)\.[cm]?[jt]sx?$|(?:^|\/)(?:test_[^/]+|[^/]+_test)\.py$|_test\.go$|Tests?\.swift$/i;
+const TEST_TREE = /(^|\/)(?:__tests__|tests?|e2e)\//i;
+const TEST_SUPPORT =
+  /(^|\/)(?:__fixtures__|__mocks__|fixtures|mocks|test[-_](?:utils|helpers|support|harness|setup))\/|(?:^|[\/._-])(?:fixtures?|mocks?|helpers?|setup|(?:test|spec)[._-](?:utils|support|harness|setup))\.[^/.]+$/i;
 
 function isRepoPath(path) {
   return (
@@ -37,6 +50,12 @@ function isRepoPath(path) {
 
 function usableCount(count) {
   return Number.isSafeInteger(count) && count > 0 && count < FILE_LIST_CEILING;
+}
+
+function isTestSupport(path) {
+  return (
+    TEST_SUPPORT.test(path) || (TEST_TREE.test(path) && !TEST_FILE.test(path))
+  );
 }
 
 export function classifyCrossFamilyChanges(changedFiles, expectedHead) {
@@ -55,7 +74,13 @@ export function classifyCrossFamilyChanges(changedFiles, expectedHead) {
   const destinations = new Set();
   const paths = new Set();
   for (const row of files) {
-    const { filename, status, previous_filename: previous } = row ?? {};
+    const {
+      filename,
+      status,
+      previous_filename: previous,
+      additions,
+      deletions,
+    } = row ?? {};
     if (
       !isRepoPath(filename) ||
       destinations.has(filename) ||
@@ -65,13 +90,33 @@ export function classifyCrossFamilyChanges(changedFiles, expectedHead) {
     ) {
       return { sensitive: true, reason: 'changed-files-unreadable' };
     }
+    const testPath = TEST_FILE.test(filename)
+      ? filename
+      : previous && TEST_FILE.test(previous)
+        ? previous
+        : '';
+    if (
+      testPath &&
+      (status === 'removed' ||
+        status === 'renamed' ||
+        !Number.isSafeInteger(additions) ||
+        !Number.isSafeInteger(deletions) ||
+        additions < 0 ||
+        deletions < 0 ||
+        deletions > additions)
+    ) {
+      return { sensitive: true, reason: 'test-coverage-risk', path: testPath };
+    }
     destinations.add(filename);
     paths.add(filename);
     if (previous) paths.add(previous);
   }
 
   for (const path of paths) {
-    if (SENSITIVE_PATHS.some(pattern => pattern.test(path))) {
+    if (
+      isTestSupport(path) ||
+      SENSITIVE_PATHS.some(pattern => pattern.test(path))
+    ) {
       return { sensitive: true, reason: 'sensitive-path', path };
     }
   }
