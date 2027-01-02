@@ -32,7 +32,7 @@ export function DocumentTitle({
         event.preventDefault();
         onEnter();
       }}
-      className='w-full min-w-0 field-sizing-content resize-none bg-transparent text-2xl leading-tight font-semibold tracking-tight wrap-anywhere text-primary-token @2xl:text-3xl'
+      className='w-full min-w-0 field-sizing-content resize-none rounded-md bg-transparent text-2xl leading-tight font-semibold tracking-tight wrap-anywhere text-primary-token @2xl:text-3xl'
     />
   );
 }
@@ -206,7 +206,7 @@ export function useIdeaCapture(
             setBody(event.target.value);
           }}
           placeholder='Write down the idea…'
-          className='min-h-40 resize-y bg-transparent text-base leading-relaxed text-primary-token'
+          className='min-h-40 resize-y rounded-md bg-transparent text-base leading-relaxed text-primary-token'
         />
       </fieldset>
       <div className='flex items-center justify-between gap-3'>

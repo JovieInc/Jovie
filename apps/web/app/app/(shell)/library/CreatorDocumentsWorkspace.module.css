@@ -11,8 +11,10 @@
   }
 }
 
-.workspace :is(textarea, input, [contenteditable="true"]) {
+.body [contenteditable="true"] {
   border-radius: var(--radius-md);
+  padding: 0;
+  overflow-wrap: anywhere;
 }
 
 .workspace :is(textarea, input, [contenteditable="true"]):focus-visible {
@@ -38,11 +40,6 @@
   .workspace :focus-visible {
     outline: 2px solid Highlight;
   }
-}
-
-.body [contenteditable="true"] {
-  padding: 0;
-  overflow-wrap: anywhere;
 }
 
 .body [contenteditable="true"] > :first-child {

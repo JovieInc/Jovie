@@ -515,7 +515,7 @@ function DocumentEditor({
                     setClaimText(event.target.value);
                   }}
                   placeholder='One factual statement from this exact script revision'
-                  className='min-h-20 resize-y bg-transparent text-base sm:text-sm'
+                  className='min-h-20 resize-y rounded-md bg-transparent text-base sm:text-sm'
                 />
                 <div className='grid grid-cols-2 gap-2'>
                   <FixedChoiceField
@@ -565,7 +565,7 @@ function DocumentEditor({
                     setSourceRecordId(event.target.value);
                   }}
                   placeholder='Private memory source record ID'
-                  className='min-w-0 bg-transparent py-1 text-base sm:text-sm'
+                  className='min-w-0 rounded-md bg-transparent py-1 text-base sm:text-sm'
                 />
                 <div className='flex flex-wrap gap-2'>
                   <Button
