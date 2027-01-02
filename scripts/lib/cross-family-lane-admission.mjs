@@ -1,13 +1,25 @@
 /**
- * Admits exact-head Capy reviews without findings when the reviewer is verified
- * cross-family and non-Grok, or explicitly clean and unnamed on an everyday diff.
- * There is no override.
+ * Capy cross-family review rule on top of #30276's parser (JOV-18433 / JOV-18479).
+ * The required check `Capy Cross-Family Review` and merge-queue enroll
+ * controllers both call this module.
+ *
+ * Codex (chatgpt-codex-connector) posts a summary comment and a COMMENTED
+ * review. Capy posts a COMMENTED review. The check accepts an exact-head
+ * capy-ai[bot] review only when it has no findings and names a non-Grok
+ * model, or when the unnamed everyday exception applies. GitHub APPROVE is
+ * not required. Codex is not an accepted reviewer or a fallback.
+ *
+ * Capy login `capy-ai` comes from repo config:
+ * scripts/lib/skill-pack-review-gate.mjs AGENT_REVIEWER = 'capy-ai[bot]'
+ * scripts/lib/auto-ready-provenance.mjs CAPY_PR_AUTHOR = 'capy-ai[bot]'
+ *
+ * There is no warn-only mode and no override flag. A hold fails the check.
  */
 import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
 import {
-  classifyCrossFamilyChanges,
-  readCrossFamilyChangedFiles,
-  readCrossFamilyInlineComments,
+  hasCompleteEverydayReviewEvidence,
+  readEverydayReviewEvidence,
+  readUnnamedCapyModelDeclarations,
 } from './cross-family-change-risk.mjs';
 import {
   evaluateCrossFamilyReviewGate,
@@ -18,15 +30,15 @@ import {
 
 const CODEX_STATE_RE = /<!--\s*codex-review-state:v1\s+(\{[\s\S]*?\})\s*-->/i;
 const CAPY_TRIGGER_RE = /@capy\s+review\b/i;
-const CAPY_ADVISORY_RE = /Advisory review by ([^,\r\n]+), a Capy agent/gi;
-const REVIEWER_IDENTITY_RE =
-  /^[ \t]*Reviewer-(model|provider|family):[ \t]*(\S[^\r\n]*)$/gim;
-const CAPY_UNAVAILABLE_SUFFIX_RE =
-  /\bmodel,[ \t]*exact[ \t]+ID[ \t]+unavailable\b/gi;
+const CAPY_ADVISORY_RE = /Advisory review by ([^,]+), a Capy agent/i;
+const REVIEWER_MODEL_RE = /^\s*Reviewer-model:\s*(.+)\s*$/im;
+const REVIEWER_FAMILY_RE = /^\s*Reviewer-family:\s*(.+)\s*$/im;
+/** Capy subscription reviews when the native model id is not exposed. */
+const CAPY_UNAVAILABLE_MODEL_RE =
+  /\b(OpenAI|Anthropic|Google|xAI|Z\.?AI|Moonshot(?:\s*AI)?)\s+model,\s*exact\s+ID\s+unavailable\b/i;
 const CAPY_SKILL_PACK_RE =
-  /<!--\s*skill-pack-agent-review\/v1\s+(\{[\s\S]*?\})\s*-->/gi;
-const ATTESTATION_RE =
-  /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/gi;
+  /<!--\s*skill-pack-agent-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
+const ATTESTATION_RE = /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
 const CAPY_BADGE_RE =
   /<!--\s*capy-badge:start\s*-->[\s\S]*?<!--\s*capy-badge:end\s*-->/gi;
 const CAPY_NO_ISSUES_RE = /\bCapy found no issues\b/i;
@@ -35,7 +47,6 @@ const CAPY_SUMMARY_FINDINGS_RE =
   /found \d+ potential issues?|needs a change|not approved yet|verdict:\s*not approved/i;
 const CAPY_FINDING_MARKER_RE = /<!--\s*capy:finding:[^>]+\s*-->/i;
 const SHA40 = /^[0-9a-f]{40}$/i;
-const UNVERIFIABLE_CAPY_MODEL = 'unverifiable-model';
 const KNOWN_REVIEWER_FAMILIES = new Set([
   'anthropic',
   'openai',
@@ -54,7 +65,10 @@ export const LANE_CROSS_FAMILY_REVIEWER_LOGINS = Object.freeze([
   CAPY_REVIEWER_LOGIN,
 ]);
 
-/** @param {string} body @returns {{ commitSha: string, status: string } | null} */
+/**
+ * @param {string} body
+ * @returns {{ commitSha: string, status: string } | null}
+ */
 export function parseCodexReviewState(body = '') {
   const match = String(body ?? '').match(CODEX_STATE_RE);
   if (!match) return null;
@@ -75,72 +89,69 @@ export function isCapyReviewerLogin(login) {
   return normalizeReviewerLogin(login) === CAPY_REVIEWER_LOGIN;
 }
 
-function capyProviderModel(provider) {
-  const normalized = String(provider ?? '')
+/**
+ * @param {string} familyWord Matched provider name from Capy unavailable prose.
+ */
+function capyUnavailableModelSlug(familyWord) {
+  const normalized = String(familyWord ?? '')
     .toLowerCase()
     .replace(/\s+/g, '');
-  if (normalized === 'grok') return 'xai/grok';
-  const family =
-    normalized === 'z.ai'
-      ? 'zai'
-      : normalized === 'moonshot'
-        ? 'moonshotai'
-        : normalized;
-  return KNOWN_REVIEWER_FAMILIES.has(family)
-    ? `vercel-ai-gateway/${family}`
-    : UNVERIFIABLE_CAPY_MODEL;
+  if (normalized === 'openai') return 'vercel-ai-gateway/openai';
+  if (normalized === 'anthropic') return 'vercel-ai-gateway/anthropic';
+  if (normalized === 'google') return 'vercel-ai-gateway/google';
+  if (normalized === 'xai') return 'vercel-ai-gateway/xai';
+  if (normalized === 'zai' || normalized === 'z.ai')
+    return 'vercel-ai-gateway/zai';
+  if (normalized === 'moonshot' || normalized === 'moonshotai') {
+    return 'vercel-ai-gateway/moonshotai';
+  }
+  return '';
 }
 
-/** @param {string} body */
-function capyReviewModelDeclarations(body = '') {
-  const text = stripCapyReviewBadge(body);
-  const models = [];
-  for (const [, model] of text.matchAll(CAPY_ADVISORY_RE)) {
-    models.push(model.trim() || UNVERIFIABLE_CAPY_MODEL);
+/**
+ * Model names Capy actually posts: advisory prose, skill-pack receipt, or a
+ * #30276 attestation reviewerModel. "Capy found no issues" names no model.
+ * @param {string} body
+ */
+export function parseCapyReviewModel(body = '') {
+  const text = String(body ?? '');
+  const advisory = text.match(CAPY_ADVISORY_RE);
+  if (advisory?.[1]?.trim()) return advisory[1].trim();
+  const reviewerModel = text.match(REVIEWER_MODEL_RE)?.[1]?.trim();
+  if (reviewerModel) return reviewerModel;
+  const reviewerFamily = text
+    .match(REVIEWER_FAMILY_RE)?.[1]
+    ?.trim()
+    .toLowerCase();
+  if (reviewerFamily && KNOWN_REVIEWER_FAMILIES.has(reviewerFamily)) {
+    return `vercel-ai-gateway/${reviewerFamily}`;
   }
-  const prose = text.replace(REVIEWER_IDENTITY_RE, (_, field, identity) => {
-    const [suffix] = identity.matchAll(CAPY_UNAVAILABLE_SUFFIX_RE);
-    models.push(
-      suffix
-        ? capyProviderModel(identity.slice(0, suffix.index))
-        : field.toLowerCase() === 'model'
-          ? identity.trim()
-          : capyProviderModel(identity)
-    );
-    return '';
-  });
-  for (const match of prose.matchAll(CAPY_UNAVAILABLE_SUFFIX_RE)) {
-    const prefix = prose.slice(Math.max(0, match.index - 80), match.index);
-    const provider = prefix
-      .split(/[\r\n"“(]/)
-      .at(-1)
-      ?.trim()
-      .replace(
-        /^(?:(?:reviewed|generated|run) (?:by|with|using)|the review for this head records) (?:an? )?/i,
-        ''
-      );
-    models.push(capyProviderModel(provider));
+  const unavailable = text.match(CAPY_UNAVAILABLE_MODEL_RE);
+  if (unavailable?.[1]) {
+    const slug = capyUnavailableModelSlug(unavailable[1]);
+    if (slug) return slug;
   }
-  for (const { pattern, key } of [
-    { pattern: CAPY_SKILL_PACK_RE, key: 'reviewer' },
-    { pattern: ATTESTATION_RE, key: 'reviewerModel' },
-  ]) {
-    for (const [, receipt] of text.matchAll(pattern)) {
-      try {
-        const model = JSON.parse(receipt)?.[key];
-        if (typeof model === 'string' && model.trim())
-          models.push(model.trim());
-        else if (model != null) models.push(UNVERIFIABLE_CAPY_MODEL);
-      } catch {
-        models.push(UNVERIFIABLE_CAPY_MODEL);
-      }
+  const receipt = text.match(CAPY_SKILL_PACK_RE);
+  if (receipt) {
+    try {
+      const model = String(JSON.parse(receipt[1])?.reviewer ?? '').trim();
+      if (model) return model;
+    } catch {
+      /* malformed receipt names no model */
     }
   }
-  return models;
-}
-
-export function parseCapyReviewModel(body = '') {
-  return capyReviewModelDeclarations(body)[0] ?? '';
+  const attestation = text.match(ATTESTATION_RE);
+  if (attestation) {
+    try {
+      const model = String(
+        JSON.parse(attestation[1])?.reviewerModel ?? ''
+      ).trim();
+      if (model) return model;
+    } catch {
+      /* malformed attestation names no model */
+    }
+  }
+  return '';
 }
 
 /** @param {string} body */
@@ -155,7 +166,11 @@ export function capyReviewHasFindings(body = '') {
   return CAPY_SUMMARY_FINDINGS_RE.test(stripCapyReviewBadge(body));
 }
 
-/** @param {string} body */
+/**
+ * Live Capy no-findings reviews say "Capy found no issues." A COMMENTED
+ * review without that sentence is treated as findings.
+ * @param {string} body
+ */
 export function capyReviewHasNoFindings(body = '') {
   const text = stripCapyReviewBadge(body);
   if (!text || capyReviewHasFindings(text)) return false;
@@ -182,7 +197,10 @@ export function capyUnresolvedThreadsOnHead(threads, _headSha) {
   return capyUnresolvedFindingThreads(threads);
 }
 
-/** @param {string} model @param {string} writerFamily */
+/**
+ * @param {string} model
+ * @param {string} writerFamily
+ */
 export function capyModelAdmission(model, writerFamily) {
   const name = String(model ?? '').trim();
   if (!name) return { ok: false, reason: 'capy-review-model-missing' };
@@ -212,7 +230,15 @@ function latestCapyReviewAtOnHead(reviews, headSha) {
 }
 
 /**
- * @param {Array<{ isResolved?: boolean, isOutdated?: boolean, comments?: { nodes?: Array<{ author?: { login?: string }, body?: string, originalCommit?: { oid?: string } }> } }> | null | undefined} nodes
+ * @param {Array<{
+ *   isResolved?: boolean,
+ *   isOutdated?: boolean,
+ *   comments?: { nodes?: Array<{
+ *     author?: { login?: string },
+ *     body?: string,
+ *     originalCommit?: { oid?: string },
+ *   }> },
+ * }> | null | undefined} nodes
  */
 export function mapGraphqlReviewThreads(nodes) {
   return (nodes ?? []).map(thread => {
@@ -228,7 +254,13 @@ export function mapGraphqlReviewThreads(nodes) {
 }
 
 /**
- * @param {Pick<Parameters<typeof evaluateCrossFamilyLaneAdmission>[0], 'headSha' | 'comments' | 'reviews' | 'pr'> & { prBody?: string }} input
+ * @param {{
+ *   headSha: string,
+ *   comments?: Array<{ body?: string, authorLogin?: string, createdAt?: string, updatedAt?: string }>,
+ *   reviews?: Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
+ *   prBody?: string,
+ *   pr?: { body?: string },
+ * }} input
  */
 export function crossFamilyReviewInFlight(input) {
   const headSha = String(input.headSha ?? '').toLowerCase();
@@ -239,28 +271,25 @@ export function crossFamilyReviewInFlight(input) {
   for (const comment of input.comments ?? []) {
     const text = String(comment?.body ?? '');
     const triggerAtCandidate = Date.parse(String(comment.createdAt ?? '')) || 0;
-    if (CAPY_TRIGGER_RE.test(text))
-      capyTriggerAt = Math.max(capyTriggerAt, triggerAtCandidate);
+    if (CAPY_TRIGGER_RE.test(text) && triggerAtCandidate >= capyTriggerAt) {
+      capyTriggerAt = triggerAtCandidate;
+    }
   }
-  return Boolean(
+  if (
     capyTriggerAt &&
-      latestCapyReviewAtOnHead(input.reviews, headSha) < capyTriggerAt
-  );
+    latestCapyReviewAtOnHead(input.reviews, headSha) < capyTriggerAt
+  ) {
+    return true;
+  }
+  return false;
 }
 
-function isCurrentCapyCommit(commit, headSha) {
-  const sha = String(commit ?? '').toLowerCase();
-  return !SHA40.test(sha) || sha === headSha;
-}
-
-function capyBodies(input, headSha = '') {
+function capyBodies(input) {
   const bodies = [];
   for (const review of input.reviews ?? []) {
     if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
-    if (headSha && !isCurrentCapyCommit(review.commit_id, headSha)) continue;
     bodies.push(String(review.body ?? ''));
   }
-  // Issue comments have no commit binding, so conflicting declarations hold until removed or corrected.
   for (const comment of input.comments ?? []) {
     if (!isCapyReviewerLogin(comment?.authorLogin ?? '')) continue;
     bodies.push(String(comment.body ?? ''));
@@ -268,12 +297,28 @@ function capyBodies(input, headSha = '') {
   return bodies;
 }
 
-function capyApprovalHolds(input, writerFamily, scopedHead) {
-  const models = capyBodies(input, scopedHead).flatMap(
-    capyReviewModelDeclarations
-  );
-  if (models.length === 0)
+/**
+ * Exact-head clean reviews often omit Reviewer-model; Capy may record provider
+ * only in a follow-up issue comment on the same PR.
+ * @param {string} reviewBody
+ * @param {{ comments?: Array<{ body?: string, authorLogin?: string }>, reviews?: Array<{ user?: { login?: string }, body?: string }> }} input
+ */
+function resolveCapyReviewModel(reviewBody, input) {
+  const model = parseCapyReviewModel(reviewBody);
+  if (model) return model;
+  if (!capyReviewHasNoFindings(reviewBody)) return '';
+  for (const body of capyBodies(input)) {
+    const candidate = parseCapyReviewModel(body);
+    if (candidate) return candidate;
+  }
+  return '';
+}
+
+function capyApprovalHolds(input, writerFamily) {
+  const models = capyBodies(input).map(parseCapyReviewModel).filter(Boolean);
+  if (models.length === 0) {
     return { allowed: false, reason: 'capy-review-model-missing' };
+  }
   for (const model of models) {
     const verdict = capyModelAdmission(model, writerFamily);
     if (!verdict.ok) return { allowed: false, reason: verdict.reason };
@@ -281,10 +326,11 @@ function capyApprovalHolds(input, writerFamily, scopedHead) {
   return null;
 }
 
-function latestCapyExactHeadReview(reviews, headSha) {
+function evaluateCapyExactHeadReview(input, writerFamily) {
+  const headSha = String(input.headSha ?? '').toLowerCase();
   /** @type {null | { state?: string, submitted_at?: string, body?: string }} */
   let latest = null;
-  for (const review of reviews ?? []) {
+  for (const review of input.reviews ?? []) {
     if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
     const state = String(review.state ?? '').toUpperCase();
     if (state !== 'APPROVED' && state !== 'COMMENTED') continue;
@@ -297,12 +343,6 @@ function latestCapyExactHeadReview(reviews, headSha) {
       latest = review;
     }
   }
-  return latest;
-}
-
-function evaluateCapyExactHeadReview(input, writerFamily) {
-  const headSha = String(input.headSha ?? '').toLowerCase();
-  const latest = latestCapyExactHeadReview(input.reviews, headSha);
   if (!latest) return null;
   const state = String(latest.state ?? '').toUpperCase();
   if (
@@ -311,50 +351,49 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
   ) {
     return { allowed: false, reason: 'capy-review-has-findings' };
   }
-  const currentModels = capyReviewModelDeclarations(latest.body ?? '');
-  const scopedHead = currentModels.length ? headSha : '';
-  const topLevelModels = capyBodies(input, scopedHead).flatMap(
-    capyReviewModelDeclarations
-  );
-  const declaredModels = topLevelModels.concat(
-    (input.inlineComments ?? [])
-      .filter(
-        comment =>
-          isCapyReviewerLogin(comment?.user?.login ?? '') &&
-          (!scopedHead ||
-            isCurrentCapyCommit(comment.original_commit_id, scopedHead))
-      )
-      .flatMap(comment => capyReviewModelDeclarations(comment.body))
-  );
-  for (const declared of declaredModels) {
-    const verdict = capyModelAdmission(declared, writerFamily);
-    if (!verdict.ok) return { allowed: false, reason: verdict.reason };
-  }
-  const clean = capyReviewHasNoFindings(latest.body ?? '');
-  const model = currentModels[0] || (clean ? (topLevelModels[0] ?? '') : '');
+  const model = resolveCapyReviewModel(latest.body ?? '', input);
   const verdict = capyModelAdmission(model, writerFamily);
-  const everyday =
-    verdict.reason === 'capy-review-model-missing' &&
-    clean &&
-    !CAPY_FINDING_MARKER_RE.test(latest.body ?? '') &&
-    Array.isArray(input.reviewThreads) &&
-    input.reviewThreads.length < 100 &&
-    Array.isArray(input.inlineComments) &&
-    declaredModels.length === 0 &&
-    input.inlineComments.every(
-      comment =>
-        typeof comment?.body === 'string' &&
-        typeof comment?.user?.login === 'string'
-    ) &&
-    !classifyCrossFamilyChanges(input.changedFiles, headSha).sensitive;
+  let everyday = false;
+  if (
+    !parseCapyReviewModel(latest.body) &&
+    capyReviewHasNoFindings(latest.body)
+  ) {
+    const inline = Array.isArray(input.inlineComments)
+      ? input.inlineComments
+      : [];
+    const bodies = capyBodies(input).concat(
+      inline
+        .filter(comment => isCapyReviewerLogin(comment?.user?.login))
+        .map(comment => comment.body)
+    );
+    const models = bodies.flatMap(body =>
+      readUnnamedCapyModelDeclarations(
+        stripCapyReviewBadge(body),
+        KNOWN_REVIEWER_FAMILIES
+      )
+    );
+    for (const declared of models) {
+      const hold = capyModelAdmission(declared, writerFamily);
+      if (!hold.ok) return { allowed: false, reason: hold.reason };
+    }
+    everyday =
+      verdict.reason === 'capy-review-model-missing' &&
+      !CAPY_FINDING_MARKER_RE.test(latest.body ?? '') &&
+      models.length === 0 &&
+      hasCompleteEverydayReviewEvidence(input, headSha);
+  }
   if (!verdict.ok && !everyday)
     return { allowed: false, reason: verdict.reason };
   const changeRequest = latestChangesRequestedOnHead(input.reviews, headSha);
   if (changeRequest) {
     const crAt = Date.parse(changeRequest.submitted_at ?? '');
     const appAt = Date.parse(String(latest.submitted_at ?? ''));
-    if (!Number.isFinite(appAt) || crAt >= appAt)
-      return { allowed: false, reason: 'request-changes-newer-than-approval' };
+    if (!Number.isFinite(appAt) || crAt >= appAt) {
+      return {
+        allowed: false,
+        reason: 'request-changes-newer-than-approval',
+      };
+    }
   }
   if (everyday) return { allowed: true, reason: 'capy-clean-review-everyday' };
   return {
@@ -380,7 +419,9 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
 export function evaluateCrossFamilyLaneAdmission(input) {
   const pr = input.pr ?? {};
   const headSha = String(input.headSha ?? '').toLowerCase();
-  if (!isAgentPullRequest(pr)) return { allowed: true, reason: 'non-agent-pr' };
+  if (!isAgentPullRequest(pr)) {
+    return { allowed: true, reason: 'non-agent-pr' };
+  }
   if (!SHA40.test(headSha)) {
     return { allowed: false, reason: 'missing-or-invalid-head-sha' };
   }
@@ -425,8 +466,7 @@ export function evaluateCrossFamilyLaneAdmission(input) {
         gate,
       };
     }
-    const scopedHead = hasNamedCapyReview(input, headSha) ? headSha : '';
-    const hold = capyApprovalHolds(input, writerFamily, scopedHead);
+    const hold = capyApprovalHolds(input, writerFamily);
     if (hold) return { ...hold, gate };
     return { allowed: true, reason: gate.reason, gate };
   }
@@ -439,55 +479,17 @@ export function evaluateCrossFamilyLaneAdmission(input) {
   return { allowed: false, reason: gate.reason, gate };
 }
 
-function hasNamedCapyReview(input, head) {
-  return Boolean(
-    parseCapyReviewModel(latestCapyExactHeadReview(input.reviews, head)?.body)
-  );
-}
-
 export async function evaluateCrossFamilyLaneAdmissionWithEvidence(
   input,
   pullPath,
   readJson
 ) {
   const initial = evaluateCrossFamilyLaneAdmission(input);
+  if (initial.reason !== 'capy-review-model-missing' || initial.gate)
+    return initial;
   const head = String(input.headSha ?? '').toLowerCase();
-  const unnamed = initial.reason === 'capy-review-model-missing';
-  const named =
-    initial.allowed &&
-    initial.reason !== 'non-agent-pr' &&
-    hasNamedCapyReview(input, head);
-  if (!unnamed && !named) return initial;
-  const unreadable = {
-    allowed: false,
-    reason: 'capy-inline-evidence-unreadable',
-  };
-  try {
-    const changedFiles = unnamed
-      ? await readCrossFamilyChangedFiles(pullPath, head, readJson)
-      : input.changedFiles;
-    if (unnamed && classifyCrossFamilyChanges(changedFiles, head).sensitive)
-      return initial;
-    const inlineComments = await readCrossFamilyInlineComments(
-      pullPath,
-      readJson
-    );
-    if (
-      named &&
-      !inlineComments?.every(
-        comment =>
-          typeof comment?.body === 'string' &&
-          typeof comment?.user?.login === 'string' &&
-          comment.user.login.trim()
-      )
-    )
-      return unreadable;
-    return evaluateCrossFamilyLaneAdmission({
-      ...input,
-      changedFiles,
-      inlineComments,
-    });
-  } catch {
-    return named ? unreadable : initial;
-  }
+  const evidence = await readEverydayReviewEvidence(pullPath, head, readJson);
+  return evidence
+    ? evaluateCrossFamilyLaneAdmission({ ...input, ...evidence })
+    : initial;
 }

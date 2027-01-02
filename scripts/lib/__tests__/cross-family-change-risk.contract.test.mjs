@@ -20,6 +20,15 @@ const row = (
 const linePatch = (added, removed = 'const className = "old";') =>
   `@@ -1 +1 @@\n-${removed}\n+${added}`;
 const cosmeticPatch = linePatch('const className = "new";');
+const growingTestPatch = (additions, deletions = 0) =>
+  [
+    `@@ -${deletions ? 1 : 0},${deletions} +1,${additions} @@`,
+    ...Array.from(
+      { length: deletions },
+      (_, i) => `-import type { Old${i} } from './fixture';`
+    ),
+    ...Array.from({ length: additions }, () => '+// Adds test coverage.'),
+  ].join('\n');
 const classify = (files, headSha = HEAD, baseSha = BASE) =>
   classifyCrossFamilyChanges(
     { baseSha, headSha, count: files.length, files },
@@ -48,7 +57,13 @@ const everydayPulls = [
     30212,
     '1758fd06cc61a868ff4306bf5f996d2a9a94c2ae',
     [
-      row('apps/web/components/features/release/ActionDial.test.tsx', 17, 0),
+      row(
+        'apps/web/components/features/release/ActionDial.test.tsx',
+        17,
+        0,
+        'modified',
+        growingTestPatch(17)
+      ),
       row(
         'apps/web/components/features/release/ActionDial.tsx',
         2,
@@ -78,12 +93,16 @@ const everydayPulls = [
       row(
         'apps/web/components/features/release/ActionDial.wheel.test.tsx',
         44,
-        1
+        1,
+        'modified',
+        growingTestPatch(44, 1)
       ),
       row(
         'apps/web/tests/e2e/storybook-smart-link-reachability.spec.ts',
         223,
-        1
+        1,
+        'modified',
+        growingTestPatch(223, 1)
       ),
     ],
   ],
@@ -134,7 +153,10 @@ for (const [name, file] of Object.entries({
   });
 }
 
-for (const file of [row(screenTest, 10, 0, 'added'), row(screenTest, 3, 2)])
+for (const file of [
+  row(screenTest, 10, 0, 'added', growingTestPatch(10)),
+  row(screenTest, 3, 2, 'modified', growingTestPatch(3, 2)),
+])
   test(`keeps a ${file.status === 'added' ? 'new' : 'growing'} screen test everyday`, () => {
     assert.equal(classify([file]).reason, 'everyday');
   });
@@ -211,7 +233,11 @@ for (const filename of [
   'docs/testing/coverage-guide.md',
 ]) {
   test(`ordinary edit remains everyday: ${filename}`, () => {
-    assert.equal(classify([row(filename, 10, 1)]).reason, 'everyday');
+    assert.equal(
+      classify([row(filename, 10, 1, 'modified', growingTestPatch(10, 1))])
+        .reason,
+      'everyday'
+    );
   });
 }
 
@@ -329,6 +355,86 @@ test('screen with fewer changed lines than GitHub counts holds', () => {
   assert.equal(
     classify([row(marketingScreen, 2, 1, 'modified', cosmeticPatch)]).sensitive,
     true
+  );
+});
+
+for (const [name, file] of Object.entries({
+  'skip swap': row(
+    screenTest,
+    1,
+    1,
+    'modified',
+    linePatch("it.skip('renders', check);", "it('renders', check);")
+  ),
+  'assertion swap': row(
+    screenTest,
+    1,
+    1,
+    'modified',
+    linePatch('expect(value).toBeTruthy();', 'expect(value).toBe(true);')
+  ),
+  'assertion removed despite a growing test': row(
+    screenTest,
+    2,
+    1,
+    'modified',
+    '@@ -1 +1,2 @@\n-expect(value).toBe(true);\n+// explanatory comment\n+// unrelated comment'
+  ),
+  'missing patch': row(screenTest, 1, 0),
+  'cut-off patch': row(
+    screenTest,
+    2,
+    0,
+    'modified',
+    '@@ -0,0 +1,2 @@\n+// one line'
+  ),
+  'an import line also removing an assertion': row(
+    screenTest,
+    1,
+    1,
+    'modified',
+    linePatch(
+      "import { it } from 'vitest';",
+      "import { it } from 'vitest'; expect(value).toBe(true);"
+    )
+  ),
+})) {
+  test(`ordinary test holds on ${name}`, () => {
+    assert.equal(classify([file]).sensitive, true);
+  });
+}
+
+for (const code of [
+  'test.skip("case", check);',
+  'test.skipIf(condition)("case", check);',
+  'test.runIf(condition)("case", check);',
+  'test.only("case", check);',
+  'it.todo("case");',
+  'test.fixme("case");',
+  'test.fails("case", check);',
+  'xit("case", check);',
+  'xdescribe("suite", run);',
+  'xtest("case", check);',
+  'test.retry(2);',
+  'test.describe.configure({ retries: 2 });',
+]) {
+  for (const status of ['modified', 'added']) {
+    test(`${status} ordinary test holds on ${code}`, () => {
+      const patch = `@@ -0,0 +1 @@\n+${code}`;
+      assert.equal(
+        classify([row(screenTest, 1, 0, status, patch)]).sensitive,
+        true
+      );
+    });
+  }
+}
+
+test('import-only removals with ordinary test additions stay everyday', () => {
+  const patch =
+    "@@ -1,3 +1,3 @@\n import {\n-  former,\n+  next,\n } from 'vitest';";
+  assert.equal(
+    classify([row(screenTest, 1, 1, 'modified', patch)]).reason,
+    'everyday'
   );
 });
 

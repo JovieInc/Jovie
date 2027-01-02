@@ -56,6 +56,83 @@ const SENSITIVE_SCREEN_LINE =
 const SENSITIVE_SCREEN_IMPORT =
   /(?:['"`]|\/)(?:lib|actions?|hooks|api)(?=\/|['"`])/i;
 const PATCH_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/;
+const TEST_CONTROL =
+  /\b(?:skip|skipIf|runIf|only|todo|fixme|fails|xit|xdescribe|xtest|retry|retries)\b(?:['"]\s*\]|['"]?(?:\s*[:.=(]|\s*$))/i;
+const TEST_IMPORT =
+  /^[ \t]*import[ \t]+(?:(?:type[ \t]+)?(?:[\w$]+[ \t]*,[ \t]*)?(?:\{[\w$,\s]*\}|\*[ \t]+as[ \t]+[\w$]+|[\w$]+)\s+from\s+)?(?:'[^'\r\n]+'|"[^"\r\n]+")[ \t]*;?[ \t]*$/gm;
+
+const CAPY_ADVISORY_RE = /Advisory review by ([^,\r\n]+), a Capy agent/gi;
+const REVIEWER_IDENTITY_RE =
+  /^[ \t]*Reviewer-(model|provider|family):[ \t]*(\S[^\r\n]*)$/gim;
+const CAPY_UNAVAILABLE_SUFFIX_RE =
+  /\bmodel,[ \t]*exact[ \t]+ID[ \t]+unavailable\b/gi;
+const CAPY_SKILL_PACK_RE =
+  /<!--\s*skill-pack-agent-review\/v1\s+(\{[\s\S]*?\})\s*-->/gi;
+const ATTESTATION_RE =
+  /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/gi;
+const UNVERIFIABLE_CAPY_MODEL = 'unverifiable-model';
+
+function capyProviderModel(provider, knownFamilies) {
+  const normalized = String(provider ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, '');
+  if (normalized === 'grok') return 'xai/grok';
+  const family =
+    normalized === 'z.ai'
+      ? 'zai'
+      : normalized === 'moonshot'
+        ? 'moonshotai'
+        : normalized;
+  return knownFamilies.has(family)
+    ? `vercel-ai-gateway/${family}`
+    : UNVERIFIABLE_CAPY_MODEL;
+}
+
+export function readUnnamedCapyModelDeclarations(text, knownFamilies) {
+  const models = [];
+  for (const [, model] of text.matchAll(CAPY_ADVISORY_RE)) {
+    models.push(model.trim() || UNVERIFIABLE_CAPY_MODEL);
+  }
+  const prose = text.replace(REVIEWER_IDENTITY_RE, (_, field, identity) => {
+    const [suffix] = identity.matchAll(CAPY_UNAVAILABLE_SUFFIX_RE);
+    models.push(
+      suffix
+        ? capyProviderModel(identity.slice(0, suffix.index), knownFamilies)
+        : field.toLowerCase() === 'model'
+          ? identity.trim()
+          : capyProviderModel(identity, knownFamilies)
+    );
+    return '';
+  });
+  for (const match of prose.matchAll(CAPY_UNAVAILABLE_SUFFIX_RE)) {
+    const prefix = prose.slice(Math.max(0, match.index - 80), match.index);
+    const provider = prefix
+      .split(/[\r\n"“(]/)
+      .at(-1)
+      ?.trim()
+      .replace(
+        /^(?:(?:reviewed|generated|run) (?:by|with|using)|the review for this head records) (?:an? )?/i,
+        ''
+      );
+    models.push(capyProviderModel(provider, knownFamilies));
+  }
+  for (const { pattern, key } of [
+    { pattern: CAPY_SKILL_PACK_RE, key: 'reviewer' },
+    { pattern: ATTESTATION_RE, key: 'reviewerModel' },
+  ]) {
+    for (const [, receipt] of text.matchAll(pattern)) {
+      try {
+        const model = JSON.parse(receipt)?.[key];
+        if (typeof model === 'string' && model.trim())
+          models.push(model.trim());
+        else if (model != null) models.push(UNVERIFIABLE_CAPY_MODEL);
+      } catch {
+        models.push(UNVERIFIABLE_CAPY_MODEL);
+      }
+    }
+  }
+  return models;
+}
 
 function isRepoPath(path) {
   return (
@@ -104,7 +181,7 @@ function isEverydayScreenPath(path) {
   );
 }
 
-function hasEverydayScreenPatch({ patch, additions, deletions }) {
+function parseCompletePatch({ patch, additions, deletions }) {
   if (
     typeof patch !== 'string' ||
     !patch ||
@@ -114,19 +191,20 @@ function hasEverydayScreenPatch({ patch, additions, deletions }) {
     deletions < 0 ||
     additions + deletions === 0
   ) {
-    return false;
+    return null;
   }
 
   let added = 0;
   let removed = 0;
   let oldRemaining = 0;
   let newRemaining = 0;
-  let inHunk = false;
+  const hunks = [];
+  let hunk;
   let afterContent = false;
   for (const line of patch.replace(/\r?\n$/, '').split(/\r?\n/)) {
     const header = PATCH_HEADER.exec(line);
     if (header) {
-      if (oldRemaining || newRemaining) return false;
+      if (oldRemaining || newRemaining) return null;
       oldRemaining = Number(header[2] ?? 1);
       newRemaining = Number(header[4] ?? 1);
       if (
@@ -134,9 +212,10 @@ function hasEverydayScreenPatch({ patch, additions, deletions }) {
         !Number.isSafeInteger(newRemaining) ||
         (!oldRemaining && !newRemaining)
       ) {
-        return false;
+        return null;
       }
-      inHunk = true;
+      hunk = [];
+      hunks.push(hunk);
       afterContent = false;
       continue;
     }
@@ -146,24 +225,69 @@ function hasEverydayScreenPatch({ patch, additions, deletions }) {
     }
 
     const marker = line[0];
-    if (!inHunk || ![' ', '+', '-'].includes(marker)) return false;
+    if (!hunk || ![' ', '+', '-'].includes(marker)) return null;
     const content = line.slice(1);
     if (marker !== '+') oldRemaining -= 1;
     if (marker !== '-') newRemaining -= 1;
-    if (oldRemaining < 0 || newRemaining < 0) return false;
-    if (SENSITIVE_SCREEN_IMPORT.test(content)) return false;
-    if (marker !== ' ' && SENSITIVE_SCREEN_LINE.test(words(content)))
-      return false;
+    if (oldRemaining < 0 || newRemaining < 0) return null;
+    hunk.push({ marker, content });
     if (marker === '+') added += 1;
     if (marker === '-') removed += 1;
     afterContent = true;
   }
-  return (
-    oldRemaining === 0 &&
+  return oldRemaining === 0 &&
     newRemaining === 0 &&
     added === additions &&
     removed === deletions
+    ? hunks
+    : null;
+}
+
+function hasEverydayScreenPatch(file) {
+  return parseCompletePatch(file)?.every(hunk =>
+    hunk.every(
+      ({ marker, content }) =>
+        !SENSITIVE_SCREEN_IMPORT.test(content) &&
+        (marker === ' ' || !SENSITIVE_SCREEN_LINE.test(words(content)))
+    )
   );
+}
+
+function hasEverydayTestPatch(file, path) {
+  const hunks = parseCompletePatch(file);
+  if (!hunks) return false;
+  if (file.status === 'added' && file.deletions !== 0) return false;
+  return hunks.every(hunk => {
+    if (
+      hunk.some(
+        ({ marker, content }) => marker === '+' && TEST_CONTROL.test(content)
+      )
+    )
+      return false;
+    const before = hunk.filter(({ marker }) => marker !== '+');
+    const source = before.map(({ content }) => content).join('\n');
+    const imports = [...source.matchAll(TEST_IMPORT)];
+    let offset = 0;
+    return before.every(({ marker, content }) => {
+      const start = offset;
+      offset += content.length + 1;
+      return (
+        marker !== '-' ||
+        !content.trim() ||
+        imports.some(
+          match =>
+            match.index <= start &&
+            start + content.length <= match.index + match[0].length
+        ) ||
+        (/\.go$/i.test(path) &&
+          /^[ \t]*import[ \t]+(?:[\w.]+[ \t]+)?"[^"]+"[ \t]*$/.test(content)) ||
+        (/\.py$/i.test(path) &&
+          /^[ \t]*(?:from [\w.]+ )?import [\w.,* ]+$/.test(content)) ||
+        (/\.swift$/i.test(path) &&
+          /^[ \t]*(?:@testable )?import [\w.]+[ \t]*$/.test(content))
+      );
+    });
+  });
 }
 
 export function classifyCrossFamilyChanges(changedFiles, expectedHead) {
@@ -241,7 +365,13 @@ export function classifyCrossFamilyChanges(changedFiles, expectedHead) {
   if (risk.unknown) return { sensitive: true, reason: 'unknown-risk' };
   for (const file of files) {
     for (const path of [file.filename, file.previous_filename]) {
-      if (!path || TEST_FILE.test(path) || EVERYDAY_ASSET.test(path)) continue;
+      if (!path || EVERYDAY_ASSET.test(path)) continue;
+      if (TEST_FILE.test(path)) {
+        if (!hasEverydayTestPatch(file, path)) {
+          return { sensitive: true, reason: 'test-coverage-risk', path };
+        }
+        continue;
+      }
       if (!isEverydayScreenPath(path)) {
         return { sensitive: true, reason: 'outside-everyday-allowlist', path };
       }
@@ -251,6 +381,39 @@ export function classifyCrossFamilyChanges(changedFiles, expectedHead) {
     }
   }
   return { sensitive: false, reason: 'everyday', path: files[0].filename };
+}
+
+export function hasCompleteEverydayReviewEvidence(input, head) {
+  return (
+    Array.isArray(input.reviewThreads) &&
+    input.reviewThreads.length < 100 &&
+    Array.isArray(input.inlineComments) &&
+    input.inlineComments.every(
+      comment =>
+        typeof comment?.body === 'string' &&
+        typeof comment?.user?.login === 'string' &&
+        comment.user.login.trim()
+    ) &&
+    !classifyCrossFamilyChanges(input.changedFiles, head).sensitive
+  );
+}
+
+export async function readEverydayReviewEvidence(pullPath, head, readJson) {
+  try {
+    const changedFiles = await readCrossFamilyChangedFiles(
+      pullPath,
+      head,
+      readJson
+    );
+    if (classifyCrossFamilyChanges(changedFiles, head).sensitive) return null;
+    const inlineComments = await readCrossFamilyInlineComments(
+      pullPath,
+      readJson
+    );
+    return { changedFiles, inlineComments };
+  } catch {
+    return null;
+  }
 }
 
 export async function readCrossFamilyChangedFiles(pullPath, headSha, readJson) {
