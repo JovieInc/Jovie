@@ -9,6 +9,10 @@ import {
   LongContentHero,
   RtlArabic,
 } from './ArtistNotificationsLanding.states.stories';
+import {
+  ArtistNotificationsCountdown,
+  ArtistNotificationsInboxProof,
+} from './ArtistNotificationsProductProof';
 
 // next/image with `priority` asks React DOM to preload by a srcset selector
 // longer than jsdom's selector limit; image loading is not under test here.
@@ -35,6 +39,21 @@ function sectionWrapper(): HTMLElement {
 }
 
 describe('ArtistNotificationsLanding', () => {
+  it('renders the standalone proofs without actionable subscription controls', () => {
+    render(
+      <>
+        <ArtistNotificationsInboxProof />
+        <ArtistNotificationsCountdown />
+      </>
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Check your email');
+    expect(
+      screen.getByRole('img', { name: /Paper Satellites/ })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('renders every section in order on the semantic page canvas', async () => {
     const { container } = render(
       <ArtistNotificationsLanding copy={ARTIST_NOTIFICATIONS_COPY} />
