@@ -272,6 +272,9 @@ function readMarkerHeader(
   );
   return entry?.[1].trim() ?? null;
 }
+function onlyOne<T>(items: ReadonlyArray<T>): T | null {
+  return items.length === 1 ? (items[0] ?? null) : null;
+}
 function isWithin(from: Date, to: Date | null, limitMs: number): boolean {
   return (diffMs(from, to) ?? Number.POSITIVE_INFINITY) <= limitMs;
 }
@@ -288,7 +291,7 @@ export function evaluateReleaseEmailCanary(
   const releaseCreatedAt = pending ? new Date(pending.releaseCreatedAt) : null;
   const scheduledAt = notification?.createdAt ?? null;
   const sentAt = notification?.sentAt ?? null;
-  const send = sends.length === 1 ? sends[0]! : null;
+  const send = onlyOne(sends);
   // The gateway adapter reports 'sent' when the provider returned no id.
   const providerMessageId =
     send?.providerMessageId && send.providerMessageId !== 'sent'
@@ -304,12 +307,11 @@ export function evaluateReleaseEmailCanary(
       report.providerMessageId === providerMessageId
   );
   const deliveries = reports.filter(report => report.status === 'delivered');
-  const delivery =
-    deliveries.length === 1 && reports.length === 1 ? deliveries[0]! : null;
+  const delivery = reports.length === 1 ? onlyOne(deliveries) : null;
   const matching = (inboxMessages ?? []).filter(
     message => pending && readMarkerHeader(message.headers) === pending.marker
   );
-  const received = matching.length === 1 ? matching[0]! : null;
+  const received = onlyOne(matching);
   const inboxReceivedAt = received?.receivedAt ?? null;
   const readable =
     !!pending &&
