@@ -101,6 +101,23 @@ describe('ActionDial semantics', () => {
 });
 
 describe('ActionDial keyboard', () => {
+  it('keeps the selection pulse on the default dial outside the release reel', () => {
+    vi.useFakeTimers();
+    mockMotion(false);
+    render(<Fixture />);
+    const animate = vi.fn();
+    Object.defineProperty(link().parentElement, 'animate', { value: animate });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(animate).toHaveBeenCalledOnce();
+    expect(link()).toHaveAccessibleName('Stream Now with Apple Music');
+  });
+
   it('moves with arrows, Home, End and paging, clamped at the ends', async () => {
     mockMotion(true);
     const onSelect = vi.fn();

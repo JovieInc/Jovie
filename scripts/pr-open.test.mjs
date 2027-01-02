@@ -18,6 +18,7 @@ import {
   ok,
   okText,
 } from './lib/__tests__/helpers/pr-open-fixture.mjs';
+import { quietGitConfig } from './lib/__tests__/helpers/quiet-git-config.mjs';
 import { execFileSync, spawnSync } from './lib/child-process.mjs';
 import { evaluateFleetRules } from './pr-fleet-rules.mjs';
 import {
@@ -651,13 +652,10 @@ function publicationFixture(mode = 'normal') {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     }).trim();
-  mkdirSync(repo);
-  mkdirSync(bin);
-  mkdirSync(hooks);
+  for (const dir of [repo, bin, hooks]) mkdirSync(dir);
+  env.GIT_CONFIG_GLOBAL = quietGitConfig(root);
   try {
     git(['init', '-b', 'main']);
-    git(['config', 'user.email', 'publication@example.invalid']);
-    git(['config', 'user.name', 'Publication fixture']);
     if (mode !== 'unarmed') git(['config', 'core.hooksPath', '.husky']);
     git(['init', '--bare', '-b', 'main', remote]);
     mkdirSync(path.join(repo, 'scripts/lib'), { recursive: true });

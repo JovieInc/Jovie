@@ -80,7 +80,7 @@ describe('PR visual review workflow', () => {
     const native = jobBlock(workflow, 'native');
 
     expect(native).toMatch(
-      /needs: route\n    if: \$\{\{ !cancelled\(\) && needs\.route\.result == 'success' && needs\.route\.outputs\.native_screens != '\[\]' \}\}/
+      /needs: route\n    if: \$\{\{ !cancelled\(\) && needs\.route\.result == 'success' && needs\.route\.outputs\.native_shards != '\[\]' \}\}/
     );
   });
 

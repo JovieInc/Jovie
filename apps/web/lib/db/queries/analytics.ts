@@ -574,6 +574,23 @@ export async function listConsentedSmsRecipientPhones(
     .filter((phone): phone is string => Boolean(phone));
 }
 
+/** Confirmed Jovie Alerts sign-ups still on for one profile. */
+export async function countConfirmedSubscribers(
+  creatorProfileId: string
+): Promise<number> {
+  const [row] = await db
+    .select({ total: drizzleSql<number>`count(*)` })
+    .from(notificationSubscriptions)
+    .where(
+      and(
+        eq(notificationSubscriptions.creatorProfileId, creatorProfileId),
+        isNotNull(notificationSubscriptions.confirmedAt),
+        isNull(notificationSubscriptions.unsubscribedAt)
+      )
+    );
+  return Number(row?.total ?? 0);
+}
+
 export const hasConfirmedSubscriber =
   () => drizzleSql`exists (select 1 from ${notificationSubscriptions}
   where ${notificationSubscriptions.creatorProfileId} = ${creatorProfiles.id}

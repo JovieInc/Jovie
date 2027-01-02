@@ -66,9 +66,8 @@ export const NOTIFICATION_COPY = {
   },
   success: {
     subscribe: {
-      email:
-        "Notifications on. You'll get notified when new music launches, tours are announced & more.",
-      sms: "Notifications on. You'll get a text when new music launches, tours are announced & more.",
+      email: 'You’re on the list for new music.',
+      sms: 'You’re on the list for new music.',
     },
     unsubscribe: {
       email: 'Email notifications turned off.',

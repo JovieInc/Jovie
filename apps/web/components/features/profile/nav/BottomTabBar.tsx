@@ -54,6 +54,8 @@ const TAB_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
   about: UserRound,
 };
 
+const PHONE_FOLD_TOLERANCE_PX = 1;
+
 /**
  * True while the strip is stuck under the top chrome. A 1px probe sits just
  * above the strip, inside it, so it leaves the scrollport (inset by the
@@ -80,9 +82,12 @@ function useStuckToScrollTop(
         const rootTop = entry.rootBounds?.top ?? 0;
         const above =
           !entry.isIntersecting && entry.boundingClientRect.top < rootTop;
-        const keepDock =
-          root?.closest('[data-public-phone]') && root.scrollTop > 0;
-        setIsStuck(previous => above || (previous && Boolean(keepDock)));
+        if (root?.closest('[data-public-phone]')) {
+          const awayFromHome = root.scrollTop >= PHONE_FOLD_TOLERANCE_PX;
+          setIsStuck(previous => awayFromHome && (above || previous));
+        } else {
+          setIsStuck(above);
+        }
       },
       { root, rootMargin: `${-Math.round(stickyTop)}px 0px 0px 0px` }
     );
@@ -90,24 +95,39 @@ function useStuckToScrollTop(
     return () => observer.disconnect();
   }, [probeRef]);
 
-  // The probe marks the fold on the way down. Only the top of the
-  // scrollport releases the phone dock on the way back.
   useEffect(() => {
-    if (!isStuck) return;
-    const scroll = probeRef.current?.closest<HTMLElement>(
+    const strip = probeRef.current?.parentElement;
+    const scroll = strip?.closest<HTMLElement>(
       '.profile-content-scroll-region'
     );
-    const phone = scroll?.closest<HTMLElement>('[data-public-phone]');
-    if (!scroll || !phone) return;
-    phone.dataset.dock = 'true';
+    if (!strip || !scroll) return;
+    const phone = scroll.closest<HTMLElement>('[data-public-phone]');
+    if (isStuck && phone) phone.dataset.dock = 'true';
+    let frame: number | undefined;
     const onScroll = () => {
-      if (scroll.scrollTop <= 0) setIsStuck(false);
+      if (!scroll.closest('[data-public-phone]')) return;
+      if (scroll.scrollTop < PHONE_FOLD_TOLERANCE_PX) {
+        setIsStuck(false);
+      } else if (!isStuck && frame === undefined) {
+        frame = requestAnimationFrame(() => {
+          frame = undefined;
+          if (
+            scroll.scrollTop >= PHONE_FOLD_TOLERANCE_PX &&
+            strip.getBoundingClientRect().top -
+              scroll.getBoundingClientRect().top <
+              PHONE_FOLD_TOLERANCE_PX
+          ) {
+            setIsStuck(true);
+          }
+        });
+      }
     };
     onScroll();
     scroll.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
       scroll.removeEventListener('scroll', onScroll);
-      delete phone.dataset.dock;
+      if (phone) delete phone.dataset.dock;
     };
   }, [isStuck, probeRef]);
   return isStuck;

@@ -39,12 +39,10 @@ describe('SettingsAudienceSection certificate', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('defaults to the gated row when the plan is not passed', async () => {
+  it('shows nothing to buy when the plan is not passed', () => {
     const { container } = renderSection();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Upgrade to Max' })
-    ).toBeInTheDocument();
-    await expectNoA11yViolations(container);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(container).not.toHaveTextContent('Max');
   });
 });

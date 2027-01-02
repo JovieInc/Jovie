@@ -1,13 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ROW_STEP_PX } from '@/lib/dial/dial-layout';
 import {
+  ACTION_DIAL_MANY as MANY,
   mockActionDialMotion as mockMotion,
   ACTION_DIAL_OPTIONS as OPTIONS,
 } from '@/tests/unit/release/ActionDial.test-helpers';
 import { ActionDial } from './ActionDial';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -48,6 +51,46 @@ describe('ActionDial release reel wheel', () => {
       />
     );
   }
+
+  it.each([5, 9])(
+    'keeps the action steady while rapidly scrolling and reversing through %i services',
+    count => {
+      vi.useFakeTimers();
+      mockMotion(false);
+      const options = MANY.slice(0, count);
+      render(<Wheel options={options} />);
+      const dial = screen.getByTestId('action-dial');
+      const action = link();
+      const shell = action.parentElement;
+      const animate = vi.fn();
+      Object.defineProperty(shell, 'animate', { value: animate });
+
+      const scroll = (direction: number) => {
+        fireEvent.wheel(dial, { deltaY: direction * ROW_STEP_PX });
+        act(() => {
+          vi.advanceTimersByTime(16);
+        });
+        expect(link()).toBe(action);
+        expect(action.parentElement).toBe(shell);
+        expect(action).toHaveAttribute('href', options[0].href);
+      };
+      for (let i = 0; i <= count; i++) scroll(1);
+      expect(screen.getByRole('option', { selected: true })).toHaveTextContent(
+        options[1].label
+      );
+      scroll(-1);
+      scroll(-1);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      const last = options[count - 1];
+      expect(animate).not.toHaveBeenCalled();
+      expect(link()).toBe(action);
+      expect(action).toHaveAccessibleName(`Stream Now on ${last.label}`);
+      expect(action).toHaveAttribute('href', last.href);
+    }
+  );
 
   it('wraps from the last service onto the first in both directions', () => {
     mockMotion(true);

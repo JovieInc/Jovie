@@ -10,8 +10,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BottomTabBarProps } from './BottomTabBar';
 import { BottomTabBar } from './BottomTabBar';
 
-// Helpers
-
 function makeProps(overrides?: Partial<BottomTabBarProps>): BottomTabBarProps {
   return {
     activeTab: 'profile',
@@ -21,8 +19,6 @@ function makeProps(overrides?: Partial<BottomTabBarProps>): BottomTabBarProps {
     ...overrides,
   };
 }
-
-// Tab rendering
 
 describe('BottomTabBar — tab rendering', () => {
   it('renders the shared Home · Music · Events · About destinations', () => {
@@ -120,8 +116,6 @@ describe('BottomTabBar — tab rendering', () => {
     ).toBeInTheDocument();
   });
 });
-
-// Active state
 
 describe('BottomTabBar — active state', () => {
   it('marks the active tab with aria-current="page"', () => {
@@ -225,8 +219,6 @@ describe('BottomTabBar — active state', () => {
   });
 });
 
-// Interaction handlers
-
 describe('BottomTabBar — interaction handlers', () => {
   it('calls onTabSelect with "profile" when Home is clicked', () => {
     const onTabSelect = vi.fn();
@@ -311,8 +303,6 @@ describe('BottomTabBar — grid layout', () => {
   });
 });
 
-// Nav constants integration smoke test
-
 type ObserverCallback = (entries: Partial<IntersectionObserverEntry>[]) => void;
 
 describe('BottomTabBar — in-page sticky strip (JOV-17936)', () => {
@@ -337,7 +327,16 @@ describe('BottomTabBar — in-page sticky strip (JOV-17936)', () => {
         return { observe: vi.fn(), disconnect: vi.fn() };
       })
     );
-    render(<BottomTabBar {...makeProps()} />);
+    render(
+      <div
+        data-testid='profile-content-scroll'
+        className='profile-content-scroll-region'
+      >
+        <BottomTabBar {...makeProps()} />
+      </div>
+    );
+    const scroll = screen.getByTestId('profile-content-scroll');
+    scroll.scrollTop = 204;
     const strip = screen.getByTestId('profile-tab-bar');
 
     act(() => {
@@ -350,6 +349,7 @@ describe('BottomTabBar — in-page sticky strip (JOV-17936)', () => {
       ]);
     });
     expect(strip).toHaveAttribute('data-stuck', 'true');
+    expect(scroll).not.toHaveAttribute('data-dock');
 
     act(() => {
       callback([

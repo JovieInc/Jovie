@@ -2,6 +2,7 @@ import 'server-only';
 
 import { and, count, sql as drizzleSql, eq } from 'drizzle-orm';
 import { readAuthorizedProfileViews } from '@/lib/analytics/authorized-read';
+import { readAlertFans } from '@/lib/chat/alert-fans.server';
 import type { ArtistContext } from '@/lib/chat/types';
 import { db } from '@/lib/db';
 import { clickEvents, tips } from '@/lib/db/schema/analytics';
@@ -123,23 +124,25 @@ async function loadMobileArtistContextRow(input: {
   );
 
   try {
-    const [linkCounts, tippingStats, profileViews] = await Promise.all([
-      db
-        .select({
-          totalActive: count(),
-          musicActive: drizzleSql<number>`count(*) filter (where ${socialLinks.platformType} = 'dsp' OR ${socialLinks.platform} = ${sqlAny(DSP_PLATFORMS)})`,
-        })
-        .from(socialLinks)
-        .where(
-          and(
-            eq(socialLinks.creatorProfileId, profileId),
-            eq(socialLinks.state, 'active')
+    const [linkCounts, tippingStats, profileViews, alertFans] =
+      await Promise.all([
+        db
+          .select({
+            totalActive: count(),
+            musicActive: drizzleSql<number>`count(*) filter (where ${socialLinks.platformType} = 'dsp' OR ${socialLinks.platform} = ${sqlAny(DSP_PLATFORMS)})`,
+          })
+          .from(socialLinks)
+          .where(
+            and(
+              eq(socialLinks.creatorProfileId, profileId),
+              eq(socialLinks.state, 'active')
+            )
           )
-        )
-        .then(rows => rows[0]),
-      fetchTippingStats(profileId),
-      profileViewsPromise,
-    ]);
+          .then(rows => rows[0]),
+        fetchTippingStats(profileId),
+        profileViewsPromise,
+        readAlertFans(profileId),
+      ]);
 
     return {
       displayName: result.displayName ?? result.username,
@@ -152,6 +155,7 @@ async function loadMobileArtistContextRow(input: {
       spotifyUrl: result.spotifyUrl,
       appleMusicUrl: result.appleMusicUrl,
       profileViews,
+      alertFans,
       hasSocialLinks: Number(linkCounts?.totalActive ?? 0) > 0,
       hasMusicLinks: Number(linkCounts?.musicActive ?? 0) > 0,
       tippingStats,

@@ -2296,7 +2296,7 @@ export async function POST(req: Request) {
         ).text;
         // Copy floor (canon/VOICE.md) and artist rules: a streamed reply can't
         // be blocked mid-flight, so gate the completed text before it persists.
-        // A violation swaps in a safe fallback and logs the rules that fired.
+        // Every violation is logged; all but word-choice slips swap in a fallback.
         const gatedReply = gateAssistantReply(assistantText, {
           artistRules: artistContext.artistRules,
           ask: userText,
@@ -2310,7 +2310,7 @@ export async function POST(req: Request) {
           logger.warn(
             emptyReply
               ? 'Assistant reply was blank; persisting draft-hold fallback'
-              : 'Assistant reply failed copy floor; persisting fallback',
+              : 'Assistant reply failed copy floor',
             {
               requestId,
               turnId: reservedTurn.turnId,
