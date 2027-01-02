@@ -52,24 +52,24 @@ What if you had one email that was yours forever?
 
 Not your manager's email. Not your agent's email. Not a Gmail you check sometimes. One permanent, professional email address that belongs to your career through every team change.
 
-When someone emails that address, the message gets routed to whoever handles that type of inquiry right now. Booking requests go to your booking agent. Press goes to your publicist. Brand deals go to your manager. And when any of those people change, you update one setting. Every website, every database, every scraped contact in the world still works.
+For now, I'd rather give someone a link to a contact list I can update than ask them to save an address that might change.
 
 That's what we're building at Jovie.
 
-Your Jovie email will be your permanent music contact. It will survive every team change. Every agency switch. Every manager you outgrow. You'll put it everywhere once, and it will keep working.
+You can list your team on your Jovie profile. When your booking agent changes, you can update the contact there.
 
 But here's the part that gets me most excited: transparency.
 
-When someone emails your Jovie address and it gets routed to your booking agent, the full conversation thread will show up in your Jovie dashboard. You'll see every email. Every negotiation. Every deal your team is working on your behalf.
+A venue can pick your booking contact on your profile. If it follows the email link, it opens a draft to the address you listed. That doesn't give you a copy of the conversation.
 
 I can't overstate how important this is. Most artists have no visibility into what their team is doing day to day. You trust your manager to handle things. You trust your agent to chase the right opportunities. But trust without transparency is just hope.
 
-With Jovie in the loop on every thread, you'll see everything. If your booking agent is lowballing your fee because they want to close quick and collect commission, you'll see it. If your manager is being unresponsive to a great opportunity, you'll see it. If someone takes Jovie off the email thread, you'll see that too.
+A contact list can tell a venue who to email. It can't tell me whether my agent wrote back.
 
 Transparency lets artists run their careers like businesses. Every CEO can see what their team is doing. Artists should too.
 
 The contact problem sounds small until you've lived it. Then you see the constant structural cost that the industry has accepted for far too long.
 
-One email. Routes to the right people. Shows you everything. Survives every change.
+One place to list your contacts. One place to update them when the team changes.
 
 That's the fix.
