@@ -1,6 +1,6 @@
 {
   "schema": "jovie-queue-ejection-ledger/v1",
-  "at": "2027-01-02T16:41:45.100Z",
+  "at": "2027-01-02T18:04:38.957Z",
   "windowDays": 14,
   "threshold": {
     "minPrs": 3
@@ -17,5 +17,5 @@
   "recurringShareOfReceipts": null,
   "classes": [],
   "recurring": [],
-  "deferred": "window-too-large: window too large: 63 PRs exceeds cap 60"
+  "deferred": "window-too-large: window too large: 62 PRs exceeds cap 60"
 }
