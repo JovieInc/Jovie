@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ApprovalMotion } from './ApprovalMotion';
@@ -49,6 +50,15 @@ it.each(['textarea', 'input'] as const)('reopens onto the %s', Field => {
   fireEvent.scroll(document);
   fireEvent.click(screen.getByRole('button', { name: 'Open Ask Jovie' }));
   expect(screen.getByTitle('Ask')).toHaveFocus();
+  vi.unstubAllGlobals();
+});
+it('opens from one real press, which focuses the button before the click', async () => {
+  const user = userEvent.setup();
+  render(<ApprovalMotion active={false} composer={<input title='Ask' />} />);
+  vi.stubGlobal('scrollY', 60);
+  fireEvent.scroll(document);
+  await user.click(screen.getByRole('button', { name: 'Open Ask Jovie' }));
+  await waitFor(() => expect(screen.getByTitle('Ask')).toHaveFocus());
   vi.unstubAllGlobals();
 });
 it('turns the O counterclockwise and keeps reduced motion free of transforms', () => {

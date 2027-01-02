@@ -81,7 +81,6 @@ import { SettingsProfileSection } from '@/features/dashboard/organisms/settings-
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
-import { fixForRow } from '@/lib/presence-loop/adapter';
 import type { SourceIdentity } from '@/lib/profile-surfaces/presence-identity';
 import {
   getPresenceEntityName,
@@ -115,7 +114,10 @@ import {
   ConnectionTypeGlyph,
 } from './ConnectionBrandIcon';
 import { buildConnectionActions, kindLabel } from './connection-actions';
-import { connectionChatDraft } from './connection-chat-context';
+import {
+  connectionChatDraft,
+  profileFixDraft,
+} from './connection-chat-context';
 import {
   type ConnectionSuggestion,
   findNextSuggestionFocusTarget,
@@ -1386,14 +1388,10 @@ function ProfilesWorkspaceContent({
   );
   const fixExternalProfile = useCallback(
     (row: ProfileWorkspaceRow, field?: ObservedIdentityField) => {
-      const task = field
-        ? `Review the observed ${field}. Draft a fix for my approval without publishing any changes.`
-        : (fixForRow(row, 'personal')?.agentTask ??
-          'Check what can be corrected on this public profile and draft the changes for my approval.');
       if (
         !data ||
         getCacheScope().profileId !== data.profileId ||
-        !openChatWithDraft(`${connectionChatDraft(row, data)} ${task}`, router)
+        !openChatWithDraft(profileFixDraft(row, data, field), router)
       ) {
         toast.error('Could not open Jovie. Reopen the profile and try again.');
         return;

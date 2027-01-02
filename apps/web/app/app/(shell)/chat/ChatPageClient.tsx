@@ -56,6 +56,7 @@ import {
   ONBOARDING_WELCOME_REPLY_KEY,
 } from '@/lib/onboarding/session-keys';
 import { useOnboardingCheckoutReturn } from '@/lib/onboarding/use-onboarding-checkout-return';
+import { profileVisibility } from '@/lib/profile/profile-visibility';
 import {
   queryKeys,
   useDashboardSocialLinksQuery,
@@ -804,7 +805,11 @@ export function ChatPageClient({
           displayName: activeProfile.displayName,
           username: activeProfile.username,
           avatarUrl: activeProfile.avatarUrl,
-          completionPercentage: profileCompletion.percentage,
+          basics: {
+            done: profileCompletion.completedCount,
+            total: profileCompletion.totalCount,
+          },
+          visibility: profileVisibility(activeProfile),
           hasMusicLinks,
           hasSocialLinks,
         }}

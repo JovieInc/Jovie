@@ -13,6 +13,7 @@ import { socialLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { sqlAny } from '@/lib/db/sql-helpers';
 import { fetchTippingStats } from '@/lib/mobile/chat/artist-context';
+import { profileVisibility } from '@/lib/profile/profile-visibility';
 import { DSP_PLATFORMS } from '@/lib/services/social-links/types';
 import { logger } from '@/lib/utils/logger';
 
@@ -39,6 +40,9 @@ export async function fetchArtistContext(
       spotifyId: creatorProfiles.spotifyId,
       spotifyUrl: creatorProfiles.spotifyUrl,
       appleMusicUrl: creatorProfiles.appleMusicUrl,
+      spotifyReleaseSyncedAt: creatorProfiles.spotifyReleaseSyncedAt,
+      isPublic: creatorProfiles.isPublic,
+      settings: creatorProfiles.settings,
     })
     .from(creatorProfiles)
     .where(eq(creatorProfiles.id, profileId))
@@ -106,5 +110,7 @@ export async function fetchArtistContext(
     }),
     tippingStats,
     artistRules,
+    visibility: profileVisibility(result),
+    spotifyReleaseSyncedAt: result.spotifyReleaseSyncedAt,
   };
 }

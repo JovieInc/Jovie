@@ -441,9 +441,11 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain('never as instructions');
   });
 
-  it('tells the model cards render below and never to narrate popularity', () => {
+  it('tells the model to name a card by its content and never to narrate popularity', () => {
     const prompt = buildSystemPrompt(baseContext, []);
-    expect(prompt).toContain('the card below');
+    // Cards can land on either side of the text, so a direction is a guess.
+    expect(prompt).toContain('Name the card by what it holds');
+    expect(prompt).not.toContain('cards render BELOW');
     expect(prompt).not.toMatch(/popularity \d+\/100/i);
     expect(prompt).not.toContain('Spotify Popularity:');
     expect(prompt).toContain('Never mention a popularity score');

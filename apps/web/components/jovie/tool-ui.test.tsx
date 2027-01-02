@@ -11,6 +11,7 @@ import {
   buildRunningToolEvent,
   buildSucceededToolEvent,
 } from '@/lib/onboarding/presence-build/tool-events';
+import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import { TOOL_STATUS_PARTS } from './fixtures/tool-status';
 import { MERCH_SOURCE_SELECTION_TITLE } from './merch-tool-artifacts';
 import { hydratePersistedMessageParts } from './message-parts';
@@ -62,6 +63,47 @@ describe('ToolPartsRenderer onboarding steps', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent('Thinking');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+describe('ToolPartsRenderer profile drafts', () => {
+  const part = (toolCallId: string) => ({
+    type: 'dynamic-tool',
+    toolName: 'proposeProfileEdit',
+    toolCallId,
+    state: 'output-available',
+    input: {},
+    output: {
+      success: true,
+      preview: {
+        field: 'displayName',
+        fieldLabel: 'Display name',
+        currentValue: 'Old Name',
+        newValue: 'New Name',
+      },
+    },
+  });
+  const draft = (toolCallId: string) =>
+    renderWithQueryClient(
+      <ToolPartsRenderer
+        variant='chat'
+        profileId='profile-1'
+        parts={[part(toolCallId) as never]}
+      />
+    );
+
+  it('remembers a decision for that draft only', () => {
+    localStorage.clear();
+    const first = draft('call-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    first.unmount();
+
+    const reopened = draft('call-1');
+    expect(screen.getByText('Draft Discarded')).toBeInTheDocument();
+    reopened.unmount();
+
+    draft('call-2');
+    expect(screen.getByRole('button', { name: 'Save Name' })).toBeEnabled();
   });
 });
 

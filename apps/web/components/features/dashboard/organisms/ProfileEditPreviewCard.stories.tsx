@@ -66,9 +66,9 @@ export const LegacyImportedBio: Story = {
       )
     ).toBeVisible();
     await expect(
-      canvas.getByRole('button', { name: /^apply$/i })
+      canvas.getByRole('button', { name: /^save bio$/i })
     ).toBeEnabled();
-    await expect(canvas.queryByText('Applied')).not.toBeInTheDocument();
+    await expect(canvas.queryByText('Saved')).not.toBeInTheDocument();
   },
 };
 
@@ -84,7 +84,12 @@ export const UnsetCurrentValue: Story = {
 };
 
 /** How the story's local /api/chat/confirm-edit endpoint answers. */
-type ConfirmReply = 'pending' | 'server-error' | 'offline';
+type ConfirmReply =
+  | 'pending'
+  | 'server-error'
+  | 'offline'
+  | 'not-allowed'
+  | 'stale';
 
 /**
  * Stories never reach /api/chat/confirm-edit: fetch is replaced for the life
@@ -108,6 +113,18 @@ function LocalConfirmEditApi({
       }
       if (reply === 'pending') return new Promise<Response>(() => undefined);
       if (reply === 'offline') throw new TypeError('Failed to fetch');
+      if (reply === 'not-allowed') {
+        return Response.json(
+          { error: 'Unauthorized - not your profile' },
+          { status: 403 }
+        );
+      }
+      if (reply === 'stale') {
+        return Response.json(
+          { code: 'STALE_PROPOSAL', currentValue: 'Newer Name' },
+          { status: 409 }
+        );
+      }
       return new Response(
         JSON.stringify({ error: 'Stories never apply edits.' }),
         { status: 500, headers: { 'Content-Type': 'application/json' } }
@@ -132,21 +149,21 @@ const withConfirmEdit = (reply: ConfirmReply): Decorator => {
   return WithConfirmEdit;
 };
 
-async function pressApply(canvasElement: HTMLElement) {
+async function pressSave(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await userEvent.click(canvas.getByRole('button', { name: /apply/i }));
+  await userEvent.click(canvas.getByRole('button', { name: /^save/i }));
   return canvas;
 }
 
 export const LoadingApply: Story = {
   decorators: [withConfirmEdit('pending')],
   play: async ({ canvasElement }) => {
-    const canvas = await pressApply(canvasElement);
+    const canvas = await pressSave(canvasElement);
     await expect(
-      await canvas.findByRole('button', { name: /applying/i })
+      await canvas.findByRole('button', { name: /saving/i })
     ).toBeDisabled();
     await expect(
-      canvas.getByRole('button', { name: /cancel/i })
+      canvas.getByRole('button', { name: /discard/i })
     ).toBeDisabled();
   },
 };
@@ -155,22 +172,44 @@ export const LoadingApply: Story = {
 export const ErrorApplyFailed: Story = {
   decorators: [withConfirmEdit('server-error')],
   play: async ({ canvasElement }) => {
-    const canvas = await pressApply(canvasElement);
+    const canvas = await pressSave(canvasElement);
     await expect(
-      await canvas.findByRole('button', { name: /^apply$/i })
+      await canvas.findByRole('button', { name: /^save name$/i })
     ).toBeEnabled();
-    await expect(canvas.queryByText('Applied')).not.toBeInTheDocument();
+    await expect(canvas.queryByText('Saved')).not.toBeInTheDocument();
   },
 };
 
 export const OfflineApply: Story = {
   decorators: [withConfirmEdit('offline')],
   play: async ({ canvasElement }) => {
-    const canvas = await pressApply(canvasElement);
+    const canvas = await pressSave(canvasElement);
     await expect(
-      await canvas.findByRole('button', { name: /^apply$/i })
+      await canvas.findByRole('button', { name: /^save name$/i })
     ).toBeEnabled();
-    await expect(canvas.queryByText('Applied')).not.toBeInTheDocument();
+    await expect(canvas.queryByText('Saved')).not.toBeInTheDocument();
+  },
+};
+
+/** Signed in as someone who may not edit this profile: nothing is saved. */
+export const PermissionDenied: Story = {
+  decorators: [withConfirmEdit('not-allowed')],
+  play: async ({ canvasElement }) => {
+    const canvas = await pressSave(canvasElement);
+    await expect(
+      await canvas.findByRole('button', { name: /^save name$/i })
+    ).toBeEnabled();
+    await expect(canvas.queryByText('Saved')).not.toBeInTheDocument();
+  },
+};
+
+/** The name changed after the draft was written: show the newer one first. */
+export const StaleDraft: Story = {
+  decorators: [withConfirmEdit('stale')],
+  play: async ({ canvasElement }) => {
+    const canvas = await pressSave(canvasElement);
+    await expect(await canvas.findByRole('alert')).toBeVisible();
+    await expect(canvas.getByText('Newer Name')).toBeVisible();
   },
 };
 

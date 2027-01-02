@@ -58,4 +58,31 @@ describe('conversation auto-title source', () => {
       ).text
     ).toBe('夜の歌 "Live" 🎵');
   });
+
+  it.each([
+    [
+      '@profile:0a1b[Test Artist] Help me with my Spotify (open.spotify.com/artist/4Uwpa6zW3zzCSQvooQNksm).',
+      'Test Artist · Spotify review',
+    ],
+    [
+      '@profile:0a1b[Test Artist] Help me with my Test Artist (open.spotify.com/artist/4Uwpa6zW3zzCSQvooQNksm).',
+      'Test Artist · Profile review',
+    ],
+  ])(
+    'names a profile request by artist and place, never by its link',
+    (input, text) => {
+      expect(conversationTitleSource(input)).toEqual({
+        text,
+        deterministic: true,
+      });
+    }
+  );
+
+  it('leaves links out of any other title', () => {
+    expect(
+      conversationTitleSource(
+        'Is https://open.spotify.com/artist/4Uwpa6zW3zz the right page?'
+      ).text
+    ).toBe('Is the right page?');
+  });
 });

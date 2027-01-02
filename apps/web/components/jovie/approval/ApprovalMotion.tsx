@@ -16,6 +16,7 @@ export function ApprovalMotion({
 }) {
   const position = 'absolute top-1/2 -mt-5 grid size-10 place-items-center';
   const root = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const [compact, setCompact] = useState(false);
   const [previous, setPrevious] = useState(active);
   const [changing, setChanging] = useState(false);
@@ -59,7 +60,11 @@ export function ApprovalMotion({
       className={`relative w-full ${styles.slot}`}
       data-compact={small}
       data-changing={changing}
-      onFocusCapture={() => setCompact(false)}
+      onFocusCapture={event => {
+        // Pressing the opener focuses it before the click lands. Expanding on
+        // that focus would remove the button and lose the click with it.
+        if (!opener.current?.contains(event.target)) setCompact(false);
+      }}
     >
       {active ? (
         children
@@ -90,6 +95,7 @@ export function ApprovalMotion({
       )}
       {small && (
         <Button
+          ref={opener}
           variant='ghost'
           type='button'
           aria-label='Open Ask Jovie'

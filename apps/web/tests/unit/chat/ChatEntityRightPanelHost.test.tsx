@@ -381,7 +381,7 @@ describe('ChatEntityRightPanelHost', () => {
             displayName: 'Tim White',
             username: 'tim',
             avatarUrl: null,
-            completionPercentage: 72,
+            basics: { done: 3, total: 4 },
             hasMusicLinks: true,
             hasSocialLinks: false,
           }}
@@ -480,7 +480,7 @@ describe('ChatEntityRightPanelHost', () => {
             displayName: 'Tim White',
             username: 'tim',
             avatarUrl: null,
-            completionPercentage: 64,
+            visibility: 'private',
           }}
         />
       </ChatEntityPanelProvider>
@@ -497,7 +497,7 @@ describe('ChatEntityRightPanelHost', () => {
       screen.getByTestId('chat-rail-context-only-panel')
     ).toBeInTheDocument();
     expect(screen.getAllByText('Tim White').length).toBeGreaterThan(0);
-    expect(screen.getByText('64% Complete')).toBeInTheDocument();
+    expect(screen.getByText('Profile Context · Private')).toBeVisible();
     expect(screen.queryByTestId('profile-contact-sidebar')).toBeNull();
   });
 

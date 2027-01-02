@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   dismissProposal,
   isProposalDismissed,
+  isProposalSaved,
+  markProposalSaved,
   undismissProposal,
+  unmarkProposalSaved,
 } from './proposal-dismiss-ledger';
 
 const STORAGE_KEY = 'jovie:chat-proposal-dismissals:v1';
@@ -10,6 +13,7 @@ const STORAGE_KEY = 'jovie:chat-proposal-dismissals:v1';
 describe('proposal-dismiss-ledger', () => {
   afterEach(() => {
     globalThis.localStorage?.removeItem(STORAGE_KEY);
+    globalThis.localStorage?.removeItem('jovie:chat-proposal-saves:v1');
   });
 
   it('records and reads dismissals by toolCallId', () => {
@@ -17,6 +21,21 @@ describe('proposal-dismiss-ledger', () => {
     dismissProposal('tool-1');
     expect(isProposalDismissed('tool-1')).toBe(true);
     expect(isProposalDismissed('tool-2')).toBe(false);
+  });
+
+  it('keeps saves apart from dismissals', () => {
+    markProposalSaved('tool-1');
+    expect(isProposalSaved('tool-1')).toBe(true);
+    expect(isProposalDismissed('tool-1')).toBe(false);
+    dismissProposal('tool-2');
+    expect(isProposalSaved('tool-2')).toBe(false);
+
+    markProposalSaved(undefined);
+    expect(isProposalSaved(undefined)).toBe(false);
+
+    unmarkProposalSaved('tool-1');
+    unmarkProposalSaved(undefined);
+    expect(isProposalSaved('tool-1')).toBe(false);
   });
 
   it('supports undo and no-ops on empty ids', () => {

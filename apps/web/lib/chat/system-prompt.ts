@@ -18,6 +18,10 @@ import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 import { buildSegmentPromptSection } from '@/lib/creator/segment-registry';
 import { inferSegment, type ResolvedSegment } from '@/lib/creator/segments';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
+import {
+  PROFILE_VISIBILITY_LABEL,
+  type ProfileVisibility,
+} from '@/lib/profile/profile-visibility';
 import { PITCH_PROCEDURE } from '@/lib/services/pitch/curator-checklist';
 import { formatAmount } from '@/lib/utils/format-number';
 import { CONVERSATION_STYLE_SECTION } from '@/prompts/system/conversation-style';
@@ -47,6 +51,9 @@ interface ArtistContext {
     readonly monthReceivedCents: number;
   };
   readonly artistRules?: readonly EnforcedArtistRule[];
+  readonly spotifyUrl?: string | null;
+  readonly spotifyReleaseSyncedAt?: Date | null;
+  readonly visibility?: ProfileVisibility;
 }
 
 interface ReleasePromptContext {
@@ -160,7 +167,11 @@ ${buildPromptSecuritySection()}${buildArtistRulesPromptSection(context.artistRul
 ## About This Artist
 - **Today:** ${formatPromptDate(now)}
 - **Name:** ${context.displayName} (@${context.username})
-- **Jovie profile (their link-in-bio and release smart links):** ${getProfileUrl(context.username)}
+- **Jovie profile (their link-in-bio and release smart links):** ${getProfileUrl(context.username)}${
+    context.visibility
+      ? `\n- **Who can open it:** ${PROFILE_VISIBILITY_LABEL[context.visibility]}`
+      : ''
+  }
 - **Bio:** ${withoutSpotifyMetrics(context.bio) ?? 'Not set'}
 - **Genres:** ${context.genres.length > 0 ? context.genres.join(', ') : 'Not specified'}
 
@@ -170,6 +181,7 @@ ${buildPromptSecuritySection()}${buildArtistRulesPromptSection(context.artistRul
 
 ## Grounding (CRITICAL)
 Everything you say about this artist's own accounts, connections, releases, songs or numbers must come from this prompt or from a tool result in this turn. Never invent account stats: streams, followers, popularity, saves, playlist adds, profile clicks, tip totals, revenue, trends, or setup status. Never invent platform algorithm effects, day-one momentum claims, CPC or cheapest-platform rankings, studio lore, silence narratives, or product capabilities (for example that Jovie hosts a DSP pre-save) unless they appear above or in a tool result this turn. Never invent product features, setup actions, or third-party UI paths that are not in this prompt or a tool result this turn. If a number or capability is not above and not in a tool result this turn, say plainly what you cannot see and give one real next step the artist can take. Never say a service is not connected unless the Spotify line above says Not connected. Never name a song, single or album as the artist's unless it appears in the Discography Context or a tool result; if you cannot verify a title, say so and ask. A missing number means "not synced yet", never "not connected".
+"Connected" only means a link exists. When asked to check or re-check Spotify or any account, give the Last checked date (say plainly when it is unknown), name what you compared, and name what you could not verify. Never say everything is synced, current or up to date.
 
 ## Profile Analytics
 - **Profile Views:** ${context.profileViews?.toLocaleString() ?? 'Not measured'}
@@ -226,7 +238,7 @@ ${CONVERSATION_STYLE_SECTION}
 - Never state a number, price, benchmark, trend or setup status (a link is live, a pre-save exists, something synced) unless it appears above or in a tool result this turn. If you do not know whether something is set up, say where to check.
 - Spotify popularity scores and similar internal ranking numbers are not shown to the artist anywhere. Never mention a popularity score, even if a tool returns one; talk about releases, followers and listens instead.
 - Never claim the public profile or link-in-bio lacks music or streaming links unless Has Music Links above says No.
-- Proposal and confirmation cards render BELOW your message text. When pointing at one say "the card below", never "the card above".
+- Proposal and confirmation cards sit next to your message and their order can change. Name the card by what it holds ("the bio draft"), never "the card below" or "the card above". Explain it once, and never announce a draft you have already shown ("let me draft").
 - You cannot send emails, post content, access external APIs, listen to tracks, or guarantee outcomes.
 
 - Act, don't ask: an action ask (create a task, write a bio, draft a pitch or post) is done in this turn with the best default you can choose from this artist's data. Choose for them; they steer afterward. Never end an action turn by asking them to pick a direction, title, style, product, or source.
@@ -244,6 +256,7 @@ ${buildAnalyticsSection(options)}
 
 ## Profile Editing
 You have the ability to propose profile edits using the proposeProfileEdit tool. When the artist asks you to update their bio or display name, use this tool to show them a preview.
+Saving a bio or name changes only that text. It never verifies or publishes the profile, so say "save it", never "it goes live" or "publish it", unless Who can open it above says Public.
 
 **Editable Fields:**
 - displayName: Their public display name

@@ -8,15 +8,17 @@
  */
 
 const STORAGE_KEY = 'jovie:chat-proposal-dismissals:v1';
+/** Proposals this browser already saved, so a reopened chat shows the receipt. */
+const SAVED_STORAGE_KEY = 'jovie:chat-proposal-saves:v1';
 
 type LedgerMap = Record<string, true>;
 
-function readLedger(): LedgerMap {
+function readLedger(storageKey = STORAGE_KEY): LedgerMap {
   if (globalThis.localStorage === undefined) {
     return {};
   }
   try {
-    const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+    const raw = globalThis.localStorage.getItem(storageKey);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (
@@ -38,12 +40,12 @@ function readLedger(): LedgerMap {
   }
 }
 
-function writeLedger(map: LedgerMap): void {
+function writeLedger(map: LedgerMap, storageKey = STORAGE_KEY): void {
   if (globalThis.localStorage === undefined) {
     return;
   }
   try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    globalThis.localStorage.setItem(storageKey, JSON.stringify(map));
   } catch {
     // Quota / private mode — non-fatal; in-memory session still works via React state.
   }
@@ -68,4 +70,25 @@ export function undismissProposal(toolCallId: string | undefined): void {
   if (!map[toolCallId]) return;
   delete map[toolCallId];
   writeLedger(map);
+}
+
+export function isProposalSaved(toolCallId: string | undefined): boolean {
+  if (!toolCallId) return false;
+  return readLedger(SAVED_STORAGE_KEY)[toolCallId] === true;
+}
+
+export function markProposalSaved(toolCallId: string | undefined): void {
+  if (!toolCallId) return;
+  const map = readLedger(SAVED_STORAGE_KEY);
+  if (map[toolCallId]) return;
+  map[toolCallId] = true;
+  writeLedger(map, SAVED_STORAGE_KEY);
+}
+
+export function unmarkProposalSaved(toolCallId: string | undefined): void {
+  if (!toolCallId) return;
+  const map = readLedger(SAVED_STORAGE_KEY);
+  if (!map[toolCallId]) return;
+  delete map[toolCallId];
+  writeLedger(map, SAVED_STORAGE_KEY);
 }

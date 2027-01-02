@@ -114,9 +114,10 @@ describe('profile edit: the settings form and the chat confirmation save the sam
       const chat = lastWrite();
 
       expect(form).toBeDefined();
-      // Same transaction input: the fields, the Clerk name sync, the optimistic
-      // version (neither supplies one), and the same caller identity.
-      expect(chat).toEqual(form);
+      // Same transaction input: the fields, the Clerk name sync and the same
+      // caller identity. Only the chat pins the version it just read, because
+      // its draft was written earlier and must not land on a newer edit.
+      expect(chat).toEqual({ ...form, expectedVersion: 1 });
       expect(chat.profileId).toBe(PROFILE_ID);
       expect(chat.appUserId).toBe(hoisted.userId);
       if (field === 'displayName')
