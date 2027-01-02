@@ -210,7 +210,9 @@ export async function dispatch(
     creditGate = await assess();
     if (
       creditGate.warn &&
-      (live || process.env.OVIE_DISPATCH_CREDIT_WARN === '1')
+      (live ||
+        (audience === 'actions' && creditGate.probe.state === 'unchecked') ||
+        process.env.OVIE_DISPATCH_CREDIT_WARN === '1')
     )
       console.warn(`::warning::${creditGate.warn}`);
     if (creditGate.blockDelegation && live) {
@@ -312,8 +314,8 @@ export async function dispatch(
               result(r, creditGate),
             ].join(' | ')
           ),
-          creditGate?.blockDelegation
-            ? `\nCapy cloud credits: ${creditGate.probe.reason}\n`
+          creditGate?.blockDelegation || creditGate?.probe.state === 'unchecked'
+            ? `\nCapy cloud credits: ${creditGate.warn ?? creditGate.probe.reason}\n`
             : '',
         ].join('\n')
       );

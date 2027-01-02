@@ -10,6 +10,7 @@ import {
 } from '../../packages/api-client/linear.ts';
 import { MemoryLedgerStore } from '../../packages/api-client/store.ts';
 import type { CreditGate } from './capy-credit-gate.mts';
+import { creditGateFromProbe } from './capy-credit-gate.mts';
 import { actionNotice, dispatch, type Issue } from './dispatch.mts';
 import { alert, missedFailure, stale } from './watch.mts';
 
@@ -449,6 +450,30 @@ test('dry run logs would-skip-credits when cloud credits are exhausted', async (
     }
   );
   assert.match(summary, /would-skip-credits/);
+});
+
+test('Actions dry run warns and reports when the Capy credit balance is unchecked', async t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  let summary = '';
+  await dispatch(
+    fake(() => page([])),
+    false,
+    text => {
+      summary = text;
+    },
+    'actions',
+    {
+      assessCredits: async () =>
+        creditGateFromProbe({ state: 'unchecked', reason: 'missing_api_key' }),
+    }
+  );
+
+  assert.match(summary, /Capy cloud credits:.*CAPY_API_KEY is unset/);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(
+    String(warn.mock.calls[0]?.arguments[0]),
+    /^::warning::.*CAPY_API_KEY is unset/
+  );
 });
 
 test('forced failure exits nonzero without credentials and repeated incidents reuse the same issue', async () => {
