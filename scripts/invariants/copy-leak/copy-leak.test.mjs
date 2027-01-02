@@ -109,6 +109,46 @@ test('all visible source forms are scanned, including nested expressions and spl
   );
 });
 
+test('the sound dial action addresses the listener, not the writer', () => {
+  const path = 'apps/web/components/features/release/MediaServiceDial.tsx';
+  const source = `const actions = {
+    sound: { label: 'Use Sound', group: 'Choose where to use this sound' },
+    video: { label: 'Watch', group: 'Choose where to watch' },
+  };`;
+  assert.deepEqual(scan(path, source), []);
+  assert.equal(
+    extract(path, source).find(row => row.text === 'Use Sound').binding,
+    'actions.sound.label'
+  );
+  assert.ok(
+    scan(fixture, source).some(hit => hit.rule === 'writer-imperative')
+  );
+  for (const other of [
+    source.replace('const', 'let'),
+    `function example() { ${source} }`,
+    source.replace('actions', 'brief'),
+    source.replace('sound:', 'other:'),
+    source.replace('label:', 'headline:'),
+    source.replace("'Use Sound'", "format('Use Sound')"),
+    source.replace('Use Sound', 'Use a short title'),
+    source.replace('Use Sound', 'Use Sound as the headline'),
+    source.replace('Watch', 'Keep it short'),
+    `${source} const label = 'Use Sound';`,
+    `${source} const title = <h1>Use Sound</h1>;`,
+    '<actions.sound.label>Use Sound</actions.sound.label>',
+  ]) {
+    assert.ok(
+      scan(path, other).some(hit => hit.rule === 'writer-imperative'),
+      other
+    );
+  }
+  assert.ok(
+    scan(path, source.replace('Use Sound', 'Listen (keep it short)')).some(
+      hit => hit.rule === 'trailing-instruction'
+    )
+  );
+});
+
 test('breadcrumb diagnostics use plain identifiers without exempting adjacent copy', () => {
   for (const name of [
     'statement_timeout_guard',
