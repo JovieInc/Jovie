@@ -87,7 +87,8 @@ async function capturePlatform(platform, requested) {
     '-project',
     `apps/ios/${target}.xcodeproj`,
     '-scheme',
-    target,
+    // The pictures need only the UI tests, so the unit tests aren't compiled.
+    isMac ? target : testTarget,
     '-destination',
     destination,
     '-derivedDataPath',

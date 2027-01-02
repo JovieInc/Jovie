@@ -121,10 +121,7 @@ struct JovieEmptyState: View {
         // size and never in response to scrolling.
         let frame = proxy.frame(in: .global)
         Color.clear.onChange(of: CGPoint(x: frame.width, y: frame.minY), initial: true) { old, new in
-          // A page sliding up is first measured one whole screen too low.
-          if !settled || old.x != new.x {
-            top = new.y.truncatingRemainder(dividingBy: max(1, UIScreen.main.bounds.height))
-          }
+          if !settled || old.x != new.x { top = new.y }
         }
       }
     }
@@ -218,8 +215,11 @@ struct JovieEmptyState: View {
                                          startPoint: .top, endPoint: .bottom))
         .accessibilityLabel(code.map { String($0) }.joined(separator: " "))
         .offset(y: 42)
-    case .search, .bare:
+    case .search:
       EmptyView()
+    case .bare:
+      // An empty view takes no frame, and the words would lose their place.
+      Color.clear
     case .lens:
       ZStack {
         Circle().strokeBorder(lineWidth: 22).frame(width: 218, height: 218)
