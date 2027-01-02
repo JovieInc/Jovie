@@ -160,6 +160,28 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      # This workflow comes from the PR merged with main, but the checkout is the
+      # PR head alone, so a branch older than the script does not have it. Only
+      # then take main's copy; a PR's own copy is never replaced, and a copy
+      # missing from main too fails the job.
+      - &native-shards-script
+        name: Use main's native shard script when this branch predates it
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          script=.github/scripts/pr-visual-native-shards.mjs
+          own="$(git ls-tree "$HEAD_SHA" -- "$script")"
+          [ -z "$own" ] || exit 0
+          git check-ref-format "refs/heads/$BASE_REF"
+          base="refs/remotes/origin/$BASE_REF"
+          if ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+            git fetch --no-tags --depth=1 --filter=blob:none origin "+refs/heads/$BASE_REF:$base"
+          fi
+          git show "$base:$script" > "$script"
+          echo "::notice::$HEAD_SHA has no $script; using the copy at $(git rev-parse "$base")."
+
       - name: Route changed files
         id: route
         env:
@@ -341,6 +363,9 @@ jobs:
             echo "::error::Checkout HEAD $actual does not match PR head $HEAD_SHA"
             exit 1
           fi
+
+      # Before any PR code runs in this job: Join iOS captures needs the script.
+      - *native-shards-script
 
       - name: Setup visual capture runtime
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
