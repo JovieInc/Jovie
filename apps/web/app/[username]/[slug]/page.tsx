@@ -372,14 +372,7 @@ export default async function ContentSmartLinkPage({
   );
 }
 
-type ArtistShape = {
-  id: string;
-  name: string;
-  handle: string;
-  avatarUrl: string | null;
-};
-
-function makeArtistShape(creator: Creator, artistName: string): ArtistShape {
+function makeArtistShape(creator: Creator, artistName: string) {
   return {
     id: creator.id,
     name: artistName,
@@ -390,7 +383,7 @@ function makeArtistShape(creator: Creator, artistName: string): ArtistShape {
 
 function renderMysteryPhase(
   content: Content,
-  artist: ArtistShape,
+  artist: ReturnType<typeof makeArtistShape>,
   showUnreleasedHero: boolean
 ): React.ReactNode {
   if (!content.revealDate) return null;
@@ -429,10 +422,7 @@ function renderVideoRelease(
         artworkUrl: content.artworkUrl,
       }}
       artist={{
-        id: creator.id,
-        name: artistName,
-        handle: creator.usernameNormalized,
-        avatarUrl: creator.avatarUrl,
+        ...makeArtistShape(creator, artistName),
         ownerUserId: creator.userId ?? '',
       }}
       videoId={videoMeta.youtubeVideoId}

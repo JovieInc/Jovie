@@ -55,7 +55,12 @@
 }
 
 .release-column > header {
-  display: contents;
+  display: flex;
+  position: static;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 auto;
+  padding-bottom: 0;
 }
 .release-column .release-navigation {
   position: absolute;
@@ -74,7 +79,7 @@
 }
 
 .release-cover {
-  flex: 0 1 min(var(--release-art), var(--release-width));
+  height: min(var(--release-art), var(--release-width));
   min-height: 104px;
   width: 100%;
   container-type: size;
