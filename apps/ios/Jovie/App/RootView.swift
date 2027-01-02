@@ -80,73 +80,77 @@ private struct AppContentView: View {
         )
         .transition(.opacity)
       case .needsOnboarding:
-        AppShellView(
-          profile: AppShellProfile(response: appState.loadedDashboardResponse),
-          isOffline: false,
-          initialTab: .profile,
-          opensSettingsOnLaunch: appState.launchMode.opensSettingsOnLaunch,
-          webBaseURL: appState.configuration.webBaseURL,
-          accountURL: appState.accountURL,
-          billingURL: appState.billingURL,
-          chatEnabled: false,
-          audienceEnabled: false,
-          recentConversations: chatRepository?.conversations ?? [],
-          activeConversationID: chatRepository?.activeConversationID,
-          onSelectConversation: { conversationID in
-            Task { await chatRepository?.openConversation(conversationID) }
-          },
-          onStartNewChat: {
-            chatRepository?.startNewConversation()
-          },
-          onAutoSendMessage: handleAutoSendMessage,
-          onEyesFreeSubmit: handleEyesFreeSubmit,
-          onLogout: onLogout,
-          showsWorkspaceSwitch: showsWorkspaceSwitch,
-          workspaceMode: workspaceMode,
-          onSelectWorkspace: selectWorkspace
-        ) {
-          NeedsOnboardingView(
-            initialDisplayName: appState.loadedDashboardResponse?.displayName ?? "",
-            initialUsername: appState.loadedDashboardResponse?.username ?? "",
-            onComplete: { [userID = appState.activeUserID, owner = appState.activeSessionOwnership] displayName, username in
-              if appState.launchMode == .uiTestingNeedsOnboardingUnauthorized {
-                await appState.handleExpiredSession()
-                return nil
-              }
-
-              if appState.launchMode == .uiTestingNeedsOnboarding {
-                return "Profile completion is temporarily unavailable. Try again."
-              }
-
-              guard let userID, let owner else { return nil }
-              return await appState.completeProfile(
-                displayName: displayName, username: username, for: userID, ifOwnedBy: owner,
-                using: APIClient(baseURL: appState.configuration.apiBaseURL,
-                                 tokenProvider: NativeSessionTokenProvider())
-              )
-            }
-          )
-          .id(appState.activeSessionOwnership)
-        } audienceContent: { _ in
-          EmptyView()
-        } libraryContent: { _, _ in
-          EmptyView()
-        } calendarContent: { _ in
-          EmptyView()
-        } inboxContent: { _ in
-          EmptyView()
-        } chatContent: { draft, voiceCaptureTrigger, _, _ in
-          if let chatRepository {
-            MobileChatView(
-              repository: chatRepository,
+        OnboardingSession(
+          displayName: appState.loadedDashboardResponse?.displayName ?? "",
+          username: appState.loadedDashboardResponse?.username ?? ""
+        ) { draft in
+          AppShellView(
+            profile: AppShellProfile(response: appState.loadedDashboardResponse),
+            isOffline: false,
+            initialTab: .profile,
+            opensSettingsOnLaunch: appState.launchMode.opensSettingsOnLaunch,
+            webBaseURL: appState.configuration.webBaseURL,
+            accountURL: appState.accountURL,
+            billingURL: appState.billingURL,
+            chatEnabled: false,
+            audienceEnabled: false,
+            recentConversations: chatRepository?.conversations ?? [],
+            activeConversationID: chatRepository?.activeConversationID,
+            onSelectConversation: { conversationID in
+              Task { await chatRepository?.openConversation(conversationID) }
+            },
+            onStartNewChat: {
+              chatRepository?.startNewConversation()
+            },
+            onAutoSendMessage: handleAutoSendMessage,
+            onEyesFreeSubmit: handleEyesFreeSubmit,
+            onLogout: onLogout,
+            showsWorkspaceSwitch: showsWorkspaceSwitch,
+            workspaceMode: workspaceMode,
+            onSelectWorkspace: selectWorkspace
+          ) {
+            NeedsOnboardingView(
               draft: draft,
-              voiceCaptureTrigger: voiceCaptureTrigger,
-              webBaseURL: appState.configuration.webBaseURL
+              onComplete: { [userID = appState.activeUserID, owner = appState.activeSessionOwnership] displayName, username in
+                if appState.launchMode == .uiTestingNeedsOnboardingUnauthorized {
+                  await appState.handleExpiredSession()
+                  return nil
+                }
+
+                if appState.launchMode == .uiTestingNeedsOnboarding {
+                  return "Profile completion is temporarily unavailable. Try again."
+                }
+
+                guard let userID, let owner else { return nil }
+                return await appState.completeProfile(
+                  displayName: displayName, username: username, for: userID, ifOwnedBy: owner,
+                  using: APIClient(baseURL: appState.configuration.apiBaseURL,
+                                   tokenProvider: NativeSessionTokenProvider())
+                )
+              }
             )
-          } else {
-            MobileChatPlaceholderView(isOffline: false, draft: draft)
+          } audienceContent: { _ in
+            EmptyView()
+          } libraryContent: { _, _ in
+            EmptyView()
+          } calendarContent: { _ in
+            EmptyView()
+          } inboxContent: { _ in
+            EmptyView()
+          } chatContent: { draft, voiceCaptureTrigger, _, _ in
+            if let chatRepository {
+              MobileChatView(
+                repository: chatRepository,
+                draft: draft,
+                voiceCaptureTrigger: voiceCaptureTrigger,
+                webBaseURL: appState.configuration.webBaseURL
+              )
+            } else {
+              MobileChatPlaceholderView(isOffline: false, draft: draft)
+            }
           }
         }
+        .id(appState.activeSessionOwnership)
         .transition(.opacity)
       case .waitlistPending:
         WaitlistPendingView(onUseDifferentAccount: onLogout)
@@ -508,6 +512,8 @@ private struct WaitlistPendingView: View {
               Text("This account doesn't have access yet. You can use a different account instead.")
                 .font(.body)
                 .foregroundStyle(JovieColor.textSecondary)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             Button {

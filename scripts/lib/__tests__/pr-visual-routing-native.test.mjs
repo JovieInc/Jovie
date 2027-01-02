@@ -250,6 +250,17 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   }
 });
 
+test('profile completion captures the draft after returning from Inbox', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/NeedsOnboarding/NeedsOnboardingView.swift',
+  ]);
+  assert.deepEqual(result.nativeScreens, ['ios-onboarding']);
+  assert.equal(result.missingCoverage, undefined);
+  const surface = nativeVisualSurfaces['ios-onboarding'];
+  assert.equal(surface.test, 'LoginUITests/testProfileDraftSurvivesInbox');
+  assert.equal(surface.attachment, 'returned-profile');
+});
+
 test('the login harness and JovieKit login files require the login screenshot', () => {
   const kit = 'apps/ios/Packages/JovieKit';
   const files = [

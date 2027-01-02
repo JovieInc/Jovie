@@ -1,0 +1,7 @@
+{
+  "id": "ios.onboarding",
+  "platform": "ios",
+  "owner": "ios-onboarding",
+  "sources": ["apps/ios/Jovie/Features/NeedsOnboarding/"],
+  "viewports": ["compact"]
+}

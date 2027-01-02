@@ -103,6 +103,89 @@ final class LoginUITests: XCTestCase {
     XCTAssertTrue(send.isHittable)
   }
 
+  func testEditingHandleClearsSubmissionError() {
+    let app = filledProfile()
+    let error = submitProfile(app)
+    let handle = app.textFields["profile-completion-handle"]
+    handle.tap()
+    handle.typeText("2")
+    app.swipeDown()
+    attachScreenshot(named: "edited-handle", app: app)
+    XCTAssertTrue(error.waitForNonExistence(timeout: 2))
+  }
+
+  func testProfileDraftSurvivesInbox() {
+    let app = filledProfile()
+    let name = app.textFields["profile-completion-display-name"]
+    let menu = app.buttons["Open navigation drawer"]
+    menu.tap()
+    app.buttons["shell-drawer-surface-shell-tab-inbox"].tap()
+    XCTAssertTrue(name.waitForNonExistence(timeout: 3))
+    menu.tap()
+    app.buttons["shell-drawer-surface-shell-tab-profile"].tap()
+    XCTAssertTrue(name.waitForExistence(timeout: 3))
+    attachScreenshot(named: "returned-profile", app: app)
+    XCTAssertEqual(name.value as? String, "Mara Vale")
+    XCTAssertEqual(app.textFields["profile-completion-handle"].value as? String, "maravale")
+  }
+
+  func testWaitlistExplanationWraps() {
+    let app = launchSignup("-ui-testing-waitlist-pending")
+    let message = app.staticTexts["This account doesn't have access yet. You can use a different account instead."]
+    XCTAssertTrue(message.waitForExistence(timeout: 5))
+    attachScreenshot(named: "waitlist-message", app: app)
+    XCTAssertGreaterThan(message.frame.height, 35)
+    XCTAssertLessThan(message.frame.maxY, app.buttons["waitlist-use-different-account"].frame.minY)
+  }
+
+  func testLargestTextProfileErrorWraps() {
+    let app = filledProfile(largestText: true)
+    let error = submitProfile(app)
+    attachScreenshot(named: "large-profile-error", app: app)
+    XCTAssertGreaterThan(error.frame.height, 100)
+    XCTAssertLessThan(error.frame.maxY, app.buttons["profile-completion-submit"].frame.minY)
+  }
+
+  func testLargestTextContinueGrowsWithLabel() {
+    let app = launchSignup("-ui-testing-signed-out", largestText: true)
+    let button = app.buttons["Continue to Jovie"]
+    XCTAssertTrue(button.waitForExistence(timeout: 5))
+    attachScreenshot(named: "large-continue", app: app)
+    XCTAssertGreaterThan(button.frame.height, 60)
+    XCTAssertTrue(button.isHittable)
+  }
+
+  private func launchSignup(_ mode: String, largestText: Bool = false) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = [mode, "-ui-testing-allow-exit"]
+    if largestText {
+      app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    }
+    app.launch()
+    return app
+  }
+
+  private func filledProfile(largestText: Bool = false) -> XCUIApplication {
+    let app = launchSignup("-ui-testing-needs-onboarding", largestText: largestText)
+    let name = app.textFields["profile-completion-display-name"]
+    XCTAssertTrue(name.waitForExistence(timeout: 5))
+    name.tap()
+    name.typeText("Mara Vale")
+    let handle = app.textFields["profile-completion-handle"]
+    handle.tap()
+    handle.typeText("maravale")
+    app.swipeDown()
+    _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
+    return app
+  }
+
+  private func submitProfile(_ app: XCUIApplication) -> XCUIElement {
+    app.buttons["profile-completion-submit"].tap()
+    let error = app.staticTexts["profile-completion-error"]
+    XCTAssertTrue(error.waitForExistence(timeout: 3))
+    return error
+  }
+
   private func launchLogin(arguments: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = ["-ui-testing-login", "-ui-testing-signed-out", "-ui-testing-allow-exit"] + arguments
