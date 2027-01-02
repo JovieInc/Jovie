@@ -84,7 +84,9 @@ function getAudienceCaptureRows(mode: AudienceCaptureMode) {
           return right.visits - left.visits;
         }
 
-        return (right.tipCount ?? 0) - (left.tipCount ?? 0);
+        if (left.tipCount == null) return right.tipCount == null ? 0 : 1;
+        if (right.tipCount == null) return -1;
+        return right.tipCount - left.tipCount;
       });
     case 'geo':
     case 'default':

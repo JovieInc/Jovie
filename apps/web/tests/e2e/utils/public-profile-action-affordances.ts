@@ -31,7 +31,7 @@ export const PUBLIC_PROFILE_ACTION_AFFORDANCE_SELECTORS = [
   'button[aria-label="Music"]',
   'button[aria-label="Events"]',
   'button[aria-label="About"]',
-  'button:has-text("Get updates")',
+  'button:has-text("Get Alerts")',
   '[data-mode]',
   '[data-testid="profile-home-alerts-row"]',
   '[data-testid="profile-tab-bar"]',

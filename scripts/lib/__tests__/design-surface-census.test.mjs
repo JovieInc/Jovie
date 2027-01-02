@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test } from 'vitest';
+import { test, vi } from 'vitest';
 import {
   CENSUS_PATH,
   checkCensus,
@@ -347,10 +347,20 @@ test('census history is append-only against the merge base, not the moving base 
   appended.groups[0].exception = {
     approvedBy: '@itstimwhite',
     reason: 'Retained as a documented divergence',
-    reviewAt: '2027-01-01T00:00:00Z',
+    reviewAt: '2028-01-01T00:00:00Z',
   };
   writeCensus(appended);
-  assert.doesNotThrow(() => checkCensus(directory));
+  // The synthetic approval is valid only before its own review boundary.
+  const reviewAt = Date.parse(appended.groups[0].exception.reviewAt);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(reviewAt - 1);
+    assert.doesNotThrow(() => checkCensus(directory));
+    vi.setSystemTime(reviewAt);
+    assert.throws(() => checkCensus(directory), /expired approved exception/);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test('a renewal that touches only evidence entries selects the census validator', () => {

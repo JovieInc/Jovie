@@ -18,10 +18,7 @@ export const HOLD_LABELS = Object.freeze(
 const ACTIVE = new Set(
   'QUEUED,IN_PROGRESS,WAITING,PENDING,EXPECTED,REQUESTED'.split(',')
 );
-const FAILED = new Set(
-  'FAILURE,ERROR,TIMED_OUT,ACTION_REQUIRED,STARTUP_FAILURE,STALE'.split(',')
-);
-const CHECK_CONTEXT_FIELDS = `nodes{... on CheckRun{__typename name status conclusion} ... on StatusContext{__typename context state}} pageInfo{hasNextPage endCursor} totalCount`;
+const CHECK_CONTEXT_FIELDS = `nodes{... on CheckRun{__typename name status conclusion completedAt startedAt} ... on StatusContext{__typename context state createdAt}} pageInfo{hasNextPage endCursor} totalCount`;
 const PR_QUERY = `query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){number title state isDraft baseRefName baseRefOid headRefName headRefOid isCrossRepository mergeable mergeStateStatus reviewDecision author{login} headRepositoryOwner{login} headRepository{nameWithOwner} mergeQueueEntry{id position} autoMergeRequest{enabledAt} labels(first:100){nodes{name} pageInfo{hasNextPage endCursor} totalCount} commits(last:1){nodes{commit{oid statusCheckRollup{contexts(first:100){${CHECK_CONTEXT_FIELDS}}}}}}}}}}`;
 const PR_CONTEXT_PAGE_QUERY = `query($owner:String!,$name:String!,$number:Int!,$cursor:String!){repository(owner:$owner,name:$name){pullRequest(number:$number){headRefOid commits(last:1){nodes{commit{oid statusCheckRollup{contexts(first:100,after:$cursor){${CHECK_CONTEXT_FIELDS}}}}}}}}}}`;
 const PR_INVARIANT_QUERY = `query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){number title state isDraft baseRefName baseRefOid headRefName headRefOid isCrossRepository mergeable mergeStateStatus reviewDecision author{login} headRepositoryOwner{login} headRepository{nameWithOwner} mergeQueueEntry{id position} autoMergeRequest{enabledAt} labels(first:100){nodes{name} pageInfo{hasNextPage endCursor} totalCount}}}}}`;
@@ -128,14 +125,24 @@ const checkName = check =>
     .replace(/^CI\s*\/\s*/iu, '')
     .trim();
 
+function checkCompletedAt(check) {
+  const value = check?.completedAt ?? check?.createdAt ?? '';
+  const parsed = Date.parse(String(value));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function newestRequiredAttempt(matches) {
+  return [...matches].sort(
+    (left, right) => checkCompletedAt(right) - checkCompletedAt(left)
+  )[0];
+}
+
 export function requiredChecksSettledGreen(checks = []) {
   if (checks.some(check => ACTIVE.has(checkState(check)))) return false;
   return REQUIRED_CHECKS.every(name => {
     const matches = checks.filter(check => checkName(check) === name);
-    return (
-      matches.some(check => checkState(check) === 'SUCCESS') &&
-      !matches.some(check => FAILED.has(checkState(check)))
-    );
+    if (!matches.length) return false;
+    return checkState(newestRequiredAttempt(matches)) === 'SUCCESS';
   });
 }
 

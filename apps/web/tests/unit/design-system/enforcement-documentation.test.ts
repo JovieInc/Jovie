@@ -62,6 +62,7 @@ describe('DESIGN.md enforcement source parity (JOV-8039)', () => {
   it.each([
     'arbitrary-values',
     'deprecated-button-alias',
+    'design-system-compile',
     'linear-namespace',
     'source-identity',
   ])('matches the %s committed count', name => {

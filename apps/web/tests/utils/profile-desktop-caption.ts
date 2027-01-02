@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { expect, it } from 'vitest';
+import { HOSTNAME } from '@/constants/domains';
 import type { ProfileDesktopSurface } from '@/features/profile/templates/ProfileDesktopSurface';
 import type { Artist } from '@/types/db';
 
@@ -10,7 +11,7 @@ export function registerDesktopCaptionTests(
   ) => void,
   artist: Artist & { tagline: string }
 ) {
-  it('keeps the portrait decorative and puts the latest public release and Listen beside it', () => {
+  it('keeps the portrait decorative and puts the address and alerts beside it', () => {
     renderDesktopSurface({
       latestRelease: {
         title: 'Never Say A Word',
@@ -33,8 +34,9 @@ export function registerDesktopCaptionTests(
     expect(
       caption.getByRole('img', { name: 'Verified Jovie Profile' })
     ).toBeVisible();
-    expect(caption.getByText('Never Say A Word')).toBeVisible();
-    expect(caption.getByRole('button', { name: 'Listen' })).toBeVisible();
+    expect(caption.queryByText('Never Say A Word')).toBeNull();
+    expect(caption.getByText(`${HOSTNAME}/${artist.handle}`)).toBeVisible();
+    expect(caption.getByRole('button', { name: 'Get Alerts' })).toBeVisible();
   });
 
   it('does not caption an unpublished release or mark an unverified artist verified', () => {
@@ -50,7 +52,7 @@ export function registerDesktopCaptionTests(
     });
 
     const caption = within(screen.getByTestId('profile-desktop-caption'));
-    expect(caption.getByText(artist.tagline)).toBeVisible();
+    expect(caption.getByText(`${HOSTNAME}/${artist.handle}`)).toBeVisible();
     expect(caption.queryByText('Unannounced')).toBeNull();
     expect(
       caption.queryByRole('img', { name: 'Verified Jovie Profile' })

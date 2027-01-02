@@ -513,9 +513,13 @@ describe('full browser matrix setup routing', () => {
     expect(runs[0]).toContain(
       'verify-prerequisites.mjs --component playwright'
     );
-    expect(runs).toContain(
-      'pnpm --filter=@jovie/web exec playwright install chromium'
-    );
+    expect(
+      runs.some(run =>
+        run.includes(
+          'pnpm --filter=@jovie/web exec playwright install chromium'
+        )
+      )
+    ).toBe(true);
     expect(JSON.stringify([matrixWorkflow, playwrightAction])).not.toContain(
       'PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS'
     );

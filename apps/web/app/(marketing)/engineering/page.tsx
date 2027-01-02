@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { EngineeringIndex } from '@/components/marketing/engineering/EngineeringPublication';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -28,5 +29,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function EngineeringIndexPage() {
   const stories = await getPublishedEngineeringStories();
+  if (stories.length === 0) redirect(APP_ROUTES.CHANGELOG);
   return <EngineeringIndex stories={stories} />;
 }

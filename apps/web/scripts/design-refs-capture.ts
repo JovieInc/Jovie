@@ -1,3 +1,4 @@
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 /**
  * Network capture for design reference intake (JOV-7081): a direct image
  * fetch, else a 1440x900 Playwright fold. Capture policy (robots.txt, no-
@@ -67,13 +68,15 @@ async function captureFold(
   const { chromium } = await import('playwright');
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({
-      viewport,
-      deviceScaleFactor: 1,
-      colorScheme: 'dark',
-      reducedMotion: 'reduce',
-      userAgent: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 ${DESIGN_REFS_USER_AGENT}/1.0`,
-    });
+    const context = await browser.newContext(
+      syntheticBrowser({
+        viewport,
+        deviceScaleFactor: 1,
+        colorScheme: 'dark',
+        reducedMotion: 'reduce',
+        userAgent: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 ${DESIGN_REFS_USER_AGENT}/1.0`,
+      })
+    );
     const page = await context.newPage();
     await page
       .goto(url.href, { waitUntil: 'networkidle', timeout: 30_000 })

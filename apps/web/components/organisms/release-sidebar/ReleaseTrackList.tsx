@@ -29,6 +29,7 @@ function buildTrackSidebarData(
     id: track.id,
     title: track.title,
     slug: track.slug,
+    visitorBlocker: release.visitorBlocker,
     smartLinkPath: track.smartLinkPath,
     trackNumber: track.trackNumber,
     discNumber: track.discNumber,

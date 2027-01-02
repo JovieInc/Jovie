@@ -75,13 +75,14 @@ vi.mock('@/features/profile/views/AboutView', () => ({
     artist,
     aboutFacts,
   }: {
-    artist: { handle: string; name: string };
+    artist: { handle: string; name: string; song_bio?: string };
     aboutFacts?: unknown;
   }) =>
     createElement('div', {
       'data-testid': 'about-view',
       'data-handle': artist.handle,
       'data-name': artist.name,
+      'data-song-bio': artist.song_bio,
       'data-about-facts': JSON.stringify(aboutFacts ?? null),
     }),
 }));
@@ -159,6 +160,50 @@ describe('public profile about route', () => {
 
     expect(html).toContain('data-handle="maelle"');
     expect(aboutFactsAttr(html)).toBeNull();
+  });
+
+  describe('while no bio was ever saved', () => {
+    const render = async (profile: Record<string, unknown>) => {
+      const result = modelProfileResult(null);
+      getProfileAndLinksMock.mockResolvedValue({
+        ...result,
+        profile: { ...result.profile, ...profile },
+      });
+      return renderToStaticMarkup(
+        await AboutPage({ params: Promise.resolve({ username: 'maelle' }) })
+      );
+    };
+    const release = (title: string) => ({
+      title,
+      releaseType: 'album',
+      releaseDate: '2024-01-01',
+      artistNames: ['Maelle Fenwick'],
+    });
+
+    it('writes a claimed page’s bio from its songs', async () => {
+      getReleasesForProfileLiteMock.mockResolvedValue([
+        release('Tin Weather'),
+        release('Night Bus Home'),
+      ]);
+      const html = await render({ is_claimed: true });
+      expect(html).toContain('Tin Weather');
+      expect(html).toContain('Night Bus Home');
+    });
+
+    it('reads no songs for an unclaimed page or an emptied bio', async () => {
+      expect(await render({ is_claimed: false })).not.toContain('song-bio');
+      expect(await render({ is_claimed: true, bio: '' })).not.toContain(
+        'song-bio'
+      );
+      expect(getReleasesForProfileLiteMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps the page when the songs cannot be read', async () => {
+      getReleasesForProfileLiteMock.mockRejectedValue(new Error('db down'));
+      const html = await render({ is_claimed: true });
+      expect(html).toContain('data-handle="maelle"');
+      expect(html).not.toContain('song-bio');
+    });
   });
 
   it('starts the bio reads without waiting for the credits read', async () => {

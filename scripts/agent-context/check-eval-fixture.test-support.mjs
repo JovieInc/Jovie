@@ -37,6 +37,21 @@ export function checkEvalFixture(t) {
     resolve(dir, '.claude/skills/vercel-ecosystem/SKILL.md'),
     '# Valid\n'
   );
+  for (const file of [
+    '.claude/skills/design-principles/SKILL.md',
+    '.claude/skills/project-goals/SKILL.md',
+    '.claude/skills/empirical-research/SKILL.md',
+  ]) {
+    mkdirSync(dirname(resolve(dir, file)), { recursive: true });
+    writeFileSync(resolve(dir, file), '# Valid\n');
+  }
+  mkdirSync(resolve(dir, 'scripts/anti-slop/prose-ratchet'), {
+    recursive: true,
+  });
+  writeFileSync(
+    resolve(dir, 'scripts/anti-slop/prose-ratchet/conversion-queue.json'),
+    '{}\n'
+  );
   writeFileSync(
     resolve(dir, 'CLAUDE.md'),
     readFileSync(resolve(root, 'AGENTS.md'))

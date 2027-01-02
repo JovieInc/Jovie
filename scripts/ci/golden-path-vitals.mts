@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { MOBILE_THROTTLE, VIEWPORTS } from '../funnel-judge/steps.mjs';
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 import {
   argValue,
   baseVersion,
@@ -313,10 +314,12 @@ export async function measure(options: {
       );
       const samples: Sample[] = [];
       for (let run = 0; run < options.runs; run++) {
-        const context = await browser.newContext({
-          ...VIEWPORTS.mobile,
-          colorScheme: 'dark',
-        });
+        const context = await browser.newContext(
+          syntheticBrowser({
+            ...VIEWPORTS.mobile,
+            colorScheme: 'dark',
+          })
+        );
         try {
           await context.route('**/*', route => {
             const request = route.request();

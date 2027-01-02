@@ -40,6 +40,7 @@ import {
   evaluateLiveness,
   isQuotaDeferredRow,
   isTransientDeferredRow,
+  LIVENESS_BATCH_FINGERPRINT,
   livenessDecisions,
   livenessFingerprint,
   loadRegistry,
@@ -49,6 +50,7 @@ import {
   observeGithubWorkflowJob,
   observeWorkflowFailureStreak as readWorkflowFailureStreak,
 } from './lib/automation-workflow-observation.mjs';
+import { startFleetRun } from './lib/fleet-ledger-client.mjs';
 import {
   githubHeaders,
   githubReadFailure,
@@ -60,7 +62,11 @@ import {
   EX_TEMPFAIL,
   QUOTA_DEFERRED_MARKER,
 } from './lib/github-rate-limit.mjs';
-import { projectJsonHeartbeat } from './lib/json-heartbeat-receipt.mjs';
+import {
+  checkFactoryHeartbeat,
+  FACTORY_HEARTBEAT_RECEIPT_ID,
+  projectJsonHeartbeat,
+} from './lib/json-heartbeat-receipt.mjs';
 import { lostStatePrevious } from './lib/liveness-lost-state.mjs';
 import { cacheLivenessRunLists } from './lib/liveness-run-list-cache.mjs';
 import { runStageEvents } from './lib/liveness-stage-events.mjs';
@@ -872,6 +878,13 @@ export async function main({
         decisionPrevious[fingerprint]
       );
     }
+    const batchDecision = decisions.find(
+      row => row.fingerprint === LIVENESS_BATCH_FINGERPRINT
+    );
+    if (batchDecision?.action === 'green')
+      state[LIVENESS_BATCH_FINGERPRINT] = 'green';
+    else if (batchDecision?.action === 'red')
+      state[LIVENESS_BATCH_FINGERPRINT] = 'red';
     const { applyRemediationDecisionWithRetry } = await import(
       './lib/remediation-signal.mjs'
     );
@@ -917,7 +930,39 @@ export async function main({
   return full;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+async function runReceiptDeadman(id, env = process.env) {
+  if (id !== FACTORY_HEARTBEAT_RECEIPT_ID) {
+    process.stderr.write(`automation-liveness: unknown receipt ${id}\n`);
+    return 1;
+  }
+  const result = await checkFactoryHeartbeat();
+  if (env.GITHUB_ACTIONS || env.FLEET_LEDGER_TOKEN) {
+    const runKey = `${id}:${env.GITHUB_RUN_ID ?? 'local'}`;
+    const run = await startFleetRun({
+      agent: id,
+      idempotencyKey: runKey,
+      runKey,
+      triggerKind: 'automation-liveness',
+      deadlineMs: 5 * 60 * 1000,
+    });
+    await run.finish(result.ok ? 'succeeded' : 'failed', {
+      error: result.ok ? undefined : result.reason,
+    });
+  }
+  const line = result.ok
+    ? `factory heartbeat fresh at ${result.at}`
+    : `factory heartbeat dead-man: ${result.reason}`;
+  if (result.ok) process.stdout.write(`${line}\n`);
+  else process.stderr.write(`${line}\n`);
+  return result.ok ? 0 : 1;
+}
+
+if (
+  import.meta.url === pathToFileURL(process.argv[1] ?? '').href &&
+  process.argv[2] === '--receipt'
+) {
+  process.exitCode = await runReceiptDeadman(process.argv[3]);
+} else if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   main()
     .then(full => {
       if (!('results' in full) || !Array.isArray(full.results)) return;

@@ -1,7 +1,7 @@
 {
   "schema": "jovie.spend-ledger/v1",
   "description": "Per-provider balance, burn, runway and caps. Metadata only. Snapshots are dated readings; the live check overlays fresh reads where a read path exists.",
-  "updatedAt": "2026-11-07T21:05:00Z",
+  "updatedAt": "2026-12-30T20:20:00Z",
   "thresholds": {
     "runwayAlertDays": 14,
     "runwayPageDays": 3,
@@ -154,15 +154,16 @@
         "amountUsd": 250,
         "period": "billing-cycle",
         "enforcement": "provider-hard-pause",
-        "periodKey": "2026-11-14..2026-12-14",
-        "resetDate": "2026-12-14",
+        "periodKey": "2026-12-15..2027-01-14",
+        "resetDate": "2027-01-14",
         "onHit": "pauses production deployments of every project on the team (503 DEPLOYMENT_PAUSED); some usage can continue accruing"
       },
       "snapshot": {
-        "observedAt": "2026-12-07T19:08:19Z",
-        "spentUsd": 251.79,
-        "window": "2026-11-14 billing cycle through the Dec 7 Vercel budget readback (on-demand budget meter, timestamp is when the readback was reported)",
-        "source": "Vercel budget readback relayed by Tim on JOV-16900: https://linear.app/jovie/issue/JOV-16900/contain-jovie-edge-traffic-without-challenging-checkout-or-our-own#comment-8ae6a344-31e1-4785-b962-a684cf9f7634"
+        "observedAt": "2026-12-30T20:20:00Z",
+        "spentUsd": 126.56,
+        "periodKey": "2026-12-15..2027-01-14",
+        "window": "FOCUS billed cost for PT days 2026-12-15 through 2026-12-30 (cycleStartDay 15; Dec 30 partial through the 20:20Z read). Team-level totals only.",
+        "source": "Vercel MCP list_billing_charges, team jovie, one PT-day window at a time, read 2026-12-30T20:20:00Z. No billing, plan, or Blob remeasure."
       },
       "burnPerDayUsd": {
         "value": 12.7,

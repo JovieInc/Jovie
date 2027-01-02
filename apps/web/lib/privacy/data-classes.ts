@@ -13,6 +13,7 @@
  */
 
 import type { DataClass } from './data-class-types';
+import { playlistDraftPreviewsDataClass } from './data-classes/playlist-draft-previews';
 
 export * from './data-class-types';
 
@@ -571,9 +572,9 @@ export const DATA_CLASSES: DataClass[] = [
     export: ['none'],
     vendors: ['Vercel Blob (recordings)'],
     notes:
-      'The delete route removes founder-review blobs, with a sweep for racing ' +
-      'uploads, and the GBrain copy of support mail (forget.server.ts).',
+      'The delete route removes founder-review blobs, with a sweep for racing uploads, and the GBrain copy of support mail (forget.server.ts).',
   },
+  playlistDraftPreviewsDataClass,
   {
     id: 'metadata-submissions',
     title: 'Metadata submissions',

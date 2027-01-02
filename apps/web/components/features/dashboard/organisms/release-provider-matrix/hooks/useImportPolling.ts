@@ -96,7 +96,10 @@ export function useImportPolling({
       }
       const merged = sortReleases(Array.from(seenReleasesRef.current.values()));
       const mergedCount = seenReleasesRef.current.size;
-      const nextCount = Math.max(mergedCount, serverCount ?? 0);
+      const nextCount =
+        serverCount === undefined
+          ? mergedCount
+          : Math.max(mergedCount, serverCount);
       setImportedCount(nextCount);
       onReleasesUpdateRef.current(merged);
     },

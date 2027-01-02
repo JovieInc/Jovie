@@ -3,36 +3,24 @@
  * Web unit tests that read their inputs from disk, selected by the paths
  * their source names, so PR CI runs them before the merge queue does.
  *
- * Exact-head Coverage picks web unit tests by import graph (`--changed`).
- * A test that walks `app/app/(shell)` or globs `tests/e2e/storybook-*.spec.ts`
- * imports none of what it reads, so only the merge group's full Unit Tests
- * shards ran it. In the 7 days to 2026-10-12 those source-read guards
- * (shell-nav-coverage, storybook-attachment-names, sentry-ci-reporter,
- * app-screen-registry, table-system-ratchet, ...) ejected about 45 merge
- * groups that PR CI had passed.
- *
- * Selection: every apps/web test file that reads the filesystem, whose path
- * keys match a changed file. Keys are the path-like string literals in the
- * test (`'apps/web/components'`, `'styles/tailwind-foundation.css'`, globs
- * like `'tests/e2e/storybook-*.spec.ts'`) and runs of literal arguments to
- * `join(...)`/`resolve(...)` (`join(ROOT, 'app', 'app', '(shell)')`).
- * Single bare words (`'app'`) are not keys: they would select everything.
+ * `--changed` misses files read outside the import graph. Match changed
+ * paths to literals, globs and join/resolve arguments in disk readers.
+ * Playwright specs also select one static case from a browser suite.
  *
  * Usage: node scripts/lib/web-source-read-tests.mjs [--list] [--shard=I/N] [changed paths...]
- * With no paths it reads the PR/merge diff via ci-fast-lanes.mjs. Source
- * Validation runs this guard on every source shard with `--shard=I/N`, which
- * selects this shard's bin from the selected suite: the union across shards is
- * exactly the same selected suite, and `--list` is never sharded.
- *
- * Bins are packed by measured per-file duration (longest-processing-time)
- * rather than the sorted round-robin Vitest's own `--shard` applies, so the
- * eight contract shards converge instead of one carrying every slow file
- * (TIM-234). `--shard` is therefore consumed here and never forwarded to
- * Vitest, which would split the already-split bin a second time.
+ * With no paths, read the PR diff. Pack by duration once (TIM-234);
+ * --list is unsharded and Vitest must not re-shard a packed bin.
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseSourceGuardShard } from './ci-source-guard-shard.mjs';
@@ -41,6 +29,42 @@ import { parseSourceGuardShard } from './ci-source-guard-shard.mjs';
 // from a trusted base archive elsewhere on disk.
 const REPO_ROOT = process.cwd();
 const WEB = 'apps/web/';
+const MEDIA_FILE = 'tests/unit/ci/playwright-artifact-secrets.test.ts';
+const MEDIA_CASE =
+  'keeps configs reporter-safe and always emits JSON flaky status in CI';
+
+/** @param {string} report */
+export function mediaGuardPassed(report) {
+  for (const file of JSON.parse(report).testResults) {
+    if (!file.name.endsWith(`/${MEDIA_FILE}`)) continue;
+    for (const test of file.assertionResults)
+      if (test.title === MEDIA_CASE && test.status === 'passed') return true;
+  }
+  return false;
+}
+
+function runMediaGuard() {
+  const dir = mkdtempSync(join(tmpdir(), 'web-media-'));
+  const report = join(dir, 'result.json');
+  try {
+    const args = sourceReadRunnerArgs([MEDIA_FILE]);
+    args.push(
+      `--testNamePattern=${MEDIA_CASE}$`,
+      '--passWithNoTests=false',
+      '--reporter=default',
+      '--reporter=json',
+      `--outputFile.json=${report}`
+    );
+    const { status } = spawnSync('pnpm', args, { stdio: 'inherit' });
+    if (status !== 0) return status ?? 1;
+    if (!mediaGuardPassed(readFileSync(report, 'utf8'))) {
+      throw new Error(`Expected Playwright guard did not pass: ${MEDIA_CASE}`);
+    }
+    return 0;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 /**
  * Fast prefilter for Source Validation: skip the disk-read catalog walk when
@@ -304,7 +328,8 @@ export function sourceReadTestWeight(
   file,
   durations = WEB_SOURCE_READ_DURATIONS
 ) {
-  return Math.max(durations.files[file] ?? 0, durations.defaultFileMs);
+  const measured = durations.files[file] ?? (file === MEDIA_FILE ? 16_215 : 0);
+  return Math.max(measured, durations.defaultFileMs);
 }
 
 /**
@@ -432,6 +457,13 @@ async function main(args) {
   const selected = tests
     .map(test => test.slice(WEB.length))
     .filter(test => !quarantined.has(test));
+  const media =
+    !selected.includes(MEDIA_FILE) &&
+    (changed === null ||
+      changed.some(file =>
+        /^apps\/web\/tests\/.+\.spec\.[cm]?[jt]sx?$/u.test(file)
+      ));
+  if (media) selected.push(MEDIA_FILE);
   console.log(
     `[web-source-read-tests] ${selected.length} disk-reading web test(s) name a changed path${shard ? ` (shard ${shard.index}/${shard.count})` : ''}`
   );
@@ -439,26 +471,21 @@ async function main(args) {
     for (const test of selected) console.log(test);
     return 0;
   }
-  if (selected.length === 0) return 0;
   const bin = shard
     ? packSourceReadTests(selected, shard.count)[shard.index - 1]
     : selected;
-  if (bin.length === 0) {
-    console.log(
-      `[web-source-read-tests] shard ${shard.index}/${shard.count} owns no file`
-    );
-    return 0;
-  }
-  if (shard) {
+  if (shard)
     console.log(
       `[web-source-read-tests] shard ${shard.index}/${shard.count} runs ${bin.length}/${selected.length} packed file(s)`
     );
-  }
-  const result = spawnSync('pnpm', sourceReadRunnerArgs(bin, process.env), {
+  const status = media && bin.includes(MEDIA_FILE) ? runMediaGuard() : 0;
+  const files = media ? bin.filter(file => file !== MEDIA_FILE) : bin;
+  if (files.length === 0) return status;
+  const result = spawnSync('pnpm', sourceReadRunnerArgs(files, process.env), {
     cwd: REPO_ROOT,
     stdio: 'inherit',
   });
-  return result.status ?? 1;
+  return status || (result.status ?? 1);
 }
 
 if (

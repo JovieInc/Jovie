@@ -1637,7 +1637,9 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
       'needs: [authorize-production, production-release]'
     );
     expect(aliasGate).toContain('setup-playwright');
-    expect(aliasGate).toContain('--base-url https://jov.ie');
+    expect(aliasGate).toContain('PRODUCTION_DEPLOYMENT_URL_B64');
+    expect(aliasGate).toContain('--base-url "$production_deployment_url"');
+    expect(aliasGate).toContain('canonical-host-shadow');
     expect(aliasGate).toContain('--runs 5');
     expect(aliasGate).toContain('id: alias-perf');
     expect(aliasGate).toContain('scripts/performance-budgets-guard.ts');

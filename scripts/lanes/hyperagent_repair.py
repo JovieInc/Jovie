@@ -13,8 +13,7 @@ Limits, all enforced here:
     or that carries a hold label.
   * One writer per PR: the same flock local repairs take (locks/repair-pr-N.lock), an
     in-flight fix-attempts record (local lanes skip it), and a lane claim comment (other
-    hosts skip it). A definite failure releases all three; an unknown remote outcome keeps
-    the record and comment until their TTLs expire, so a late push cannot race a local fix.
+    hosts skip it). No push keeps the hourly comment; an unknown outcome keeps the record too.
 
 Priority: revenue and golden-path PRs, then compounding PRs, then oldest first.
 
@@ -281,9 +280,10 @@ class Lease:
         if not taken:
             self.lock.release()
             return "attempt-in-flight"
-        body = f"🤖 lane claim kind=fix sha={sha} host={deps.host} at={now_iso(deps.clock())} provider=hyperagent run={self.run_id}"
-        posted = gh_json(deps, ["api", f"repos/{REPO}/issues/{number}/comments", "-f", f"body={body}", "--jq", "{id: .id}"])
-        self.comment_id = (posted or {}).get("id")
+        self.comment_id = repair_budget.post_lease(number, sha, deps.gh, deps.host, self.run_id, now_iso(deps.clock()), deps.clock)
+        if self.comment_id is None:
+            self.release()
+            return "claim-unverified"
         return None
 
     def release(self, *, pushed_head: str | None = None, keep: bool = False) -> None:
@@ -302,7 +302,7 @@ class Lease:
                         restored["pushedHead"] = pushed_head
                     data[str(number)] = restored
                 update_json(deps.state / "fix-attempts.json", end)
-                if self.comment_id:
+                if self.comment_id and pushed_head and pushed_head != self.pr["headRefOid"]:
                     deps.gh(["api", "-X", "DELETE", f"repos/{REPO}/issues/comments/{self.comment_id}"])
         finally:
             if self.lock:

@@ -5,21 +5,31 @@
  * the failed page and share the run's request budget with per-PR rollup reads.
  */
 
+import { STOP_LABELS } from './pr-no-stall-safety.mjs';
+
 /** @typedef {(args: string[]) => any} GhJson */
 
 export const MAX_GITHUB_READS = 8;
 export const MAX_ROLLUP_READS = 6;
+export const MERGEABLE_PROBE_BATCH_SIZE = 15;
+export const MAX_MERGEABLE_PROBE_READS = 2;
 export const GH_TRANSIENT_MAX_ATTEMPTS = 3;
 export const GH_TRANSIENT_BASE_DELAY_MS = 1500;
 
 const LIST_PAGE_SIZE = 50;
+// Keep bulk open-PR pages free of computed git-mergeability fields (`mergeable`,
+// `mergeStateStatus`) and `statusCheckRollup`: asking GitHub GraphQL to compute
+// mergeability across 50 PRs in one call blows past the 10s gateway timeout
+// after main advances (runs 52673255245, 52641672737, 52631231840, 52631148380).
+// Candidates hydrate mergeability in bounded alias probes when they outnumber
+// the per-PR rollup cap, and hydrate full rollups in their per-PR view call.
 const OPEN_PULLS_QUERY = `query($owner: String!, $repo: String!, $first: Int!, $cursor: String) {
   repository(owner: $owner, name: $repo) {
     pullRequests(states: OPEN, first: $first, after: $cursor, orderBy: { field: CREATED_AT, direction: DESC }) {
       totalCount
       pageInfo { hasNextPage endCursor }
       nodes {
-        number title body isDraft headRefName headRefOid updatedAt url mergeable mergeStateStatus isCrossRepository
+        number title body isDraft headRefName headRefOid updatedAt url isCrossRepository
         labels(first: 50) { nodes { name } pageInfo { hasNextPage } }
         autoMergeRequest { enabledAt }
         headRepository { nameWithOwner }
@@ -29,14 +39,20 @@ const OPEN_PULLS_QUERY = `query($owner: String!, $repo: String!, $first: Int!, $
 }`;
 
 export class IncompleteOpenPrInventoryError extends Error {
-  /** @param {string} reason @param {number} pagesRead @param {string} [httpStatus] */
-  constructor(reason, pagesRead, httpStatus) {
+  /**
+   * @param {string} reason
+   * @param {number} pagesRead
+   * @param {string} [httpStatus]
+   * @param {string} [errorDetail]
+   */
+  constructor(reason, pagesRead, httpStatus, errorDetail) {
     super(
       `open PR inventory incomplete: ${reason} after ${pagesRead} complete pages`
     );
     this.reason = reason;
     this.pagesRead = pagesRead;
     this.httpStatus = httpStatus;
+    this.errorDetail = errorDetail;
     this.githubReads = 0;
   }
 }
@@ -50,16 +66,18 @@ export function reportIncompleteOpenPrInventory(
   { json, schema, nowMs }
 ) {
   if (json) {
+    const inventory = {
+      status: 'incomplete',
+      reason: error.reason,
+      pagesRead: error.pagesRead,
+      githubReads: error.githubReads,
+      httpStatus: error.httpStatus,
+      ...(error.errorDetail ? { errorDetail: error.errorDetail } : {}),
+    };
     const receipt = {
       schema,
       observedAt: new Date(nowMs ?? Date.now()).toISOString(),
-      inventory: {
-        status: 'incomplete',
-        reason: error.reason,
-        pagesRead: error.pagesRead,
-        githubReads: error.githubReads,
-        httpStatus: error.httpStatus,
-      },
+      inventory,
       openCount: null,
       applied: [],
     };
@@ -71,7 +89,7 @@ export function reportIncompleteOpenPrInventory(
 }
 
 const TRANSIENT_GH_ERROR_RE =
-  /\bHTTP 50[234]\b|\b50[234]\s+(?:Bad Gateway|Service Unavailable|Gateway Timeout)|Something went wrong while executing your query/i;
+  /\bHTTP 50[0234]\b|\b50[0234]\s+(?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)|Something went wrong while executing your query|This may be the result of a timeout|couldn't respond to your request in time|i\/o timeout|TLS handshake timeout|Client\.Timeout exceeded|context deadline exceeded|unexpected EOF|connection reset by peer|connection refused|broken pipe|\bE(?:TIMEDOUT|CONNRESET)\b/i;
 
 /**
  * @param {string} output
@@ -85,10 +103,10 @@ function defaultSleepSync(ms) {
 }
 
 /**
- * Run `gh ...` and parse JSON, retrying bounded transient 502/503/504 GraphQL
- * gateway failures (JOV-15006) without retrying 4xx or client errors.
+ * Run `gh ...` and parse JSON, retrying bounded transient 5xx/timeout/transport
+ * GraphQL failures (JOV-15006) without retrying 4xx or rate-limit errors.
  * @param {string[]} args
- * @param {{ run: (cmd: string, args: string[], opts?: object) => { status: number | null, stdout?: string, stderr?: string }, maxAttempts?: number, baseDelayMs?: number, sleep?: (ms: number) => void }} opts
+ * @param {{ run: (cmd: string, args: string[], opts?: object) => { status: number | null, stdout?: string, stderr?: string, error?: Error }, maxAttempts?: number, baseDelayMs?: number, sleep?: (ms: number) => void }} opts
  */
 export function runGhJsonWithRetry(args, opts) {
   const maxAttempts = Math.max(
@@ -105,30 +123,59 @@ export function runGhJsonWithRetry(args, opts) {
     if (done.status === 0) {
       return JSON.parse(done.stdout || '[]');
     }
-    const detail = done.stderr || done.stdout || '';
+    const detail = done.stderr || done.stdout || done.error?.message || '';
     if (attempt >= maxAttempts || !isTransientGhError(detail)) {
-      throw new Error(`gh ${args.join(' ')} failed: ${detail.slice(0, 400)}`);
+      const cmdSummary = args.slice(0, 2).join(' ');
+      throw new Error(`gh ${cmdSummary} failed: ${detail.slice(0, 400)}`);
     }
     sleep(baseDelayMs * 2 ** (attempt - 1));
   }
 }
 
 /**
- * The classifier only acts on checks for ready, conflict-free, same-repo PRs
- * whose owner went idle, so only those get a rollup read.
- * @param {{ isDraft?: boolean, mergeable?: string | null, isCrossRepository?: boolean, updatedAt?: string }} pr
+ * @param {unknown} labels
+ */
+function normalizedLabels(labels) {
+  if (!Array.isArray(labels)) return [];
+  return labels
+    .map(label =>
+      String(typeof label === 'string' ? label : (label?.name ?? ''))
+        .trim()
+        .toLowerCase()
+    )
+    .filter(Boolean);
+}
+
+/**
+ * Only ready, same-repo, non-held PRs that can match a per-PR reclaim class
+ * (`prod-blocking-restack`, `admission-deadlock`, `ready-unenrolled`) receive
+ * a per-PR view lookup for `statusCheckRollup`, `mergeable`, and
+ * `mergeStateStatus`.
+ * @param {{ isDraft?: boolean, mergeable?: string | null, isCrossRepository?: boolean, updatedAt?: string, labels?: unknown, autoMergeRequest?: unknown }} pr
  * @param {{ idleHours?: number, nowMs?: number }} [opts]
  */
 export function needsRollup(pr, opts = {}) {
+  if (pr.isDraft === true || pr.isCrossRepository === true) return false;
+  if (String(pr.mergeable ?? '').toUpperCase() === 'CONFLICTING') return false;
+  const labels = normalizedLabels(pr.labels);
+  if (labels.some(name => STOP_LABELS.has(name))) return false;
+  const red = labels.includes('lane-fix-red');
+  if (red && labels.includes('prod-blocking')) return true;
+  if (!red && pr.autoMergeRequest) return false;
   const idleMs = (opts.idleHours ?? 0) * 3_600_000;
   const updated = Date.parse(String(pr.updatedAt ?? ''));
   return (
-    pr.isDraft !== true &&
-    pr.isCrossRepository !== true &&
-    String(pr.mergeable ?? '').toUpperCase() === 'MERGEABLE' &&
-    (!Number.isFinite(updated) ||
-      (opts.nowMs ?? Date.now()) - updated >= idleMs)
+    !Number.isFinite(updated) || (opts.nowMs ?? Date.now()) - updated >= idleMs
   );
+}
+
+/**
+ * @param {unknown} error
+ */
+function formatPageReadDetail(error) {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const compact = raw.replace(/\s+/g, ' ').trim();
+  return compact ? compact.slice(0, 200) : undefined;
 }
 
 /**
@@ -173,7 +220,8 @@ function readOpenPrPages(ghJson, opts) {
       throw new IncompleteOpenPrInventoryError(
         'page-read-failed',
         pagesRead,
-        httpStatus
+        httpStatus,
+        formatPageReadDetail(error)
       );
     }
     const page = result?.data?.repository?.pullRequests;
@@ -215,7 +263,7 @@ function readOpenPrPages(ghJson, opts) {
       if (prs.length !== expectedCount) {
         throw new IncompleteOpenPrInventoryError('invalid-page', pagesRead);
       }
-      return { prs, pagesRead };
+      return { prs, pagesRead, owner, repo };
     }
     cursors.add(next);
     cursor = next;
@@ -224,12 +272,90 @@ function readOpenPrPages(ghJson, opts) {
 }
 
 /**
+ * Probe `mergeable` for unprobed candidates in small GraphQL alias batches so
+ * conflicting or `UNKNOWN` PRs never starve mergeable candidates out of the
+ * per-PR rollup view budget. Failures stay isolated and fall back to per-PR
+ * view lookups within the remaining read budget.
+ * @param {GhJson} ghJson
+ * @param {{
+ *   owner: string,
+ *   repo: string,
+ *   candidates: any[],
+ *   budgetRemaining: () => number,
+ *   onRead: () => void,
+ * }} opts
+ */
+function probeCandidateMergeability(
+  ghJson,
+  { owner, repo, candidates, budgetRemaining, onRead }
+) {
+  const unprobed = candidates.filter(
+    pr =>
+      pr.mergeable == null && Number.isSafeInteger(pr.number) && pr.number > 0
+  );
+  if (!unprobed.length) return;
+  const initialRollupCap = Math.min(
+    MAX_ROLLUP_READS,
+    Math.max(0, budgetRemaining())
+  );
+  if (candidates.length <= initialRollupCap) return;
+
+  let probes = 0;
+  for (
+    let offset = 0;
+    offset < unprobed.length &&
+    probes < MAX_MERGEABLE_PROBE_READS &&
+    budgetRemaining() >= 2;
+    offset += MERGEABLE_PROBE_BATCH_SIZE
+  ) {
+    const batch = unprobed.slice(offset, offset + MERGEABLE_PROBE_BATCH_SIZE);
+    const aliases = batch
+      .map(
+        pr => `pr_${pr.number}: pullRequest(number: ${pr.number}) { mergeable }`
+      )
+      .join('\n    ');
+    const query = `query($owner: String!, $repo: String!) {\n  repository(owner: $owner, name: $repo) {\n    ${aliases}\n  }\n}`;
+    probes += 1;
+    onRead();
+    try {
+      const result = ghJson([
+        'api',
+        'graphql',
+        '-f',
+        `query=${query}`,
+        '-f',
+        `owner=${owner}`,
+        '-f',
+        `repo=${repo}`,
+      ]);
+      const repository = result?.data?.repository;
+      if (repository && typeof repository === 'object') {
+        for (const pr of batch) {
+          const value = repository[`pr_${pr.number}`]?.mergeable;
+          if (typeof value === 'string' && value) pr.mergeable = value;
+        }
+      }
+    } catch {
+      break;
+    }
+    const confirmedMergeable = candidates.filter(
+      pr => String(pr.mergeable ?? '').toUpperCase() === 'MERGEABLE'
+    ).length;
+    const remainingRollupCap = Math.min(
+      MAX_ROLLUP_READS,
+      Math.max(0, budgetRemaining())
+    );
+    if (confirmedMergeable >= remainingRollupCap) break;
+  }
+}
+
+/**
  * @param {GhJson} ghJson the caller's gh wrapper (pr-no-stall.mjs owns the subprocess)
  * @param {{ idleHours?: number, nowMs?: number, repository?: string, remainingReads?: () => number }} [opts]
  * @returns {{ prs: any[], pagesRead: number, rollupErrors: number, rollupSkipped: number }}
  */
 export function listOpenPrs(ghJson, opts = {}) {
-  const { prs, pagesRead } = readOpenPrPages(ghJson, opts);
+  const { prs, pagesRead, owner, repo } = readOpenPrPages(ghJson, opts);
   // lane-fix-red heads are the deadlock candidates, so they read first, oldest first.
   const red = pr =>
     (pr.labels ?? []).some(l => (l?.name ?? l) === 'lane-fix-red');
@@ -246,10 +372,39 @@ export function listOpenPrs(ghJson, opts = {}) {
         Number(red(b)) - Number(red(a)) ||
         String(a.updatedAt ?? '').localeCompare(String(b.updatedAt ?? ''))
     );
+
+  let probeReads = 0;
+  const budgetRemaining = () =>
+    Math.min(
+      MAX_GITHUB_READS - pagesRead - probeReads,
+      opts.remainingReads?.() ?? MAX_GITHUB_READS
+    );
+  probeCandidateMergeability(ghJson, {
+    owner,
+    repo,
+    candidates,
+    budgetRemaining,
+    onRead: () => {
+      probeReads += 1;
+    },
+  });
+
+  const isMergeable = pr =>
+    String(pr.mergeable ?? '').toUpperCase() === 'MERGEABLE';
+  const rollupCandidates = candidates
+    .filter(pr => String(pr.mergeable ?? '').toUpperCase() !== 'CONFLICTING')
+    .sort(
+      (a, b) =>
+        Number(isMergeable(b)) - Number(isMergeable(a)) ||
+        Number(prodBlockingRed(b)) - Number(prodBlockingRed(a)) ||
+        Number(red(b)) - Number(red(a)) ||
+        String(a.updatedAt ?? '').localeCompare(String(b.updatedAt ?? ''))
+    );
+
   let rollupErrors = 0;
   let rollupReads = 0;
-  const maxRollups = Math.min(MAX_ROLLUP_READS, MAX_GITHUB_READS - pagesRead);
-  for (const pr of candidates.slice(0, maxRollups)) {
+  const maxRollups = Math.min(MAX_ROLLUP_READS, Math.max(0, budgetRemaining()));
+  for (const pr of rollupCandidates.slice(0, maxRollups)) {
     if (opts.remainingReads?.() === 0) break;
     rollupReads += 1;
     try {
@@ -258,9 +413,12 @@ export function listOpenPrs(ghJson, opts = {}) {
         'view',
         String(pr.number),
         '--json',
-        'statusCheckRollup',
+        'statusCheckRollup,mergeable,mergeStateStatus',
       ]);
       pr.statusCheckRollup = view.statusCheckRollup;
+      if (view.mergeable !== undefined) pr.mergeable = view.mergeable;
+      if (view.mergeStateStatus !== undefined)
+        pr.mergeStateStatus = view.mergeStateStatus;
     } catch {
       rollupErrors += 1;
     }
@@ -269,7 +427,7 @@ export function listOpenPrs(ghJson, opts = {}) {
     prs,
     pagesRead,
     rollupErrors,
-    rollupSkipped: candidates.length - rollupReads,
+    rollupSkipped: rollupCandidates.length - rollupReads,
   };
 }
 

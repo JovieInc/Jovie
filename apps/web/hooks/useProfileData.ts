@@ -1,6 +1,7 @@
 'use client';
 
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 
 export interface ProfileData {
   /** Normalized or raw username */
@@ -33,7 +34,10 @@ export function useProfileData(isDashboardOrAdmin: boolean): ProfileData {
 
   return {
     username,
-    profileHref: username ? `/${username}` : undefined,
+    profileHref:
+      username && !profileVisitorBlocker(dashboardData?.selectedProfile)
+        ? `/${username}`
+        : undefined,
     displayName: dashboardData
       ? dashboardData.selectedProfile?.displayName?.trim() ||
         dashboardData.selectedProfile?.username ||

@@ -1,0 +1,5 @@
+{
+  "schema": "jovie-owned-orchestration-growth-exceptions/v1",
+  "description": "Explicit allowlist for new files that sit on audited paths but do not schedule, dispatch, or control agents or merges (scripts/owned-orchestration-growth-guard.mjs). Each entry needs a human reason and Linear id; agents cannot merge edits here without @itstimwhite CODEOWNERS review.",
+  "entries": []
+}

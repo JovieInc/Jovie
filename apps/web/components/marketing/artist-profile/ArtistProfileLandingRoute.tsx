@@ -8,15 +8,32 @@ import './ArtistProfileLandingPage.css';
 
 export function ArtistProfileLandingRoute({
   logoPlacement,
-}: Readonly<{ logoPlacement: LogoPlacement }>) {
+  positioningHero,
+}: Readonly<{
+  logoPlacement: LogoPlacement;
+  /** Control-only assignment from canon/positioning-variants.json (live expansion off). */
+  positioningHero?: { variantId: string; headline: string } | null;
+}>) {
+  const copy =
+    positioningHero != null
+      ? {
+          ...ARTIST_PROFILE_COPY,
+          hero: {
+            ...ARTIST_PROFILE_COPY.hero,
+            headline: positioningHero.headline,
+          },
+        }
+      : ARTIST_PROFILE_COPY;
+
   return (
     <MarketingPageShell
       className='artist-profiles-home-system'
       penContractId={MARKETING_PEN_CONTRACT_IDS.recipe.artistLp}
     >
       <ArtistProfileLandingPage
-        copy={ARTIST_PROFILE_COPY}
+        copy={copy}
         logoPlacement={logoPlacement}
+        positioningVariantId={positioningHero?.variantId ?? null}
       />
     </MarketingPageShell>
   );

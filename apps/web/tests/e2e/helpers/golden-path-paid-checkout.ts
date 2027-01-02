@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { syntheticBrowser } from '../../../../../scripts/lib/synthetic-browser.cjs';
 import {
   certStep,
   certStepBlocked,
@@ -244,11 +245,13 @@ export async function completeCertifiedPaidJourney(
         subscriptionId: ids.subscriptionId,
       });
     });
-    returningContext = await browser.newContext({
-      colorScheme: 'dark',
-      baseURL: origin,
-      storageState: { cookies: [], origins: [] },
-    });
+    returningContext = await browser.newContext(
+      syntheticBrowser({
+        colorScheme: 'dark',
+        baseURL: origin,
+        storageState: { cookies: [], origins: [] },
+      })
+    );
     const freshPage = await returningContext.newPage();
     await step('checkout', 'cone-checkout-entitlement-agrees', async () => {
       const auth = await prepareGoldenPathEmailOtp(freshPage, {

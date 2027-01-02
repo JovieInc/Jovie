@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 // @ts-nocheck Playwright page-context DOM globals are not in the Node scripts tsconfig.
 // Privacy inventory crawler (compliance loop, stage 1).
 //
@@ -135,10 +136,12 @@ function pageProbe({ globals, dnsSource, gpcSource }) {
   for (const el of document.querySelectorAll(
     'input[type=checkbox], [role=checkbox], [role=switch]'
   )) {
-    const on = el.matches('input')
-      ? el.checked
-      : el.getAttribute('aria-checked') === 'true';
-    if (on && visible(el) && !el.disabled) prechecked.push(label(el));
+    const on =
+      el instanceof HTMLInputElement
+        ? el.checked
+        : el.getAttribute('aria-checked') === 'true';
+    if (on && visible(el) && !el.matches(':disabled'))
+      prechecked.push(label(el));
   }
   const links = [...document.querySelectorAll('a, button')];
   const dnsLink = links.find(a => dns.test(a.textContent || ''));
@@ -182,15 +185,17 @@ function pageProbe({ globals, dnsSource, gpcSource }) {
 
 async function newContext(browser, scenario) {
   const gpc = scenario === 'us-gpc';
-  const context = await browser.newContext({
-    locale: 'en-US',
-    timezoneId: scenario.startsWith('eu')
-      ? 'Europe/Berlin'
-      : 'America/Los_Angeles',
-    extraHTTPHeaders: gpc ? { 'Sec-GPC': '1' } : {},
-    userAgent:
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 JoviePrivacyInventory/1',
-  });
+  const context = await browser.newContext(
+    syntheticBrowser({
+      locale: 'en-US',
+      timezoneId: scenario.startsWith('eu')
+        ? 'Europe/Berlin'
+        : 'America/Los_Angeles',
+      extraHTTPHeaders: gpc ? { 'Sec-GPC': '1' } : {},
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 JoviePrivacyInventory/1',
+    })
+  );
   if (gpc) {
     await context.addInitScript(() => {
       Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', {

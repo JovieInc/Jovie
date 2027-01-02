@@ -38,10 +38,10 @@ export function getProfileContentTabs(
 
 /** Phone Home and Music follow a real catalog, not streaming destinations. */
 export function hasCompactCatalogReleases(
-  releases: readonly unknown[],
+  releases: readonly unknown[] | undefined,
   latestRelease: unknown
 ): boolean {
-  return releases.length > 0 || Boolean(latestRelease);
+  return Boolean(releases?.length || latestRelease);
 }
 
 export function compactCatalogContentTabs(options: {

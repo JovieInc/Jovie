@@ -10,6 +10,7 @@ import { SettingsSection } from '@/features/dashboard/organisms/SettingsSection'
 import { SettingsTouringSection } from '@/features/dashboard/organisms/SettingsTouringSection';
 import { useSettingsContext } from '@/features/dashboard/organisms/useSettingsContext';
 import { PageErrorState } from '@/features/feedback/PageErrorState';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 
 export function TouringContent() {
   const { artist } = useSettingsContext();
@@ -25,7 +26,7 @@ export function TouringContent() {
       <SettingsTouringSection profileId={artist.id} />
       <CalendarSubscribeRow
         username={artist.handle}
-        isPublicProfile={artist.published}
+        isPublicProfile={!profileVisitorBlocker(artist)}
       />
     </SettingsSection>
   );

@@ -103,7 +103,7 @@ export async function POST(
 
       if (error.message === 'Design proposal has already been reviewed.') {
         return NextResponse.json(
-          { error: error.message },
+          { error: error.message, code: 'already_reviewed' },
           { status: 409, headers: NO_STORE_HEADERS }
         );
       }

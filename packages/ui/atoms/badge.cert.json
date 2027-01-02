@@ -7,5 +7,8 @@
     "a11y",
     "frontend-rules",
     "forced-caps"
-  ]
+  ],
+  "waivers": {
+    "partial": "Badge is a single label chip with no incremental fill; owners show loading elsewhere."
+  }
 }

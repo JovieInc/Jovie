@@ -32,6 +32,8 @@ export interface ComparisonData {
   features: ComparisonFeature[];
   faq: ComparisonFaq[];
   bottomLine: string;
+  /** ISO date shown as the visible revision line answer engines look for. */
+  revisedAt: string;
   /** Claims covering page-level metadata, hero copy, and the bottom line. */
   claimIds: readonly PublishedClaimId[];
 }

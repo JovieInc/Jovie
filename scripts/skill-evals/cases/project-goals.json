@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "project-goals",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Should we fix this internal refactor or chase signup completion regressions first?",
+        "source": "golden"
+      },
+      {
+        "prompt": "Trim scope on this PR — what matters for Jovie outcomes right now?",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Generate a SQL migration for the new column",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

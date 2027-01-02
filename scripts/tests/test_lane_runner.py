@@ -8686,6 +8686,8 @@ class FixRedTest(unittest.TestCase):
 
         def fake(args, cwd=None, timeout=600, env=None, log=None, stream=False):
             if args[:2] == ["gh", "api"]:  # claim reads are `{id, body}` JSON rows
+                if ".body | split" in args[-1]:
+                    return SimpleNamespace(returncode=0, stdout="\n".join(comments), stderr="")
                 return SimpleNamespace(returncode=0, stdout="\n".join(json.dumps({"id": i, "body": c}) for i, c in enumerate(comments)), stderr="")
             if args[:3] == ["gh", "pr", "comment"]:
                 posted.append(args[-1])
@@ -9038,7 +9040,7 @@ class FixRedTest(unittest.TestCase):
         first, second = {**self.pr(number=4), "headRefName": "devin/jov-4-20260925204809"}, \
             {**self.pr(), "headRefName": "devin/jov-1-20260925204809"}
         saved = (lane.claimed_elsewhere, lane.post_claim)
-        lane.claimed_elsewhere = lambda number, sha, kind: number == 4
+        lane.claimed_elsewhere = lambda number, sha, kind, **kwargs: number == 4
         lane.post_claim = lambda *a, **k: None
         with tempfile.TemporaryDirectory() as tmp:
             host = lane.Host(state=Path(tmp))
@@ -12480,7 +12482,7 @@ class EscalationQueueAuthorityTest(unittest.TestCase):
 
             def owner(*args, **kwargs):
                 self.assertEqual(args, (7, "head-A", ("fix", "gate")))
-                self.assertEqual(kwargs, {"timeout": 30}); order.append("owner")
+                self.assertEqual(kwargs, {"timeout": 30, "include_self": True} if order else {"timeout": 30}); order.append("owner")
                 return fault == "owner"
 
             def target(_):
@@ -15058,8 +15060,8 @@ class OperatorInstallerGlueTest(unittest.TestCase):
             path.write_text("# fixture source\n")
         (self.host.repo / ".nvmrc").write_text("24.21.0\n")
         (self.host.repo / "pnpm-lock.yaml").write_text("# inert exact fixture pins\n")
-        objects = {relative: self.git_object(self.host.repo / relative)
-                   for relative in {"scripts/lanes", *lane.LANE_TESTS, *lane.RELEASE_EXTRAS}}
+        manifest_paths = sorted({"scripts/lanes", *lane.LANE_TESTS, *lane.RELEASE_EXTRAS})
+        objects = {relative: self.git_object(self.host.repo / relative) for relative in manifest_paths}
         self.manifest = {"schema": "jovie-lane-release-bundle/v1", "sourceCommit": "a" * 40,
                          "objects": objects, "bundleDigest": hashlib.sha256(json.dumps(
                              objects, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}

@@ -834,6 +834,7 @@ const FLEET_PROMOTION_GATE_INPUTS = new Set([
   'scripts/fleet-gate/symphony_proof_context.py',
   'scripts/fleet-gate/tests/closure-health.test.py',
   'scripts/fleet-gate/tests/gem-priority-gate.test.py',
+  'scripts/fleet-gate/tests/observe-main-pagination.test.py',
   'scripts/fleet-gate/tests/test_evaluate_fleet_gate.py',
   'scripts/fleet-gate/tests/test_fleet_admission_receipt.py',
 ]);
@@ -847,6 +848,7 @@ const FLEET_PROMOTION_GATE_LANE = new Set([
 const FLEET_PROMOTION_GATE_PYTHON_TESTS = [
   'scripts/fleet-gate/tests/closure-health.test.py',
   'scripts/fleet-gate/tests/gem-priority-gate.test.py',
+  'scripts/fleet-gate/tests/observe-main-pagination.test.py',
 ];
 const FLEET_PROMOTION_GATE_PYTEST_TESTS = [
   'scripts/fleet-gate/tests/test_evaluate_fleet_gate.py',

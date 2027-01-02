@@ -85,18 +85,16 @@ Rules:
 
 ### Press feedback
 
-Every clickable presses (Tim 2026-11-22, JOV-14459). The press is felt, not
-seen: on pointer down the control scales to **`var(--scale-press)` (0.98)** and
-darkens to `var(--press-brightness)` (0.94) instantly, with no transition on
-the way in, then springs back over `var(--press-release-duration)` (160ms,
-`--duration-normal`) with `var(--ease-press-release)`, a slightly underdamped
-`cubic-bezier(0.34, 1.3, 0.64, 1)`. No ripple, no glow, no visible effect.
-`--scale-press` is the cross-platform SoT (Drift W1 / T0.5): web owns it in
-`design-system.css`; native clients project `0.98`. Never `0.96`.
+Every clickable presses, and a press never scales (Tim 2026-12-27, JOV-18359:
+scaling on button clicks is "too extreme and cheap"; this replaces the dip of
+2026-11-22). On pointer down the control darkens to `var(--press-brightness)`
+(0.94) instantly, then eases back over `var(--press-release-duration)` (160ms,
+`--duration-normal`) with `var(--ease-subtle)`. No scale, movement, spring,
+ripple or glow.
 
 The press lives in one place: the **`press`** utility in
 `styles/tailwind-foundation.css`. It also owns the control's transitions
-(colors, shadow, opacity, scale, filter), so a primitive carries `press` and no
+(colors, shadow, opacity, filter), so a primitive carries `press` and no
 `transition-*` of its own.
 
 ```tsx
@@ -110,12 +108,12 @@ The press lives in one place: the **`press`** utility in
 - Disabled, `aria-disabled="true"`, `data-static="true"` (the `static` prop,
   for non-interactive display) and `aria-busy="true"` controls never press;
   the utility gates them, do not re-implement the gate.
-- Under `prefers-reduced-motion` the darken stays and the scale is dropped.
+- Under `prefers-reduced-motion` the darken stays and its fade is dropped.
 - `pressFeedback` on Button is a deprecated no-op.
-- Never hardcode a press scale (`active:scale-95`, `active:scale-[0.97]`,
-  `whileTap` scale, `:active { transform: scale(...) }`). The art-direction
-  `press-state` invariant fails on it and on a new raw clickable that skips
-  `press`; its baseline only shrinks.
+- Never scale on press (`active:scale-95`, a token in `active:scale-[...]`,
+  `whileTap` scale, `:active { scale: ... }`). The art-direction `press-state`
+  invariant fails on it and on a new raw clickable that skips `press`; its
+  baseline only shrinks.
 
 ### Never animate from `scale(0)`
 
@@ -174,7 +172,7 @@ When reviewing animation code, output a single markdown table with `| Before | A
 | UI duration > 300ms outside CINEMATIC intent | `--duration-subtle`/`--duration-slow` |
 | Hover animation without media query | `@media (hover: hover) and (pointer: fine)` |
 | Keyframes on rapidly-triggered element | CSS transitions |
-| Clickable without a press | Use a shared primitive or add `press`; never a hardcoded press scale |
-| Ripple, glow or visible press effect | Remove it; the press is felt, not seen |
+| Clickable without a press | Use a shared primitive or add `press`; never a press scale |
+| Ripple, glow or visible press effect | Remove it; a press only darkens |
 | Same enter/exit speed on hold patterns | Exit faster than enter |
 | List items all appear at once | 30–80ms stagger |

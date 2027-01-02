@@ -10,35 +10,18 @@ function readWeb(relativePath: string): string {
 }
 
 /**
- * Drift W1 / T0.5: `--scale-press: 0.98` is the cross-platform SoT. Native
- * projection lands in T4.1; this suite locks the web emitter + consumers.
+ * A press darkens and never scales (Tim 2026-12-27, JOV-18359). This suite
+ * locks the one web emitter and its consumers.
  */
 describe('shared press-motion contract', () => {
-  it('keeps the canonical press scale subtle and reduced-motion safe', () => {
-    const designSystem = readWeb('styles/design-system.css');
+  it('gives Button the shared press and no scale of its own', () => {
     const button = readFileSync(
       join(REPO_ROOT, 'packages/ui/atoms/button.tsx'),
       'utf8'
     );
-    const nativeTheme = readFileSync(
-      join(REPO_ROOT, 'apps/ios/Jovie/DesignSystem/JovieTheme.swift'),
-      'utf8'
-    );
-    const nativeManifest = JSON.parse(
-      readFileSync(
-        join(REPO_ROOT, 'apps/ios/scripts/native-design-system.manifest.json'),
-        'utf8'
-      )
-    );
 
-    expect(designSystem).toMatch(/--scale-press:\s*0\.98;/);
     expect(button).toMatch(/tracking-normal press /);
     expect(button).not.toContain('active:scale-');
-    expect(button).not.toContain('active:scale-[0.96]');
-    expect(nativeManifest.motionBindings).toEqual([
-      ['pressScale', '--scale-press'],
-    ]);
-    expect(nativeTheme).toContain('static let pressScale: CGFloat = 0.98');
   });
 
   it('does not scale every interactive element globally', () => {
@@ -56,21 +39,19 @@ describe('shared press-motion contract', () => {
     expect(globals).toContain('@apply press;');
   });
 
-  it('defines one press utility: instant down, spring release, reduced-motion darken only', () => {
+  it('defines one press utility: an instant darken, no scale, no spring', () => {
     const foundation = readWeb('styles/tailwind-foundation.css');
-    const designSystem = readWeb('styles/design-system.css');
-    const utility = foundation.slice(foundation.indexOf('@utility press {'));
+    const start = foundation.indexOf('@utility press {');
+    const utility = foundation.slice(start, foundation.indexOf('\n}\n', start));
 
     expect(foundation).toMatch(/--press-brightness:\s*0\.94;/);
     expect(foundation).toMatch(
       /--press-release-duration:\s*var\(--duration-normal\);/
     );
-    expect(foundation).toMatch(
-      /--ease-press-release:\s*cubic-bezier\(0\.34, 1\.3, 0\.64, 1\);/
-    );
-    // design-system.css only owns the scale; the press tokens live here.
-    expect(designSystem).not.toContain('--press-brightness');
-    expect(utility).toContain('scale: var(--scale-press);');
+    expect(foundation).not.toContain('scale-press');
+    expect(foundation).not.toContain('--ease-press-release');
+    expect(utility).not.toMatch(/\bscale\b/);
+    expect(utility).not.toMatch(/\btransform\b/);
     expect(utility).toContain('filter: brightness(var(--press-brightness));');
     expect(utility).toContain('transition-duration: 0s;');
     for (const gate of [
@@ -82,11 +63,11 @@ describe('shared press-motion contract', () => {
       expect(utility).toContain(gate);
     }
     const reduced = utility.slice(utility.indexOf('prefers-reduced-motion'));
-    expect(reduced).toContain('scale: none;');
+    expect(reduced).toContain('transition: none;');
     expect(reduced).not.toContain('brightness');
   });
 
-  it('keeps immediate-state and carousel controls static while remaining press feedback stays at 0.98', () => {
+  it('keeps immediate-state and carousel controls static', () => {
     const bottomTabs = readWeb(
       'components/features/profile/nav/BottomTabBar.tsx'
     );
@@ -131,7 +112,7 @@ describe('shared press-motion contract', () => {
   ])('%s does not fork hardcoded press or hover scaling', relativePath => {
     const source = readWeb(relativePath);
 
-    expect(source).not.toMatch(/active:scale-\[(?!var\(--scale-press\))/);
+    expect(source).not.toMatch(/active:scale-/);
     expect(source).not.toMatch(/whileTap=\{\{\s*scale:/);
     expect(source).not.toMatch(/whileHover=\{\{\s*scale:/);
   });

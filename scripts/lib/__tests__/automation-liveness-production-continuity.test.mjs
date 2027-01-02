@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
 import { runLiveness } from '../../automation-liveness.mjs';
 import {
+  LIVENESS_BATCH_FINGERPRINT,
   livenessDecisions,
   livenessFingerprint,
   loadRegistry,
@@ -71,8 +72,19 @@ it.each([
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     const previous =
       action === 'green' ? { [livenessFingerprint(ID)]: 'red' } : {};
-    expect(livenessDecisions(report, previous)).toEqual([
-      expect.objectContaining({ action, id: ID }),
-    ]);
+    if (action === 'red') {
+      expect(livenessDecisions(report, previous)).toEqual([
+        expect.objectContaining({
+          action: 'red',
+          fingerprint: LIVENESS_BATCH_FINGERPRINT,
+          id: 'batch',
+          ids: [ID],
+        }),
+      ]);
+    } else {
+      expect(livenessDecisions(report, previous)).toEqual([
+        expect.objectContaining({ action, id: ID }),
+      ]);
+    }
   }
 );

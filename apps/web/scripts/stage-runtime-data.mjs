@@ -11,6 +11,7 @@ export const RUNTIME_DATA_FILES = Object.freeze([
   'docs/FEATURE_REGISTRY.md',
   'canon/invariants.jsonl',
   'canon/growth-loops.jsonl',
+  'canon/growth-activation.json',
   'skills/jovie/SKILL.md',
   'apps/eve-pilot/identities/jovie/instructions.md',
   'apps/eve-pilot/identities/summer/instructions.md',

@@ -18,26 +18,6 @@ const AUTH_TIMEOUT = 60_000;
 const VISIBILITY_TIMEOUT = 20_000;
 const EMPTY_STATE = { cookies: [], origins: [] };
 
-const AUTH_UNAVAILABLE_PHRASES = [
-  'auth unavailable',
-  'authentication unavailable',
-  'temporarily unavailable',
-  'clerk is not configured',
-];
-
-function hasAuthUnavailableCopy(text: string | null | undefined) {
-  const normalized = (text ?? '').toLowerCase();
-  return AUTH_UNAVAILABLE_PHRASES.some(phrase => normalized.includes(phrase));
-}
-
-async function isAuthUnavailable(page: import('@playwright/test').Page) {
-  const bodyText = await page
-    .locator('body')
-    .textContent()
-    .catch(() => '');
-  return hasAuthUnavailableCopy(bodyText);
-}
-
 async function blockAnalytics(page: import('@playwright/test').Page) {
   await page.route('**/api/profile/view', r =>
     r.fulfill({ status: 200, body: '{}' })
@@ -55,64 +35,21 @@ async function blockAnalytics(page: import('@playwright/test').Page) {
   );
 }
 
-/**
- * Create a fresh anonymous browser context and optionally attach a Clerk
- * testing token so Clerk SDK doesn't throw in test mode.
- */
 async function createAnonPage(browser: Browser) {
   const context = await browser.newContext({ storageState: EMPTY_STATE });
   const page = await context.newPage();
 
-  // Clerk → Better Auth migration: setupClerkTestingToken removed.
-
   return { page, context };
 }
 
-/**
- * Wait for any element visible on Clerk auth forms to appear.
- * Uses loose selectors that work whether or not Clerk has fully bootstrapped.
- */
-async function waitForClerkAuthUi(page: import('@playwright/test').Page) {
-  await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {
-    // Dev builds may keep background requests open — DOM probe is the real gate.
-  });
-
-  await page
-    .waitForFunction(
-      () => {
-        const bodyText = (document.body.innerText ?? '').toLowerCase();
-        const authUnavailable = [
-          'auth unavailable',
-          'authentication unavailable',
-          'temporarily unavailable',
-          'clerk is not configured',
-        ].some(phrase => bodyText.includes(phrase));
-        return (
-          document.querySelector(
-            'input[type="email"], input[name="identifier"]'
-          ) !== null ||
-          bodyText.includes('continue') ||
-          bodyText.includes('google') ||
-          authUnavailable ||
-          bodyText.includes('sign in to jovie') ||
-          bodyText.includes('request access') ||
-          bodyText.includes('request an invite') ||
-          bodyText.includes('create your')
-        );
-      },
-      undefined,
-      { timeout: AUTH_TIMEOUT }
-    )
-    .catch(() => {
-      // Clerk may not be available in local test runs without a real instance
-    });
+async function waitForAuthUi(page: import('@playwright/test').Page) {
+  await expect(
+    page.locator('[data-auth-shell-ready="true"]').first()
+  ).toBeVisible({ timeout: VISIBILITY_TIMEOUT });
 }
 
-// ---------------------------------------------------------------------------
-// /signin page
-// ---------------------------------------------------------------------------
 test.describe('/signin page', () => {
-  test('renders Clerk sign-in form without runtime errors', async ({
+  test('renders Better Auth sign-in form without runtime errors', async ({
     browser,
   }) => {
     const { page, context } = await createAnonPage(browser);
@@ -129,21 +66,19 @@ test.describe('/signin page', () => {
         timeout: 10_000,
       });
 
-      await waitForClerkAuthUi(page);
+      await waitForAuthUi(page);
 
       // No unhandled error boundaries
       const bodyText = await page.locator('body').textContent();
       expect(bodyText).not.toContain('Error boundary');
       expect(bodyText).not.toContain('Unhandled Runtime Error');
 
-      if (!(await isAuthUnavailable(page))) {
-        await expect(
-          page.getByRole('button', { name: /continue with google/i })
-        ).toBeVisible({ timeout: VISIBILITY_TIMEOUT });
-        await expect(
-          page.getByRole('button', { name: /continue with apple/i })
-        ).toBeVisible({ timeout: VISIBILITY_TIMEOUT });
-      }
+      await expect(
+        page.getByRole('button', { name: /continue with google/i })
+      ).toBeVisible({ timeout: VISIBILITY_TIMEOUT });
+      await expect(
+        page.getByRole('button', { name: /continue with apple/i })
+      ).toBeVisible({ timeout: VISIBILITY_TIMEOUT });
     } finally {
       await context.close();
     }
@@ -204,7 +139,7 @@ test.describe('/signin page', () => {
 // /signup page
 // ---------------------------------------------------------------------------
 test.describe('/signup page', () => {
-  test('renders Clerk sign-up form without runtime errors', async ({
+  test('renders Better Auth sign-up form without runtime errors', async ({
     browser,
   }) => {
     const { page, context } = await createAnonPage(browser);
@@ -220,20 +155,18 @@ test.describe('/signup page', () => {
         timeout: 10_000,
       });
 
-      await waitForClerkAuthUi(page);
+      await waitForAuthUi(page);
 
       const bodyText = await page.locator('body').textContent();
       expect(bodyText).not.toContain('Unhandled Runtime Error');
       expect(bodyText).not.toContain('Error boundary');
 
-      if (!(await isAuthUnavailable(page))) {
-        await expect(
-          page.getByRole('button', { name: /continue with google/i })
-        ).toBeVisible({ timeout: VISIBILITY_TIMEOUT });
-        await expect(
-          page.getByRole('button', { name: /continue with apple/i })
-        ).toBeVisible({ timeout: VISIBILITY_TIMEOUT });
-      }
+      await expect(
+        page.getByRole('button', { name: /continue with google/i })
+      ).toBeVisible({ timeout: VISIBILITY_TIMEOUT });
+      await expect(
+        page.getByRole('button', { name: /continue with apple/i })
+      ).toBeVisible({ timeout: VISIBILITY_TIMEOUT });
     } finally {
       await context.close();
     }
@@ -251,12 +184,7 @@ test.describe('/signup page', () => {
         timeout: AUTH_TIMEOUT,
       });
 
-      await waitForClerkAuthUi(page);
-      if (await isAuthUnavailable(page)) {
-        const bodyText = await page.locator('body').textContent();
-        expect(bodyText).not.toContain('Unhandled Runtime Error');
-        return;
-      }
+      await waitForAuthUi(page);
 
       await expect(
         page.getByRole('link', { name: /terms of service/i })
@@ -288,12 +216,7 @@ test.describe('/signup page', () => {
         timeout: AUTH_TIMEOUT,
       });
 
-      await waitForClerkAuthUi(page);
-      if (await isAuthUnavailable(page)) {
-        const bodyText = await page.locator('body').textContent();
-        expect(bodyText).not.toContain('Unhandled Runtime Error');
-        return;
-      }
+      await waitForAuthUi(page);
 
       // The error banner should be visible
       const banner = page.getByRole('alert').filter({ hasText: /account/i });
@@ -318,7 +241,7 @@ test.describe('/signup page', () => {
         timeout: AUTH_TIMEOUT,
       });
 
-      await waitForClerkAuthUi(page);
+      await waitForAuthUi(page);
 
       // Check sessionStorage for captured plan intent
       const planIntent = await page.evaluate(() => {
@@ -394,20 +317,12 @@ test.describe('Auth redirect normalization', () => {
 test.describe('Auth pages — authenticated user redirect', () => {
   // NOTE: This test requires the stored auth session from auth.setup.ts.
   // It overrides the module-level `storageState` to use the stored session.
-  test('logged-in user visiting /signin redirects to /app', async ({
+  test('/signin redirects only an authenticated test persona to /app', async ({
     browser,
   }) => {
-    // Use the session saved by auth.setup.ts (if available)
-    let storageState: string | { cookies: never[]; origins: never[] } =
-      EMPTY_STATE;
-    try {
-      // auth.setup.ts writes to this path when credentials are configured
-      storageState = 'tests/.auth/user.json';
-    } catch {
-      // Falls back to empty state if not configured
-    }
-
-    const context = await browser.newContext({ storageState });
+    const context = await browser.newContext({
+      storageState: 'tests/.auth/user.json',
+    });
     const page = await context.newPage();
 
     try {
@@ -417,15 +332,12 @@ test.describe('Auth pages — authenticated user redirect', () => {
         timeout: AUTH_TIMEOUT,
       });
 
-      // If we're authenticated, proxy.ts redirects to /app
-      // If we're not (auth not configured in test env), we land on /signin
-      const url = page.url();
-      const pathname = new URL(url).pathname;
-
-      // Accept either: redirected to /app (authenticated) or stayed on /signin (no session)
-      expect(
-        pathname.startsWith('/app') || pathname === APP_ROUTES.SIGNIN
-      ).toBe(true);
+      const authenticated = process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
+      await expect(page).toHaveURL(url =>
+        authenticated
+          ? url.pathname.startsWith('/app')
+          : url.pathname === APP_ROUTES.SIGNIN
+      );
     } finally {
       await context.close();
     }

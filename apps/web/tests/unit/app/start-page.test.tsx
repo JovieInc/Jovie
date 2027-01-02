@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CanonicalUserState } from '@/lib/auth/canonical-user-state';
+import { renderWithQueryClient } from '@/tests/utils/test-utils';
 
 const {
   getOrMintOnboardingSessionIdMock,
@@ -23,6 +24,7 @@ const {
 
 vi.mock('next/navigation', () => ({
   redirect: redirectMock,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 // JOV-7697: signed-in renders check synthetic passage for the test sitekey.
@@ -120,7 +122,7 @@ describe('/start page', () => {
     });
 
     const { default: StartPage } = await import('@/app/(dynamic)/start/page');
-    render(await StartPage());
+    renderWithQueryClient(await StartPage());
 
     expect(getWaitlistAccessMock).not.toHaveBeenCalled();
     expect(screen.getByTestId('onboarding-shell')).toBeTruthy();
@@ -145,7 +147,7 @@ describe('/start page', () => {
         context: { email: 'artist@example.com' },
       });
       const { default: StartPage } = await import('@/app/(dynamic)/start/page');
-      render(
+      renderWithQueryClient(
         await StartPage({
           searchParams: Promise.resolve({
             hasSavedWaitlistRequest: 'true',
@@ -174,7 +176,7 @@ describe('/start page', () => {
 
     const { default: StartPage } = await import('@/app/(dynamic)/start/page');
 
-    render(await StartPage());
+    renderWithQueryClient(await StartPage());
     expect(screen.getByTestId('onboarding-shell')).toBeTruthy();
     expect(isWaitlistGateEnabledMock).not.toHaveBeenCalled();
     expect(getWaitlistAccessMock).not.toHaveBeenCalled();
@@ -193,7 +195,7 @@ describe('/start page', () => {
 
     const { default: StartPage } = await import('@/app/(dynamic)/start/page');
 
-    render(await StartPage());
+    renderWithQueryClient(await StartPage());
     expect(screen.getByTestId('onboarding-shell')).toBeTruthy();
     expect(getWaitlistAccessMock).not.toHaveBeenCalled();
     expect(redirectMock).not.toHaveBeenCalled();
@@ -210,7 +212,7 @@ describe('/start page', () => {
     });
 
     const { default: StartPage } = await import('@/app/(dynamic)/start/page');
-    render(await StartPage());
+    renderWithQueryClient(await StartPage());
 
     expect(screen.getByTestId('onboarding-shell')).toBeTruthy();
     expect(redirectMock).not.toHaveBeenCalled();
@@ -219,7 +221,7 @@ describe('/start page', () => {
   it('renders the chat shell without minting an onboarding cookie', async () => {
     const { default: StartPage } = await import('@/app/(dynamic)/start/page');
 
-    render(await StartPage());
+    renderWithQueryClient(await StartPage());
 
     expect(screen.getByTestId('onboarding-shell')).toHaveAttribute(
       'data-session-label',
@@ -243,7 +245,7 @@ describe('/start page', () => {
     });
 
     const { default: StartPage } = await import('@/app/(dynamic)/start/page');
-    render(await StartPage());
+    renderWithQueryClient(await StartPage());
 
     expect(screen.getByTestId('onboarding-shell')).toBeTruthy();
     expect(redirectMock).not.toHaveBeenCalled();
@@ -253,7 +255,7 @@ describe('/start page', () => {
     // The hero's search-select handoff lands on /start pre-auth; the funnel
     // must accept the params and forward the resolved handoff to the chat.
     const { default: StartPage } = await import('@/app/(dynamic)/start/page');
-    render(
+    renderWithQueryClient(
       await StartPage({
         searchParams: Promise.resolve({
           spotify_url: 'https://open.spotify.com/artist/06HL4z0CvFAxyc27GXpf02',
@@ -275,7 +277,7 @@ describe('/start page', () => {
 
   it('hands a free-text prompt handoff to the onboarding shell', async () => {
     const { default: StartPage } = await import('@/app/(dynamic)/start/page');
-    render(
+    renderWithQueryClient(
       await StartPage({
         searchParams: Promise.resolve({
           starter_prompt: "hey, I'm Michael Jackson. show me my Spotify.",

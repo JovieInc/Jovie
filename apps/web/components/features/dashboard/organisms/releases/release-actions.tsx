@@ -18,6 +18,7 @@ import { ALL_UTM_PRESETS, buildUTMContext, buildUTMUrl } from '@/lib/utm';
 // Only the clipboard receives the result. Keep it out of menu props,
 // analytics, and clipboard fallbacks that put text into the DOM.
 export async function copyReleaseLink(release: ReleaseViewModel) {
+  if (release.visitorBlocker) throw new Error(release.visitorBlocker.message);
   const { profileId, id: releaseId, title, smartLinkPath: path } = release;
   const url =
     profileId === 'demo-profile' || profileId === 'demo-founder-profile'
@@ -147,6 +148,14 @@ function buildPrimaryCopySmartLinkItem(
 ): ContextMenuItemType {
   const { release, locked, lockReason } = opts;
 
+  if (release.visitorBlocker)
+    return {
+      id: 'copy-smart-link',
+      label: release.visitorBlocker.message,
+      icon: menuIcon('Lock'),
+      disabled: true,
+      onClick: () => {},
+    };
   if (locked) {
     return {
       id: 'copy-smart-link',

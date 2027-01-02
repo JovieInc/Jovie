@@ -7,6 +7,7 @@ import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import { useAuthSafe, useUserSafe } from '@/hooks/useClerkSafe';
 import { resolveStatusPlan } from '@/lib/entitlements/effective-plan';
 import { env } from '@/lib/env-client';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import { useBillingStatusQuery } from '@/lib/queries';
 import { upgradeOAuthAvatarUrl } from '@/lib/utils/avatar-url';
 import type { Artist } from '@/types/db';
@@ -25,7 +26,7 @@ export interface UseUserButtonProps {
 
 /** Normalized billing status shape for consumers */
 export interface BillingStatus {
-  isPro: boolean;
+  isPro: boolean | undefined;
   plan: string | null;
   hasStripeCustomer: boolean;
   loading: boolean;
@@ -121,7 +122,14 @@ export function useUserButton({
   // Normalize TanStack Query result to legacy shape for consumers
   const billingStatus: BillingStatus = useMemo(
     () => ({
-      isPro: isPassiveRuntime ? false : isPro,
+      isPro:
+        isPassiveRuntime || isDemoRoute
+          ? false
+          : errorMessage || data?.stale
+            ? undefined
+            : data?.plan
+              ? isPro
+              : undefined,
       plan: isPassiveRuntime || isDemoRoute ? null : plan,
       hasStripeCustomer: isPassiveRuntime
         ? false
@@ -194,19 +202,13 @@ export function useUserButton({
     : 'A';
 
   // Determine profile URL without nested ternary
-  let profileUrl: string;
-  if (profileHref) {
-    profileUrl = profileHref;
-  } else if (user?.username) {
-    profileUrl = `/${user.username}`;
-  } else if (artist?.handle) {
-    profileUrl = `/${artist.handle}`;
-  } else {
-    profileUrl = APP_ROUTES.SETTINGS;
-  }
+  const profileUrl =
+    profileHref ??
+    (artist && !profileVisitorBlocker(artist)
+      ? `/${artist.handle}`
+      : APP_ROUTES.SETTINGS_PROFILE);
   const settingsUrl = settingsHref ?? APP_ROUTES.SETTINGS;
   const usageStatsUrl = APP_ROUTES.SETTINGS_USAGE;
-
   const jovieUsername = user?.username || artist?.handle || null;
   const formattedUsername = jovieUsername ? `@${jovieUsername}` : null;
 

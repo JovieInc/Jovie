@@ -42,3 +42,18 @@ test('PR Fleet Rules checks new schedules and polling against the PR merge base'
     /TURBO_SCM_BASE="\$base" node scripts\/schedule-trigger-guard\.mjs/
   );
 });
+
+test('owned orchestration growth guard is not in PR Fleet Rules (separate evidence workflow)', () => {
+  assert.doesNotMatch(workflow, /owned-orchestration-growth-guard\.mjs/);
+  const owned = readFileSync(
+    new URL(
+      '../../../.github/workflows/owned-orchestration-growth-evidence.yml',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(owned, /owned-orchestration-growth-guard\.mjs/);
+  assert.match(owned, /OWNED_ORCH_HEAD_REF/);
+  assert.match(owned, /git fetch --no-tags --depth=250/);
+  assert.match(owned, /scripts\/lanes\/cloud_lane_dispatch\.py/);
+});

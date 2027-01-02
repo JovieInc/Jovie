@@ -1,3 +1,6 @@
+const {
+  syntheticHeaders,
+} = require('../../../scripts/lib/synthetic-browser.cjs');
 const { spawnSync } = require('node:child_process');
 const {
   copyFileSync,
@@ -186,6 +189,7 @@ async function seedDashboardAuth(browser, { url }) {
   const target = new URL(url);
   const origin = target.origin;
   const page = await browser.newPage();
+  await page.setExtraHTTPHeaders(syntheticHeaders('lighthouse'));
   try {
     const state = validateStorageState(
       resolveAuthStatePath(),

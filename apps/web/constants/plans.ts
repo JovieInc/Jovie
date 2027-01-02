@@ -13,12 +13,11 @@
  * Hard rules:
  * - Never expose "waitlist" as public copy; approved request-access CTAs may
  *   route to the waitlist endpoint
- * - Plan IDs here must match `PlanId` in `@/lib/entitlements/registry`
  * - Public prices and CTAs must come from `@/lib/billing/offer-truth`
  */
 
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
-import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
+import { ENTITLEMENT_REGISTRY, type PlanId } from '@/lib/entitlements/registry';
 
 export { PLAN_PRICES } from '@/lib/config/plan-prices';
 
@@ -26,7 +25,8 @@ const FREE_CLAIM = getPublicPriceClaim('free');
 const PRO_CLAIM = getPublicPriceClaim('pro');
 const MAX_CLAIM = getPublicPriceClaim('max');
 
-export type CanonicalPlanId = 'free' | 'pro' | 'max';
+/** Paid/marketing tiers derived from entitlement `PlanId` (excludes internal `trial`). */
+export type CanonicalPlanId = Extract<PlanId, 'free' | 'pro' | 'max'>;
 
 export interface CanonicalPlan {
   /** Internal plan ID — matches `PlanId` in entitlement registry */
