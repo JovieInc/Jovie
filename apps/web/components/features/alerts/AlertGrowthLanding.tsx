@@ -380,7 +380,7 @@ function AlertGrowthForm({
           </Link>
         </div>
 
-        <footer className='text-secondary-token mt-auto pt-10 text-xs'>
+        <footer className='public-footer text-secondary-token mt-auto pt-10 text-xs'>
           Powered by{' '}
           <Link href='/' className='text-primary-token underline'>
             Jovie

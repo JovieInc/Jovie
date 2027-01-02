@@ -13,14 +13,14 @@ export function publicFooterClearance() {
     storageState: { cookies: [], origins: [] },
   });
 
-  async function expectLegalLinksClear(page: Page) {
+  async function expectLegalLinksClear(page: Page, expectedGap: number) {
     const links = page
       .getByRole('navigation', { name: 'Legal' })
       .getByRole('link');
     await expect(links).toHaveCount(3);
     await expect
-      .poll(() =>
-        links.evaluateAll(elements =>
+      .poll(async () => {
+        const gap = await links.evaluateAll(elements =>
           Math.min(
             ...elements.map(element => {
               const rect = element.getBoundingClientRect();
@@ -29,16 +29,18 @@ export function publicFooterClearance() {
                 : 0;
             })
           )
-        )
-      )
-      .toBeGreaterThanOrEqual(toolbarClearance);
+        );
+        return Math.abs(gap - expectedGap);
+      })
+      .toBeLessThan(1);
   }
 
-  for (const [width, height] of [
-    [390, 844],
-    [820, 1180],
-    [1180, 820],
-    [374, 820],
+  for (const [width, height, expectedGap] of [
+    [390, 844, toolbarClearance + 4],
+    [844, 390, 40],
+    [820, 1180, 40],
+    [1180, 820, 47.2],
+    [374, 820, toolbarClearance + 4],
   ]) {
     test(`public footer clears expanded Safari chrome at ${width}×${height}`, async ({
       page,
@@ -52,12 +54,12 @@ export function publicFooterClearance() {
           behavior: 'instant',
         });
       });
-      await expectLegalLinksClear(page);
+      await expectLegalLinksClear(page, expectedGap);
       await page.reload();
-      await expectLegalLinksClear(page);
+      await expectLegalLinksClear(page, expectedGap);
       await page.goto('/legal/privacy');
       await page.goBack();
-      await expectLegalLinksClear(page);
+      await expectLegalLinksClear(page, expectedGap);
     });
   }
 }
