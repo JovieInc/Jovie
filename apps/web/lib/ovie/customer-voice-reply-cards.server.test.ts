@@ -78,6 +78,7 @@ describe('customer voice reply Summer cards', () => {
   beforeEach(() => {
     hoisted.row = { id: ID, context: voice() };
     hoisted.list.mockReset();
+    hoisted.list.mockResolvedValue([]);
     hoisted.getCard.mockReset();
     hoisted.submit.mockReset();
     hoisted.decide.mockReset();
@@ -163,6 +164,7 @@ describe('customer voice reply Summer cards', () => {
     hoisted.getCard.mockImplementation(async (id: string) =>
       id === CARD_ID ? pendingCard() : null
     );
+    hoisted.list.mockResolvedValue([pendingCard()]);
     hoisted.submit.mockResolvedValue({
       outcome: 'created',
       card: { id: 'sc_next' },
@@ -170,6 +172,9 @@ describe('customer voice reply Summer cards', () => {
     await expect(
       reviseCustomerVoiceReplySummerCard(CARD_ID, edited)
     ).resolves.toEqual({ status: 'revised', httpStatus: 200 });
+    expect(hoisted.submit.mock.invocationCallOrder[0]).toBeLessThan(
+      hoisted.decide.mock.invocationCallOrder[0]!
+    );
     expect(hoisted.decide).toHaveBeenCalledWith(
       expect.objectContaining({
         id: CARD_ID,
@@ -183,6 +188,66 @@ describe('customer voice reply Summer cards', () => {
         body: edited,
         idempotencyKey: editedKey,
       }),
+      expect.any(Date)
+    );
+  });
+
+  it('leaves the pending card when filing throws', async () => {
+    const edited = 'Hi, fair point. I can jump on a call.\n\nTim';
+    hoisted.getCard.mockImplementation(async (id: string) =>
+      id === CARD_ID ? pendingCard() : null
+    );
+    hoisted.list.mockResolvedValue([pendingCard()]);
+    hoisted.submit.mockRejectedValue(new Error('insert failed'));
+    await expect(
+      reviseCustomerVoiceReplySummerCard(CARD_ID, edited)
+    ).rejects.toThrow('insert failed');
+    expect(hoisted.decide).not.toHaveBeenCalled();
+  });
+
+  it('files a replacement after a prior revise already closed the card', async () => {
+    const edited = 'Hi, fair point. I can jump on a call.\n\nTim';
+    const editedKey = customerVoiceReplyApprovalKey(
+      ID,
+      createHash('sha256').update(edited).digest('hex')
+    );
+    hoisted.getCard.mockImplementation(async (id: string) =>
+      id === CARD_ID
+        ? {
+            ...pendingCard(),
+            status: 'rejected',
+            decidedBy: 'system:customer-voice-draft-revise',
+          }
+        : null
+    );
+    hoisted.list.mockResolvedValue([]);
+    hoisted.submit.mockResolvedValue({
+      outcome: 'created',
+      card: { id: 'sc_next' },
+    });
+    await expect(
+      reviseCustomerVoiceReplySummerCard(CARD_ID, edited)
+    ).resolves.toEqual({ status: 'revised', httpStatus: 200 });
+    expect(hoisted.submit).toHaveBeenCalledWith(
+      expect.objectContaining({ idempotencyKey: editedKey, body: edited }),
+      expect.any(Date)
+    );
+    expect(hoisted.decide).not.toHaveBeenCalled();
+  });
+
+  it('closes leftover pending cards when the replacement is already filed', async () => {
+    const edited = 'Hi, fair point. I can jump on a call.\n\nTim';
+    const next = { ...pendingCard(), id: 'sc_next', body: edited };
+    hoisted.getCard.mockImplementation(async (id: string) =>
+      id === CARD_ID ? pendingCard() : null
+    );
+    hoisted.list.mockResolvedValue([pendingCard(), next]);
+    await expect(
+      reviseCustomerVoiceReplySummerCard(CARD_ID, edited)
+    ).resolves.toEqual({ status: 'revised', httpStatus: 200 });
+    expect(hoisted.submit).not.toHaveBeenCalled();
+    expect(hoisted.decide).toHaveBeenCalledWith(
+      expect.objectContaining({ id: CARD_ID, decision: 'reject' }),
       expect.any(Date)
     );
   });

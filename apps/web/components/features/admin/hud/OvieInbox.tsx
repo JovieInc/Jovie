@@ -9,8 +9,7 @@ import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { openCurrentOvieInBrowser } from '@/lib/desktop/electron-bridge';
-import { decisionCardView, evidenceLabel } from '@/lib/ovie/decision-card-view';
-import { discussDecisionHref } from '@/lib/ovie/discuss-decision';
+import { evidenceLabel } from '@/lib/ovie/decision-card-view';
 import {
   redactFilesystemPaths,
   summarizeSourceIssues,
@@ -21,13 +20,9 @@ import { isOperatorInboxInlineImageRef } from '@/lib/ovie/linear-inbox-body';
 import { operatorInboxCount } from '@/lib/ovie/operator-inbox-preview';
 import { cn } from '@/lib/utils';
 import { CertificationReviewCard } from '../certifications/CertificationReviewCard';
-import {
-  DecisionCard,
-  type DecisionCardStatus,
-} from '../decision-card/DecisionCard';
-import { MoreProofRequest } from './MoreProofRequest';
-import { OvieCustomerVoiceReplyDraft } from './OvieCustomerVoiceReplyDraft';
+import { type DecisionCardStatus } from '../decision-card/DecisionCard';
 import { OvieInboxMarkdownImage } from './OvieInboxMarkdownImage';
+import { OvieInboxSwipeCard } from './OvieInboxSwipeCard';
 import { OvieInboxWorkspace } from './OvieInboxWorkspace';
 import { useNowMinute } from './useNowMinute';
 import {
@@ -189,66 +184,29 @@ export function OvieInbox({
       </DrawerButton>
     </div>
   ) : item && isSwipeDecision(item) ? (
-    <div data-testid='ovie-inbox-decision' key={item.id}>
-      <DecisionCard
-        view={decisionCardView(item, now)}
-        status={cardStatus(item, failure)}
-        discussHref={discussDecisionHref(item.id)}
-        approveLabel={item.buyerScreenshot ? 'Yes' : undefined}
-        rejectLabel={item.buyerScreenshot ? 'No' : undefined}
-        onApprove={() => void decideNow(item, 'approve', notes)}
-        onReject={
-          designDecision && !notes.trim()
-            ? undefined
-            : () => void decideNow(item, 'reject', notes)
-        }
-        onRetry={
-          failure?.item.id === item.id
-            ? () =>
-                void decideNow(item, failure.decision, notes || failure.notes)
-            : undefined
-        }
-      >
-        {item.moreProofProfileId ? (
-          <MoreProofRequest
-            profileId={item.moreProofProfileId}
-            disabled={busy}
-            onAsked={refresh}
-          />
-        ) : null}
-        {item.customerVoiceReplyEdit ? (
-          <OvieCustomerVoiceReplyDraft
-            caseId={item.id}
-            edit={item.customerVoiceReplyEdit}
-            busy={busy}
-            onSaved={refresh}
-          />
-        ) : null}
-        {item.buyerScreenshot || designDecision ? (
-          <label
-            htmlFor={decisionNoteId}
-            className='flex flex-col gap-1 text-xs text-secondary-token'
-          >
-            {designDecision
-              ? 'Review notes (required to reject)'
-              : 'Note (optional)'}
-            <Textarea
-              id={decisionNoteId}
-              textareaSize='sm'
-              rows={2}
-              maxLength={designDecision ? 4000 : 2000}
-              value={notes}
-              onChange={event => setNotes(event.target.value)}
-            />
-          </label>
-        ) : null}
-      </DecisionCard>
-      {showQueue && item.body.trim() && item.body !== item.recommendation ? (
-        <div className='mt-6'>
-          <OvieInboxBody body={item.body} variant='document' />
-        </div>
-      ) : null}
-    </div>
+    <OvieInboxSwipeCard
+      item={item}
+      now={now}
+      notes={notes}
+      setNotes={setNotes}
+      decisionNoteId={decisionNoteId}
+      designDecision={designDecision}
+      busy={busy}
+      showQueue={showQueue}
+      status={cardStatus(item, failure)}
+      onApprove={() => void decideNow(item, 'approve', notes)}
+      onReject={
+        designDecision && !notes.trim()
+          ? undefined
+          : () => void decideNow(item, 'reject', notes)
+      }
+      onRetry={
+        failure?.item.id === item.id
+          ? () => void decideNow(item, failure.decision, notes || failure.notes)
+          : undefined
+      }
+      onSaved={refresh}
+    />
   ) : item ? (
     <article data-testid='ovie-inbox-decision' key={item.id}>
       {item.certification ? (

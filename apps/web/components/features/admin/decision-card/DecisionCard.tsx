@@ -133,6 +133,7 @@ export function DecisionCard({
   onApprove,
   onReject,
   onRetry,
+  approveDisabled = false,
 }: Readonly<{
   readonly view: DecisionCardView;
   readonly status: DecisionCardStatus;
@@ -145,15 +146,21 @@ export function DecisionCard({
   /** Absent: the source has no reject path, so no Reject control renders. */
   readonly onReject?: () => void;
   readonly onRetry?: () => void;
+  readonly approveDisabled?: boolean;
 }>) {
   const reducedMotion = useReducedMotion();
   const [offset, setOffset] = useState(0);
   const cardRef = useRef<HTMLElement>(null);
   const actionable = status.kind === 'pending';
   // Latest handlers for the native swipe listeners below.
-  const latest = useRef({ actionable, onApprove, onReject });
+  const latest = useRef({
+    actionable,
+    onApprove,
+    onReject,
+    approveDisabled,
+  });
   useEffect(() => {
-    latest.current = { actionable, onApprove, onReject };
+    latest.current = { actionable, onApprove, onReject, approveDisabled };
   });
 
   // Swipe accelerates the visible buttons. Native listeners keep the card a
@@ -179,9 +186,14 @@ export function DecisionCard({
       start = null;
       setOffset(0);
       if (!commit) return;
-      const { onApprove: approve, onReject: reject } = latest.current;
-      if (dx >= DECISION_CARD_SWIPE_COMMIT_PX) approve();
-      else if (dx <= -DECISION_CARD_SWIPE_COMMIT_PX && reject) reject();
+      const {
+        onApprove: approve,
+        onReject: reject,
+        approveDisabled: blocked,
+      } = latest.current;
+      if (dx >= DECISION_CARD_SWIPE_COMMIT_PX) {
+        if (!blocked) approve();
+      } else if (dx <= -DECISION_CARD_SWIPE_COMMIT_PX && reject) reject();
     };
     const up = end(true);
     const cancel = end(false);
@@ -209,7 +221,7 @@ export function DecisionCard({
       return;
     if (event.key === 'ArrowRight') {
       event.preventDefault();
-      onApprove();
+      if (!approveDisabled) onApprove();
     } else if (event.key === 'ArrowLeft' && onReject) {
       event.preventDefault();
       onReject();
@@ -320,6 +332,7 @@ export function DecisionCard({
           onReject={onReject}
           onRetry={onRetry}
           onKeyDown={onDecisionKey}
+          approveDisabled={approveDisabled}
         />
       </div>
     </article>
@@ -334,6 +347,7 @@ function DecisionActions({
   onReject,
   onRetry,
   onKeyDown,
+  approveDisabled,
 }: Readonly<{
   readonly status: DecisionCardStatus;
   readonly approveLabel: string;
@@ -342,6 +356,7 @@ function DecisionActions({
   readonly onReject?: () => void;
   readonly onRetry?: () => void;
   readonly onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  readonly approveDisabled: boolean;
 }>) {
   if (status.kind === 'decided') {
     return (
@@ -403,7 +418,7 @@ function DecisionActions({
         type='button'
         variant='primary'
         size='sm'
-        disabled={busy}
+        disabled={busy || approveDisabled}
         onClick={onApprove}
         onKeyDown={onKeyDown}
         aria-keyshortcuts={onReject ? 'ArrowRight ArrowLeft' : 'ArrowRight'}

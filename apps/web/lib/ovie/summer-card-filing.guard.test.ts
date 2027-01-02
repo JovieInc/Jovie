@@ -28,9 +28,10 @@ describe('Summer card producers', () => {
     );
     const next = source.indexOf('\nexport async function', start + 1);
     const fn = source.slice(start, next === -1 ? undefined : next);
-    expect(fn).toContain("filed.outcome === 'created'");
-    expect(fn).not.toMatch(
-      /filed\.outcome === 'created' \|\| filed\.outcome === 'replayed'/u
+    expect(fn).toContain("filed.outcome !== 'created'");
+    expect(fn).not.toMatch(/filed\.outcome === 'replayed'/u);
+    expect(fn.indexOf('fileSummerCard(')).toBeLessThan(
+      fn.indexOf('decideSummerCard(')
     );
   });
 });

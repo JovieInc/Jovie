@@ -69,4 +69,42 @@ describe('Ovie Inbox customer voice reply drafts', () => {
     await screen.findByLabelText('Reply draft (edit before you approve)');
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeVisible();
   });
+
+  it('disables Approve while the reply textarea is unsaved', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            cases: [
+              {
+                ...item,
+                customerVoiceReplyEdit: {
+                  cardId: 'sc_reply',
+                  draftBody: 'Hi Sam, thanks for writing in.',
+                },
+              },
+            ],
+            issues: [],
+          }),
+          { status: 200 }
+        )
+      )
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <OvieInbox />
+      </QueryClientProvider>
+    );
+    const draft = await screen.findByLabelText(
+      'Reply draft (edit before you approve)'
+    );
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
+    await userEvent.setup().type(draft, ' extra');
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+  });
 });

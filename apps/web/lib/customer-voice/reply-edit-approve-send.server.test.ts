@@ -135,6 +135,8 @@ describe('customer voice reply edit → approve → send', () => {
     hoisted.getCard.mockImplementation(async (id: string) =>
       id === pendingId ? pending : null
     );
+    const { listSummerCards } = await import('@/lib/ovie/summer-cards.server');
+    vi.mocked(listSummerCards).mockResolvedValueOnce([pending as never]);
 
     await expect(
       reviseCustomerVoiceReplySummerCard(pendingId, EDITED, NOW)

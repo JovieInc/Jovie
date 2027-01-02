@@ -42,6 +42,29 @@ function mount(overrides: Partial<Parameters<typeof DecisionCard>[0]> = {}) {
 }
 
 describe('DecisionCard', () => {
+  it('does not approve while the approve control is disabled', () => {
+    const { onApprove } = mount({ approveDisabled: true });
+    const approve = screen.getByRole('button', { name: 'Approve' });
+    expect(approve).toBeDisabled();
+    fireEvent.click(approve);
+    fireEvent.keyDown(approve, { key: 'ArrowRight' });
+    const card = screen.getByTestId('decision-card');
+    fireEvent.pointerDown(card, {
+      clientX: 0,
+      pointerId: 1,
+      isPrimary: true,
+    });
+    fireEvent.pointerMove(card, {
+      clientX: DECISION_CARD_SWIPE_COMMIT_PX + 8,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(card, {
+      clientX: DECISION_CARD_SWIPE_COMMIT_PX + 8,
+      pointerId: 1,
+    });
+    expect(onApprove).not.toHaveBeenCalled();
+  });
+
   it('offers custom answer labels with the same keyboard shortcuts', () => {
     const { onApprove, onReject } = mount({
       approveLabel: 'Yes',

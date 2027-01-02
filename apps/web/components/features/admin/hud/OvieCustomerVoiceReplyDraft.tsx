@@ -10,11 +10,13 @@ export function OvieCustomerVoiceReplyDraft({
   edit,
   busy,
   onSaved,
+  onDirtyChange,
 }: {
   readonly caseId: string;
   readonly edit: { readonly cardId: string; readonly draftBody: string };
   readonly busy: boolean;
   readonly onSaved: () => void;
+  readonly onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { cardId, draftBody } = edit;
   const [draft, setDraft] = useState<string | null>(null);
@@ -35,6 +37,7 @@ export function OvieCustomerVoiceReplyDraft({
       return;
     }
     setDraft(text);
+    onDirtyChange?.(false);
     onSaved();
   }
 
@@ -52,8 +55,10 @@ export function OvieCustomerVoiceReplyDraft({
         disabled={busy || saving}
         value={draft ?? draftBody}
         onChange={event => {
-          setDraft(event.target.value);
+          const next = event.target.value;
+          setDraft(next);
           setError(null);
+          onDirtyChange?.(next !== draftBody);
         }}
         key={`${caseId}:${draftBody}`}
       />

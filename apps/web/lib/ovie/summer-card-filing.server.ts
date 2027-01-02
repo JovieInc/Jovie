@@ -271,20 +271,22 @@ export async function unusedCustomerVoiceReplyApprovalKey(
   return null;
 }
 
+async function pendingCustomerVoiceReplyCards(feedbackItemId: string) {
+  const cards = await listSummerCards({ status: 'pending', limit: 100 });
+  return cards.filter(card => {
+    if (card.kind !== 'outbound' || card.product !== 'jov') return false;
+    if (!isCustomerVoiceReplyApprovalKey(card.idempotencyKey)) return false;
+    return (
+      feedbackIdFromCustomerVoiceReplyKey(card.idempotencyKey) ===
+      feedbackItemId
+    );
+  });
+}
+
 export async function findPendingCustomerVoiceReplyCard(
   feedbackItemId: string
 ) {
-  const cards = await listSummerCards({ status: 'pending', limit: 100 });
-  return (
-    cards.find(card => {
-      if (card.kind !== 'outbound' || card.product !== 'jov') return false;
-      if (!isCustomerVoiceReplyApprovalKey(card.idempotencyKey)) return false;
-      return (
-        feedbackIdFromCustomerVoiceReplyKey(card.idempotencyKey) ===
-        feedbackItemId
-      );
-    }) ?? null
-  );
+  return (await pendingCustomerVoiceReplyCards(feedbackItemId))[0] ?? null;
 }
 
 export type ReviseCustomerVoiceReplyResult =
@@ -304,8 +306,11 @@ export async function reviseCustomerVoiceReplySummerCard(
   assertCustomerVoiceFloor(trimmed, `customer-voice-reply:${cardId}`);
   const card = await getSummerCard(cardId);
   if (!card) return { status: 'refused', code: 'not_found', httpStatus: 404 };
+  const reviseRejected =
+    card.status === 'rejected' &&
+    card.decidedBy === CUSTOMER_VOICE_DRAFT_REVISE_ACTOR;
   if (
-    card.status !== 'pending' ||
+    (card.status !== 'pending' && !reviseRejected) ||
     card.kind !== 'outbound' ||
     !isCustomerVoiceReplyApprovalKey(card.idempotencyKey) ||
     !card.recipient
@@ -325,7 +330,18 @@ export async function reviseCustomerVoiceReplySummerCard(
   if (context.stages?.sent) {
     return { status: 'refused', code: 'already_sent', httpStatus: 409 };
   }
-  if (card.body === trimmed) {
+  if (card.status === 'pending' && card.body === trimmed) {
+    return { status: 'revised', httpStatus: 200 };
+  }
+  const livePending = await pendingCustomerVoiceReplyCards(feedbackId);
+  const alreadyFiled = livePending.find(
+    pending => pending.body === trimmed && pending.recipient === card.recipient
+  );
+  if (alreadyFiled) {
+    await rejectSupersededCustomerVoiceDrafts(
+      livePending.filter(pending => pending.id !== alreadyFiled.id),
+      now
+    );
     return { status: 'revised', httpStatus: 200 };
   }
   const nextApprovalKey = await unusedCustomerVoiceReplyApprovalKey(
@@ -335,32 +351,36 @@ export async function reviseCustomerVoiceReplySummerCard(
   if (!nextApprovalKey || nextApprovalKey === card.idempotencyKey) {
     return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
   }
-  const superseded = await decideSummerCard(
-    {
-      id: cardId,
-      decision: 'reject',
-      comment:
-        'Draft superseded by a founder edit before approval. No reply was sent.',
-      decidedBy: CUSTOMER_VOICE_DRAFT_REVISE_ACTOR,
-      resolution: 'default',
-    },
-    now
-  );
-  if (superseded.outcome === 'not_found') {
-    return { status: 'refused', code: 'not_found', httpStatus: 404 };
-  }
-  if (superseded.outcome !== 'decided') {
-    return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
-  }
   const input = customerReplySummerCardInput(
     nextApprovalKey,
     trimmed,
     card.recipient
   );
+  // File the replacement first so a failed insert leaves the old pending card.
   const filed = await fileSummerCard(input, now);
-  // Replayed is a rejected row with the same payload, not a pending card.
-  if (filed.outcome === 'created') {
-    return { status: 'revised', httpStatus: 200 };
+  if (filed.outcome !== 'created') {
+    return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
   }
-  return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
+  await rejectSupersededCustomerVoiceDrafts(livePending, now);
+  return { status: 'revised', httpStatus: 200 };
+}
+
+async function rejectSupersededCustomerVoiceDrafts(
+  cards: readonly SummerCard[],
+  now: Date
+) {
+  for (const card of cards) {
+    if (card.status !== 'pending') continue;
+    await decideSummerCard(
+      {
+        id: card.id,
+        decision: 'reject',
+        comment:
+          'Draft superseded by a founder edit before approval. No reply was sent.',
+        decidedBy: CUSTOMER_VOICE_DRAFT_REVISE_ACTOR,
+        resolution: 'default',
+      },
+      now
+    );
+  }
 }

@@ -221,4 +221,27 @@ describe('customer voice reply revise against the Summer card store', () => {
     expect(hoisted.cards.get(originalId)?.status).toBe('rejected');
     expect(hoisted.cards.get(editedPending!.id)?.status).toBe('rejected');
   });
+
+  it('recovers a pending replacement after the original was already rejected', async () => {
+    const originalId = seedPending(ORIGINAL);
+    await expect(
+      reviseCustomerVoiceReplySummerCard(originalId, EDITED, NOW)
+    ).resolves.toEqual({ status: 'revised', httpStatus: 200 });
+    const editedPending = await findPendingCustomerVoiceReplyCard(ID);
+    expect(editedPending?.status).toBe('pending');
+
+    hoisted.cards.delete(editedPending!.id);
+    expect(hoisted.cards.get(originalId)?.status).toBe('rejected');
+    expect(hoisted.cards.get(originalId)?.decidedBy).toBe(
+      'system:customer-voice-draft-revise'
+    );
+
+    await expect(
+      reviseCustomerVoiceReplySummerCard(originalId, EDITED, NOW)
+    ).resolves.toEqual({ status: 'revised', httpStatus: 200 });
+    expect(await findPendingCustomerVoiceReplyCard(ID)).toMatchObject({
+      body: EDITED,
+      status: 'pending',
+    });
+  });
 });
