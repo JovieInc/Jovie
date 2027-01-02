@@ -7,7 +7,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     title: 'Get Ivo Lindqvist alerts',
-    description: 'A short email from Jovie each time new music is out.',
+    description: 'Join the artist’s list for new music.',
     onClose: () => {},
   },
 } satisfies Meta<typeof AlertsDialog>;
