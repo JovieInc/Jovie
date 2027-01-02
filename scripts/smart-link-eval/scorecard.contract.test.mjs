@@ -170,7 +170,12 @@ describe('published lists', () => {
       version: '1.0.1575',
       retrievedOn: '2026-10-15',
     });
-    assert.equal(musicfetchCoverage('deezer').mark, 'supported');
+    assert.equal(musicfetchCoverage('deezer').mark, 'rights-blocked');
+    assert.match(musicfetchCoverage('deezer').reason, /2026-10-27/);
+    assert.match(
+      musicfetchCoverage('deezer').reason,
+      /developers\.deezer\.com\/termsofuse/
+    );
     assert.equal(musicfetchCoverage('apple-music').mark, 'planned');
     assert.equal(musicfetchCoverage('spotify').mark, 'not possible');
     assert.equal(musicfetchCoverage('anghami').mark, 'not possible');

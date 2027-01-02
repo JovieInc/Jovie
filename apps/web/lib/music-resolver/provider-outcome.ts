@@ -112,8 +112,8 @@ export function classifyDeezerError(
       : undefined;
   if (!error) return null;
   if (error.code === 4) return { status: 'rate_limited', retryAfterMs: null };
-  if (error.code === 700) return { status: 'upstream_error', httpStatus: null };
-  return { status: 'not_found' };
+  if (error.code === 800) return { status: 'not_found' };
+  return { status: 'upstream_error', httpStatus: null };
 }
 
 /** Retry hint carried by a provider error object, when the client parsed one. */

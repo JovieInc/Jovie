@@ -80,6 +80,21 @@ describe('ISRC lookups keep failures distinguishable from absence', () => {
     });
   });
 
+  it.each([null, {}, { id: 123 }, { error: { code: 999 } }])(
+    'marks an inconclusive Deezer reply as unchecked: %j',
+    async reply => {
+      const health = createProviderHealth();
+      fetchMock.mockResolvedValue(json(reply));
+      await expect(
+        lookupDeezerByIsrcOutcome('USABC1234567', { health })
+      ).resolves.toEqual({
+        status: 'upstream_error',
+        httpStatus: null,
+      });
+      expect(health.degradedProviders()).toEqual(['deezer']);
+    }
+  );
+
   it('reports Deezer SERVICE_BUSY as an upstream error', async () => {
     fetchMock.mockResolvedValue(
       json({ error: { code: 700, type: 'Exception' } })

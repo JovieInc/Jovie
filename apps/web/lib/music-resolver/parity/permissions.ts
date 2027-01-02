@@ -11,6 +11,18 @@ export const YOUTUBE_API_METRIC_PERMISSIONS: Readonly<
   crossChannelTotals: 'not_permitted',
 };
 
+export const DEEZER_FEED = Object.freeze({
+  termsUrl: 'https://developers.deezer.com/termsofuse',
+  termsDate: '2026-10-27',
+  reviewedOn: '2026-12-27',
+  paidUsePermitted: false,
+  legacyReadsEnabled: true,
+});
+
+export function deezerFeedAllowed(): boolean {
+  return DEEZER_FEED.legacyReadsEnabled;
+}
+
 /** Public Musicfetch docs service slugs. One coverage row, not a local pass per service. */
 export const MUSICFETCH_DOCUMENTED_SERVICES = [
   'amazon',

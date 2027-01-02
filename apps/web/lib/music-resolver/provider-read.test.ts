@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import * as permissions from './parity/permissions';
 import { classifyDeezerError, createProviderHealth } from './provider-outcome';
 import {
   createProviderReader,
   readGuardedProviderJson,
   resetProviderCachesForTests,
 } from './provider-read';
+import { readProviderJson } from './provider-response';
 
 const URL_OK = 'https://provider.test/lookup?isrc=1';
 
@@ -37,8 +39,37 @@ describe('readGuardedProviderJson', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     resetProviderCachesForTests();
+  });
+
+  it('blocks feed reads before cache, quota or egress without reporting absence', async () => {
+    expect(permissions.DEEZER_FEED.paidUsePermitted).toBe(false);
+    const url = 'https://api.deezer.com/track/123';
+    const health = createProviderHealth();
+    const options = { provider: 'deezer', url, health, limiter: null };
+    fetchMock.mockResolvedValueOnce(json({ id: 123 }));
+    await expect(readGuardedProviderJson(options)).resolves.toMatchObject({
+      status: 'ok',
+    });
+    const gate = vi
+      .spyOn(permissions, 'deezerFeedAllowed')
+      .mockReturnValue(false);
+    fetchMock.mockClear();
+    await expect(readGuardedProviderJson(options)).resolves.toEqual({
+      status: 'upstream_error',
+      httpStatus: null,
+    });
+    expect(health.degradedProviders()).toEqual(['deezer']);
+    await expect(
+      createProviderReader({ health })('https://api.deezer.com/search?q=test')
+    ).resolves.toMatchObject({ status: 'upstream_error' });
+    await expect(
+      readProviderJson(url, new AbortController().signal)
+    ).rejects.toThrow('not checked');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(gate).toHaveBeenCalledTimes(3);
   });
 
   it('returns the parsed body on success', async () => {

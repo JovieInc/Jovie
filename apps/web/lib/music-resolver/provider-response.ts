@@ -1,4 +1,5 @@
 import 'server-only';
+import { deezerFeedAllowed } from '@/lib/music-resolver/parity/permissions';
 
 export function providerRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -21,6 +22,8 @@ export async function readProviderJson(
   signal: AbortSignal
 ): Promise<unknown> {
   signal.throwIfAborted();
+  if (new URL(url).hostname === 'api.deezer.com' && !deezerFeedAllowed())
+    throw new Error('Deezer catalog not checked');
   const response = await fetch(url, {
     headers: {
       accept: 'application/json',

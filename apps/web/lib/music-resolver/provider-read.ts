@@ -1,4 +1,5 @@
 import 'server-only';
+import { deezerFeedAllowed } from '@/lib/music-resolver/parity/permissions';
 
 import {
   classifyDeezerError,
@@ -274,6 +275,12 @@ export async function readGuardedProviderJson(
   let outcome: ProviderOutcome<unknown>;
   if (options.signal?.aborted) {
     outcome = { status: 'aborted' };
+  } else if (
+    (options.provider === 'deezer' ||
+      providerForUrl(options.url) === 'deezer') &&
+    !deezerFeedAllowed()
+  ) {
+    outcome = { status: 'upstream_error', httpStatus: null };
   } else if (options.cacheKey === null) {
     outcome = await attempt(options, clock);
   } else {
