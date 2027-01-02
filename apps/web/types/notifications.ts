@@ -75,6 +75,8 @@ export interface NotificationMessage {
   html?: string;
   replyTo?: string;
   headers?: Record<string, string>;
+  /** Extra facts stored on the delivery log row of an accepted email. */
+  deliveryMetadata?: Record<string, string>;
   /** Required whenever the email channel is used; the gateway rejects otherwise. */
   emailRoute?: EmailRoute;
   ctaUrl?: string;

@@ -132,6 +132,7 @@ async function handleEmailSent(
     status: 'sent',
     providerMessageId,
     metadata: {
+      ...message.deliveryMetadata,
       notificationId: message.id,
       ...(senderContext && {
         creatorProfileId: senderContext.creatorProfileId,

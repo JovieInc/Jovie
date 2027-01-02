@@ -447,6 +447,21 @@ describe('Notification Service', () => {
       );
     });
 
+    it('should keep delivery metadata beside the provider message id', async () => {
+      await sendNotification(
+        { ...baseMessage, deliveryMetadata: { marker: 'm-1' } },
+        baseTarget
+      );
+
+      expect(logDelivery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'sent',
+          providerMessageId: 'msg-123',
+          metadata: expect.objectContaining({ marker: 'm-1' }),
+        })
+      );
+    });
+
     it('should check suppression with target email', async () => {
       await sendNotification(baseMessage, baseTarget);
 

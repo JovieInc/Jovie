@@ -715,7 +715,10 @@ describe('release-email canary carve-out under the audience denial', () => {
   const CANARY_INBOX = 'release-canary+synthetic-release-email@jovie.fm';
   let mockedEnv: Record<string, unknown>;
 
-  function primeDueNotification(subscriberEmail: string) {
+  function primeDueNotification(
+    subscriberEmail: string,
+    canaryMarker: string | null = null
+  ) {
     mockDbSelect.mockReset();
     mockDbSelect
       .mockReturnValueOnce(
@@ -735,6 +738,7 @@ describe('release-email canary carve-out under the audience denial', () => {
           {
             id: 'release_c',
             title: 'Release canary rel-1',
+            canaryMarker,
             slug: 'rel-1',
             artworkUrl: null,
             releaseDate: null,
@@ -839,6 +843,27 @@ describe('release-email canary carve-out under the audience denial', () => {
     });
     expect(mockSendNotification).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'notif_c' }),
+      { email: CANARY_INBOX }
+    );
+  });
+
+  it('sends the one-time marker and the sending build with the canary', async () => {
+    const marker = '0123456789abcdef0123456789abcdef';
+    primeDueNotification(CANARY_INBOX, marker);
+    mockDbUpdateReturning
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'notif_c' }])
+      .mockResolvedValueOnce([{ id: 'notif_c' }]);
+
+    await sendPendingNotifications();
+
+    expect(mockSendNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headers: { 'X-Jovie-Canary-Marker': marker },
+        deliveryMetadata: expect.objectContaining({
+          releaseEmailCanaryMarker: marker,
+        }),
+      }),
       { email: CANARY_INBOX }
     );
   });

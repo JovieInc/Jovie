@@ -1,7 +1,9 @@
 import { and, sql as drizzleSql, eq, inArray, lte } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import {
+  buildReleaseEmailCanarySendProof,
   isReleaseEmailCanaryRecipient,
+  RELEASE_EMAIL_CANARY_MARKER_KEY,
   type ReleaseEmailCanaryScope,
   readReleaseEmailCanaryScope,
 } from '@/lib/canaries/release-email';
@@ -30,6 +32,7 @@ import {
 } from '@/lib/notifications/release-email-cap';
 import { sendNotification } from '@/lib/notifications/service';
 import { buildReleaseDaySmsBody } from '@/lib/notifications/templates/release-day-sms';
+import { resolveCommitSha } from '@/lib/observability/build-info';
 import {
   type BlockedEffectReceipt,
   denyAudienceEffect,
@@ -108,6 +111,7 @@ type BatchRelease = {
   artworkUrl: string | null;
   releaseDate: Date | null;
   sourceType: ReleaseSourceType | null;
+  canaryMarker: string | null;
 };
 
 type BatchCreator = {
@@ -216,6 +220,9 @@ async function batchFetchReleases(releaseIds: string[]) {
       artworkUrl: discogReleases.artworkUrl,
       releaseDate: discogReleases.releaseDate,
       sourceType: discogReleases.sourceType,
+      canaryMarker: drizzleSql<
+        string | null
+      >`${discogReleases.metadata}->>${RELEASE_EMAIL_CANARY_MARKER_KEY}`,
     })
     .from(discogReleases)
     .where(inArray(discogReleases.id, releaseIds));
@@ -318,6 +325,7 @@ async function sendEmailNotification(
     text: string;
     html: string;
     headers?: Record<string, string>;
+    deliveryMetadata?: Record<string, string>;
   },
   senderContext: SenderContext
 ): Promise<ProcessResult> {
@@ -328,6 +336,7 @@ async function sendEmailNotification(
       text: emailData.text,
       html: emailData.html,
       headers: emailData.headers,
+      deliveryMetadata: emailData.deliveryMetadata,
       idempotencyKey: releaseNotificationIdempotencyKey(ctx.notification.id),
       channels: ['email'],
       category: 'marketing',
@@ -594,10 +603,24 @@ async function processNotificationWithBatchedData(ctx: {
         subscriberId: subscriber.id,
         email: subscriber.email,
       });
+      const canaryProof = buildReleaseEmailCanarySendProof(
+        readReleaseEmailCanaryScope(env),
+        {
+          creatorProfileId: creator.id,
+          channel: subscriber.channel,
+          email: subscriber.email,
+        },
+        release.canaryMarker,
+        resolveCommitSha()
+      );
       const result = await sendEmailNotification(
         { now, notification },
         { email: subscriber.email },
-        emailData,
+        {
+          ...emailData,
+          headers: { ...emailData.headers, ...canaryProof?.headers },
+          deliveryMetadata: canaryProof?.deliveryMetadata,
+        },
         senderContext
       );
 
