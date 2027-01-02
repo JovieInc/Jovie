@@ -36,34 +36,27 @@ permissions:
 jobs:
   proof:
     name: Emailed code signs up a new account
-    if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' && contains(fromJSON('["push","repository_dispatch","workflow_run","workflow_dispatch"]'), github.event_name) }}
+    # Unset, the run reads Skipped. It used to read Passed while every step was skipped.
+    if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' && github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' && contains(fromJSON('["push","repository_dispatch","workflow_run","workflow_dispatch"]'), github.event_name) }}
     runs-on: ubuntu-24.04
     outputs:
       setup: ${{ steps.signup.outputs.setup }}
     timeout-minutes: 15
     steps:
-      - name: Report disabled setup
-        if: ${{ vars.INBOX_DELIVERY_ENABLED != 'true' }}
-        run: echo 'Inbox delivery is not set up yet' >> "$GITHUB_STEP_SUMMARY"
-      - if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
 
-      - if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
-        uses: ./.github/actions/setup-node-pnpm
-      - if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
-        uses: ./.github/actions/setup-playwright
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-playwright
         with:
           visual_baselines: 'false'
-      - if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
-        uses: ./.github/actions/setup-doppler
+      - uses: ./.github/actions/setup-doppler
 
       - name: Sign up once with an emailed code
         id: signup
-        if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
         run: |
