@@ -306,7 +306,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
-            scripts/lib/cross-family-capy-evidence.mjs
+            scripts/lanes/cross-family-capy-evidence.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs
@@ -1680,7 +1680,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
-            scripts/lib/cross-family-capy-evidence.mjs
+            scripts/lanes/cross-family-capy-evidence.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/auto-ready-provenance.mjs
@@ -1906,7 +1906,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
-            scripts/lib/cross-family-capy-evidence.mjs
+            scripts/lanes/cross-family-capy-evidence.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs

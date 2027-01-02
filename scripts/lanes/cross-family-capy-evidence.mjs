@@ -1,4 +1,4 @@
-import { ATTESTATION_RE } from './cross-family-review.mjs';
+import { ATTESTATION_RE } from '../lib/cross-family-review.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const ADVISORY = /Advisory review by ([^,\r\n]+), a Capy agent/gi;

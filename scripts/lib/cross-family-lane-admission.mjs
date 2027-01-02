@@ -15,11 +15,12 @@
  *
  * There is no warn-only mode and no override flag. A hold fails the check.
  */
-import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
+
 import {
   auditCapyApproval,
   withCapyInlineEvidence,
-} from './cross-family-capy-evidence.mjs';
+} from '../lanes/cross-family-capy-evidence.mjs';
+import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
 import {
   evaluateCrossFamilyReviewGate,
   latestChangesRequestedOnHead,
@@ -385,7 +386,7 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
  *   comments?: Array<{ body?: string, authorLogin?: string, createdAt?: string, updatedAt?: string }>,
  *   reviews?: Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
  *   reviewThreads?: Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string, body?: string }>,
- *   inlineComments?: import('./cross-family-capy-evidence.mjs').InlineComment[] | null,
+ *   inlineComments?: import('../lanes/cross-family-capy-evidence.mjs').InlineComment[] | null,
  * }} AdmissionInput
  */
 /** @param {AdmissionInput} input */

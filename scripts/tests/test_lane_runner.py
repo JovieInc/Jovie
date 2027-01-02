@@ -9869,6 +9869,22 @@ class ReleaseImportClosureTest(unittest.TestCase):
         self.assertEqual(self.missing_from_release(lane.RELEASE_EXTRAS, self.lanes_sources()), [],
                          "add the imported file to RELEASE_EXTRAS in scripts/lanes/lane_runner.py")
 
+    def test_shipped_cross_family_admission_imports_without_the_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            staging = Path(tmp).resolve()
+            shutil.copytree(ROOT / "scripts/lanes", staging / "scripts/lanes",
+                            ignore=shutil.ignore_patterns("__pycache__", "node_modules"))
+            for relative in lane.RELEASE_EXTRAS:
+                target = staging / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / relative, target)
+            admission = (staging / "scripts/lib/cross-family-lane-admission.mjs").as_uri()
+            result = subprocess.run(
+                ["node", "--input-type=module", "-e", f"await import({json.dumps(admission)});"],
+                cwd=staging, capture_output=True, text=True, timeout=15,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_shipped_source_admission_executes_fleet_rules_without_the_checkout(self):
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp).resolve()
