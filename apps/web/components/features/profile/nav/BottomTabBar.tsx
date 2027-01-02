@@ -95,10 +95,11 @@ function useStuckToScrollTop(
     const scroll = strip?.closest<HTMLElement>(
       '.profile-content-scroll-region'
     );
-    const phone = scroll?.closest<HTMLElement>('[data-public-phone]');
-    if (!strip || !scroll || !phone) return;
-    if (isStuck) phone.dataset.dock = 'true';
+    if (!strip || !scroll) return;
+    const phone = scroll.closest<HTMLElement>('[data-public-phone]');
+    if (isStuck && phone) phone.dataset.dock = 'true';
     const onScroll = () => {
+      if (!scroll.closest('[data-public-phone]')) return;
       if (scroll.scrollTop <= 0) {
         setIsStuck(false);
       } else if (
@@ -112,7 +113,7 @@ function useStuckToScrollTop(
     scroll.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       scroll.removeEventListener('scroll', onScroll);
-      delete phone.dataset.dock;
+      if (phone) delete phone.dataset.dock;
     };
   }, [isStuck, probeRef]);
   return isStuck;
