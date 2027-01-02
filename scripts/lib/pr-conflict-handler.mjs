@@ -238,6 +238,7 @@ const TERMINAL_FAILURES = new Set([
   'FAILURE',
   'ERROR',
   'TIMED_OUT',
+  'CANCELLED',
   'ACTION_REQUIRED',
   'STARTUP_FAILURE',
   'STALE',
@@ -845,14 +846,12 @@ export function summarizeChecks(
 
   const requiredResults = [...required.values()].map(entry => {
     const latest = newestCheck(entry.checks);
-    const successful = entry.checks.some(isSuccessLike);
     const active = entry.checks.find(isRunningCheck);
-    const terminalFailure = newestCheck(entry.checks.filter(isTerminalFailure));
     let state = 'MISSING';
     if (active) state = checkState(active);
-    else if (terminalFailure && !successful)
-      state = checkState(terminalFailure);
-    else if (successful) state = 'SUCCESS';
+    else if (latest && TERMINAL_FAILURES.has(checkState(latest)))
+      state = checkState(latest);
+    else if (latest && isSuccessLike(latest)) state = 'SUCCESS';
     else if (latest) state = checkState(latest);
 
     return {

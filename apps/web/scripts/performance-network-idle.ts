@@ -1,12 +1,21 @@
-import type { Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 
 const NETWORK_IDLE_TIMEOUT_MS = 10_000;
+
+/** Playwright context with synthetic-visit headers for perf guards. */
+async function newPerfBrowserContext(
+  browser: Browser,
+  options: NonNullable<Parameters<Browser['newContext']>[0]>
+): Promise<BrowserContext> {
+  return browser.newContext(syntheticBrowser(options));
+}
 
 /**
  * An idle timeout never fails a sample, but it costs the full wait on every
  * load. Say so, because a silent one hid 15 minutes per release (JOV-17882).
  */
-export async function waitForNetworkIdle(page: Page): Promise<void> {
+async function waitForNetworkIdle(page: Page): Promise<void> {
   await page
     .waitForLoadState('networkidle', { timeout: NETWORK_IDLE_TIMEOUT_MS })
     .catch(() => {
@@ -15,3 +24,10 @@ export async function waitForNetworkIdle(page: Page): Promise<void> {
       );
     });
 }
+
+export const perfBrowser = {
+  newContext: newPerfBrowserContext,
+  waitForNetworkIdle,
+} as const;
+
+export { waitForNetworkIdle };

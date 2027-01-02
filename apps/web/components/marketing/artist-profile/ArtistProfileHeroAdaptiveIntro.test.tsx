@@ -40,6 +40,18 @@ describe('ArtistProfileHeroAdaptiveIntro', () => {
     grants.fixtures = false;
   });
 
+  it('tags the hero when a positioning variant is assigned', () => {
+    render(
+      <ArtistProfileHeroAdaptiveIntro
+        {...meta.args}
+        positioningVariantId='v1-artist-profiles'
+      />
+    );
+    expect(
+      screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.hero)
+    ).toHaveAttribute('data-positioning-variant', 'v1-artist-profiles');
+  });
+
   it('renders the phone hero with the live profile and no trust strip when no logo is granted', async () => {
     const { container } = render(
       <ArtistProfileHeroAdaptiveIntro

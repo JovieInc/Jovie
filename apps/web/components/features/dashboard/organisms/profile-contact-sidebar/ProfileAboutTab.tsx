@@ -17,7 +17,6 @@ import { useCallback, useRef, useState } from 'react';
 import { useAvatarUpload } from '@/components/hooks/useAvatarUpload';
 import {
   DrawerAsyncToggle,
-  DrawerEditableTextField,
   DrawerSection,
   DrawerSectionHeading,
 } from '@/components/molecules/drawer';
@@ -26,6 +25,7 @@ import { LocationPicker } from '@/components/molecules/LocationPicker';
 import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
 import { cn } from '@/lib/utils';
 import type { PressPhoto } from '@/types/press-photos';
+import { BioEditor } from './BioEditor';
 import './ProfileAboutTab.surface.css';
 
 const MAX_PRESS_PHOTOS = 6;
@@ -38,6 +38,8 @@ function DetailLabel({ children }: { readonly children: string }) {
 
 interface ProfileAboutTabProps {
   readonly bio: string | null;
+  /** What the page shows while the bio is empty, built from the songs. */
+  readonly songBio?: string | null;
   readonly genres: string[] | null;
   readonly location: string | null;
   readonly hometown: string | null;
@@ -57,6 +59,57 @@ interface ProfileAboutTabProps {
   readonly onPressPhotoUpload?: (file: File) => Promise<PressPhoto>;
   readonly onPressPhotoDelete?: (photoId: string) => Promise<void>;
   readonly onPressPhotoApprove?: (photoId: string) => Promise<void>;
+}
+
+/** The bio as text; a tap opens its editor. */
+function EditableBio({
+  value,
+  suggestion,
+  onChange,
+}: {
+  readonly value: string | null;
+  /** Shown, and the editor's starting text, while no bio is saved. */
+  readonly suggestion: string | null;
+  readonly onChange: (bio: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const shown = value?.trim() ? value : suggestion;
+
+  if (editing) {
+    return (
+      <BioEditor
+        initial={shown ?? ''}
+        onSave={onChange}
+        onClose={() => setEditing(false)}
+      />
+    );
+  }
+
+  return (
+    <>
+      <Button
+        variant='ghost'
+        size='sm'
+        type='button'
+        aria-label={shown ? `Edit Bio: ${shown}` : 'Click to add a bio...'}
+        onClick={() => setEditing(true)}
+        className='w-full cursor-text rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-surface-0'
+      >
+        {shown ? (
+          <p className='text-app leading-relaxed text-secondary-token whitespace-pre-wrap'>
+            {shown}
+          </p>
+        ) : (
+          <p className='text-app text-tertiary-token'>Click to add a bio...</p>
+        )}
+      </Button>
+      {!value?.trim() && suggestion ? (
+        <p className='px-1 text-2xs text-pretty text-tertiary-token'>
+          Jovie wrote this from your songs. Tap it to edit.
+        </p>
+      ) : null}
+    </>
+  );
 }
 
 /** Renders a location-style field: editable via LocationPicker or static text. */
@@ -502,6 +555,7 @@ function PressPhotosSection({
 
 export function ProfileAboutTab({
   bio,
+  songBio = null,
   genres,
   location,
   hometown,
@@ -529,18 +583,10 @@ export function ProfileAboutTab({
         <div className='space-y-1.5'>
           <DetailLabel>Bio</DetailLabel>
           {onBioChange && (
-            <DrawerEditableTextField
-              label='Bio'
+            <EditableBio
               value={bio}
-              editable
-              multiline
-              density='inline'
-              maxLength={512}
-              emptyLabel='Click to add a bio...'
-              placeholder='Write your bio…'
-              copyValue=''
-              displayClassName='text-secondary-token'
-              onSave={next => onBioChange(next ?? '')}
+              suggestion={songBio}
+              onChange={onBioChange}
             />
           )}
           {!onBioChange && bio && (

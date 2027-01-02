@@ -24,6 +24,10 @@ import {
   encodeCursor,
 } from '@/lib/db/queries/audience-cursor';
 import { buildViewCondition } from '@/lib/db/queries/audience-view';
+import {
+  audienceIntent,
+  countedAudience,
+} from '@/lib/db/queries/counted-audience';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -357,7 +361,7 @@ function segmentToCondition(
 ) {
   switch (segment) {
     case 'highIntent':
-      return eq(audienceMembers.intentLevel, 'high');
+      return eq(audienceIntent(), 'high');
     case 'returning':
       return gte(audienceMembers.visits, minimumVisits.returning);
     case 'frequent':
@@ -422,7 +426,8 @@ function buildMemberQuery(
   const { includeDetails, memberId, viewFilter, segmentFilter, columns } =
     options;
   const sortKey = MEMBER_SORT_COLUMNS[safe.sort];
-  const sortColumn = audienceMembers[sortKey];
+  const sortColumn =
+    sortKey === 'intentLevel' ? audienceIntent() : audienceMembers[sortKey];
   const orderFn = safe.direction === 'asc' ? asc : desc;
 
   const ownershipFilter = buildOwnershipFilter(appUserId);
@@ -449,6 +454,7 @@ function buildMemberQuery(
   const whereClause = and(
     ownershipFilter,
     eq(audienceMembers.creatorProfileId, selectedProfileId),
+    countedAudience(),
     memberIdFilter,
     typeCondition,
     segmentCondition,

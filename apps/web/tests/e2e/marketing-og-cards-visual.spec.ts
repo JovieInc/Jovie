@@ -15,6 +15,7 @@ const OG_CARD_ROUTES = [
   { path: '/compare', image: '/og/compare.png' },
   { path: '/compare/linkfire', image: '/og/compare-linkfire.png' },
   { path: '/compare/linktree', image: '/og/compare-linktree.png' },
+  { path: '/compare/feature-fm', image: '/og/compare-feature-fm.png' },
   { path: '/developers', image: '/og/developers.png' },
   { path: '/download', image: '/og/download.png' },
   { path: '/support', image: '/og/support.png' },

@@ -4,6 +4,18 @@ import { POST } from '@/app/api/stripe/checkout/route';
 import { startCheckout } from '@/lib/billing/start-checkout';
 import * as claim from '@/lib/claim/checkout-claim-state.server';
 
+const redisLock = vi.hoisted(() => ({
+  held: false,
+  set: vi.fn(async () => {
+    if (redisLock.held) return null;
+    redisLock.held = true;
+    return 'OK';
+  }),
+  del: vi.fn(async () => {
+    redisLock.held = false;
+    return 1;
+  }),
+}));
 const {
   create,
   list,
@@ -59,7 +71,7 @@ vi.mock('@/lib/stripe/config', () => ({
 }));
 vi.mock('@/lib/server-analytics', () => ({ trackServerEvent: vi.fn() }));
 vi.mock('@/lib/redis', () => ({
-  getRedis: () => ({ set: async () => 'OK', del: vi.fn() }),
+  getRedis: () => redisLock,
 }));
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
@@ -87,6 +99,7 @@ const post = (body: object) =>
 beforeEach(() => {
   vi.useFakeTimers();
   vi.resetAllMocks();
+  redisLock.held = false;
   auth.mockResolvedValue({ userId: 'buyer' });
   vi.spyOn(claim, 'readCheckoutClaimState').mockResolvedValue('clear');
   customer.mockResolvedValue({ success: true, customerId: 'customer' });
@@ -200,6 +213,14 @@ it('rechecks subscriptions and opens the portal if payment wins the expiry race'
     sessionId: 'portal',
   });
   expect(create).toHaveBeenCalledTimes(1);
+});
+it('returns checkout in progress when the customer lock is held', async () => {
+  redisLock.held = true;
+  const pending = post(input);
+  await vi.advanceTimersByTimeAsync(8500);
+  const response = await pending;
+  expect(response.status).toBe(409);
+  expect(capture).not.toHaveBeenCalled();
 });
 it('bounds a stalled Stripe read and prevents late creation', async () => {
   const pending = Promise.withResolvers<{ data: never[] }>();

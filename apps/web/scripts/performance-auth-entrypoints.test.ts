@@ -67,6 +67,7 @@ function createBrowser(options?: {
 }) {
   const setCookie = vi.fn().mockResolvedValue(undefined);
   const page = {
+    setExtraHTTPHeaders: vi.fn(),
     goto: vi.fn().mockResolvedValue(undefined),
     evaluate: vi.fn(async () => options?.resolvedUserId ?? 'app-user-1'),
     url: vi.fn(
@@ -126,6 +127,9 @@ describe('authenticated performance entrypoints', () => {
       url: 'http://localhost:3000/app/releases',
     });
 
+    expect(page.setExtraHTTPHeaders).toHaveBeenCalledWith({
+      'x-synthetic-monitoring': 'lighthouse',
+    });
     expect(setCookie).toHaveBeenCalledOnce();
     expect(setCookie.mock.calls[0]).toEqual([
       expect.objectContaining({

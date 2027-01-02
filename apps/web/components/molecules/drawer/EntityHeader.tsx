@@ -39,6 +39,7 @@ export const ENTITY_HEADER_THUMBNAIL_SIZE_PX = 56;
 export type EntityHeaderThumbnailVariant =
   | 'artwork'
   | 'person'
+  | 'company'
   | 'event'
   | 'connection';
 
@@ -93,10 +94,10 @@ export function EntityHeaderThumbnail({
 }: EntityHeaderThumbnailProps) {
   const label = alt ?? name ?? '';
   const stamp = variant === 'event' ? eventDateStamp(eventDate) : null;
-  const circular = variant === 'person' || variant === 'connection';
-  const shape = circular
-    ? 'rounded-full'
-    : getAvatarArtworkRadiusClassName(size);
+  const shape =
+    variant === 'person' || variant === 'connection'
+      ? 'rounded-full'
+      : getAvatarArtworkRadiusClassName(size);
 
   return (
     <div
@@ -110,15 +111,15 @@ export function EntityHeaderThumbnail({
       )}
       style={{ width: size, height: size }}
     >
-      {variant === 'person' ? (
+      {variant === 'person' || variant === 'company' ? (
         <DrawerMediaThumb
           src={src}
           alt={label}
           dimension={size}
           sizes={sizes ?? `${size}px`}
           sizeClassName='h-full w-full'
-          className='rounded-full'
-          imageClassName='rounded-full'
+          className={shape}
+          imageClassName={shape}
           priority={priority}
           fallback={
             <span className='text-sm font-semibold tracking-tight text-secondary-token'>
@@ -159,7 +160,7 @@ export function EntityHeaderThumbnail({
           )}
         </div>
       )}
-      {variant === 'person' && verified ? (
+      {(variant === 'person' || variant === 'company') && verified ? (
         <span className='absolute -bottom-0.5 -right-0.5'>
           <VerifiedBadge size={size >= 64 ? 'lg' : 'sm'} />
         </span>
@@ -286,10 +287,10 @@ export function EntityHeader({
   stableLayout = false,
   titleLineClamp,
   subtitleLineClamp,
-  reserveEyebrowSlot,
+  reserveEyebrowSlot: shouldReserveEyebrow = false,
   reserveSubtitleSlot,
   reserveMetaSlot,
-  reserveFooterSlot,
+  reserveFooterSlot: shouldReserveFooter = false,
   metaOverflow,
   className,
   bodyClassName,
@@ -325,10 +326,8 @@ export function EntityHeader({
 
   const resolvedTitleLineClamp =
     titleLineClamp ?? (stableLayout ? 1 : undefined);
-  const shouldReserveEyebrow = reserveEyebrowSlot ?? false;
   const shouldReserveSubtitle = reserveSubtitleSlot ?? stableLayout;
   const shouldReserveMeta = reserveMetaSlot ?? stableLayout;
-  const shouldReserveFooter = reserveFooterSlot ?? false;
   const resolvedSubtitleLineClamp =
     subtitleLineClamp ?? (shouldReserveSubtitle ? 1 : undefined);
   const resolvedMetaOverflow: EntityHeaderMetaOverflow =

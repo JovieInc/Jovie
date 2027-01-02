@@ -70,9 +70,7 @@ describe('PublicPageShell', () => {
     expect(screen.queryByTestId('marketing-footer-cta')).toBeNull();
     expect(container.querySelector('.homepage-header-logo')).toBeNull();
     expect(
-      screen
-        .getByTestId('site-logo-link')
-        .querySelector('[data-wordmark-master]')
+      screen.getByTestId('site-logo-link').querySelector('.jovie-wordmark')
     ).not.toBeNull();
   });
 
@@ -206,6 +204,17 @@ describe('PublicPageShell', () => {
     expect(screen.getByRole('link', { name: 'About us' })).toBeInTheDocument();
   });
 
+  it('falls back to default footer columns including /compare (JOV-18212)', () => {
+    render(<PublicPageShell>body</PublicPageShell>);
+    expect(screen.getByRole('link', { name: 'Compare' })).toHaveAttribute(
+      'href',
+      '/compare'
+    );
+    expect(document.querySelector('.mf-copyright')?.textContent).toContain(
+      `© ${new Date().getFullYear()} Jovie Technology Inc.`
+    );
+  });
+
   it('passes footer variant and className through to MarketingFooter', () => {
     render(
       <PublicPageShell
@@ -292,8 +301,9 @@ describe('PublicPageShell', () => {
         <PublicPageShell headerVariant={headerVariant}>body</PublicPageShell>
       );
       const logo = getByTestId('site-logo-link');
-      expect(logo.querySelectorAll('svg')).toHaveLength(1);
-      expect(logo.querySelector('[data-wordmark-master]')).not.toBeNull();
+      expect(
+        logo.querySelectorAll('.jovie-wordmark, [data-wordmark-master]')
+      ).toHaveLength(1);
       expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
     }
   );

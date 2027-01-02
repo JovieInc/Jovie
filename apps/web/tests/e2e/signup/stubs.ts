@@ -89,6 +89,20 @@ export async function services(
     const req = route.request();
     const { pathname, origin, searchParams } = new URL(req.url());
     if (origin !== 'http://127.0.0.1:4178') return route.abort();
+    // Serve the demo artwork from disk so a broken-image fallback doesn't
+    // replace the release cover after the live page paints.
+    if (req.resourceType() === 'image') {
+      const asset =
+        pathname === '/_next/image' ? searchParams.get('url') : pathname;
+      if (
+        asset === '/img/demo-artists/ivo-lindqvist/white-building.webp' ||
+        asset === '/img/demo-artists/ivo-lindqvist/night-ferry.webp'
+      )
+        return route.fulfill({
+          path: 'public' + asset,
+          contentType: 'image/webp',
+        });
+    }
     if (req.isNavigationRequest()) {
       visits.push(pathname);
       if (visits.length > 6) {
@@ -236,8 +250,10 @@ export async function services(
         )
           errors.push('Wrong checkout request');
         return json({
-          url: new URL('/billing/success?session_id=cs_test_signup', req.url())
-            .href,
+          url: new URL(
+            '/billing/success?session_id=cs_test_signup&plan_id=pro&source=onboarding',
+            req.url()
+          ).href,
         });
       }
       case '/api/billing/checkout-session':

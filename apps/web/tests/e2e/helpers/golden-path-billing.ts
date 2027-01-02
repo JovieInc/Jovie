@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { type Browser, expect, type Page } from '@playwright/test';
 import type Stripe from 'stripe';
+import { syntheticBrowser } from '../../../../../scripts/lib/synthetic-browser.cjs';
 import { prepareBetterAuthEmailOtp } from '../../helpers/auth';
 import {
   endPublishedTrial,
@@ -343,9 +344,11 @@ export async function completeGoldenPathBillingJourney({
       stripeSubscriptionId: completed.subscriptionId,
     });
 
-    returningContext = await browser.newContext({
-      baseURL: process.env.BASE_URL ?? 'http://localhost:3250',
-    });
+    returningContext = await browser.newContext(
+      syntheticBrowser({
+        baseURL: process.env.BASE_URL ?? 'http://localhost:3250',
+      })
+    );
     const returningPage = await returningContext.newPage();
     const preparedSignin = await prepareBetterAuthEmailOtp(returningPage, {
       email,
@@ -677,10 +680,12 @@ export async function completeGoldenPathBillingJourney({
       RETURNING id
     `;
     expect(revokedSessions.length).toBeGreaterThan(0);
-    revokedContext = await browser.newContext({
-      baseURL: process.env.BASE_URL ?? 'http://localhost:3250',
-      storageState: revokedStorageState,
-    });
+    revokedContext = await browser.newContext(
+      syntheticBrowser({
+        baseURL: process.env.BASE_URL ?? 'http://localhost:3250',
+        storageState: revokedStorageState,
+      })
+    );
     const revokedPage = await revokedContext.newPage();
     for (let attempt = 0; attempt < 2; attempt++) {
       const revokedBilling = await revokedPage.request.get(

@@ -130,6 +130,9 @@ describe('DemoAudienceWorkspace certificate', () => {
     const { container } = render(<DemoAudienceWorkspace />);
 
     expect(screen.getByTestId('demo-audience-shell')).toBeInTheDocument();
+    expect(screen.getByTestId('demo-audience-shell')).not.toHaveTextContent(
+      /NaN tips/
+    );
     expect(screen.getByTestId('panel')).toHaveAttribute(
       'data-initial-mode',
       'analytics'

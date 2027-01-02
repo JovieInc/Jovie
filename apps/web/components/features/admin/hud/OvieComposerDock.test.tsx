@@ -210,7 +210,7 @@ describe('OvieComposerDock', () => {
       await screen.findByTestId('ovie-composer-dock-reject')
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Not recorded. Retry.'
+      'Not saved. Retry.'
     );
     expect(screen.getByText('Decision one')).toBeInTheDocument();
     expect(screen.getByTestId('ovie-composer-dock-approve')).toHaveTextContent(

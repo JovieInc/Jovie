@@ -6,6 +6,8 @@ import type { DashboardActivityIcon } from '@/lib/activity/dashboard-feed';
 import { renderAudienceEventSentence } from '@/lib/audience/activity-grammar';
 import { withDbSession } from '@/lib/auth/session';
 import { db } from '@/lib/db';
+import { countedClick } from '@/lib/db/queries/analytics';
+import { countedAudience } from '@/lib/db/queries/counted-audience';
 import { verifyProfileOwnership } from '@/lib/db/queries/shared';
 import {
   audienceActions,
@@ -182,9 +184,14 @@ export async function GET(request: NextRequest) {
               timestamp: audienceActions.timestamp,
             })
             .from(audienceActions)
+            .leftJoin(
+              audienceMembers,
+              eq(audienceActions.audienceMemberId, audienceMembers.id)
+            )
             .where(
               and(
                 eq(audienceActions.creatorProfileId, profile.id),
+                countedAudience(),
                 gte(audienceActions.timestamp, since)
               )
             )
@@ -213,6 +220,8 @@ export async function GET(request: NextRequest) {
             .where(
               and(
                 eq(clickEvents.creatorProfileId, profile.id),
+                countedAudience(),
+                countedClick(),
                 gte(clickEvents.createdAt, since)
               )
             )
@@ -231,6 +240,7 @@ export async function GET(request: NextRequest) {
             .where(
               and(
                 eq(audienceMembers.creatorProfileId, profile.id),
+                countedAudience(),
                 gte(audienceMembers.lastSeenAt, since)
               )
             )

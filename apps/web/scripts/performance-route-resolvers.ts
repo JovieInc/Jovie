@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { type Browser, type BrowserContext, chromium } from '@playwright/test';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import { APP_ROUTES, buildReleaseTasksRoute } from '../constants/routes';
 import type {
   PerfResolveContext,
@@ -238,10 +239,9 @@ async function createConversationViaApp(context: PerfResolveContext) {
   let browser: Browser | null = null;
   let pageContext: BrowserContext | null = null;
   const baseUrl = context.baseUrl.replace(/\/$/, '');
-
   try {
     browser = await chromium.launch();
-    pageContext = await browser.newContext();
+    pageContext = await browser.newContext(syntheticBrowser());
     await pageContext.addCookies([...context.authCookies]);
     const page = await pageContext.newPage();
     await page.goto(`${baseUrl}${APP_ROUTES.CHAT}`, {
@@ -300,7 +300,7 @@ async function resolveActiveProfileViaApp(context: PerfResolveContext) {
 
   try {
     browser = await chromium.launch();
-    pageContext = await browser.newContext();
+    pageContext = await browser.newContext(syntheticBrowser());
     await pageContext.addCookies([...context.authCookies]);
     const page = await pageContext.newPage();
     await page.goto(`${baseUrl}${APP_ROUTES.DASHBOARD}`, {
@@ -353,7 +353,7 @@ async function resolveReleaseTasksViaApp(context: PerfResolveContext) {
 
   try {
     browser = await chromium.launch();
-    pageContext = await browser.newContext();
+    pageContext = await browser.newContext(syntheticBrowser());
     await pageContext.addCookies([...context.authCookies]);
     const page = await pageContext.newPage();
     const originalViewport = page.viewportSize();

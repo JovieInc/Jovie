@@ -88,6 +88,45 @@ export async function resolveCiSource({
   return { dir, ref: sha };
 }
 
+// Append local tools to the company routes without changing its verdict.
+export function jovieRoutes(ask) {
+  const routes = [];
+  const webhook = /\bwebhooks?\b/i.test(ask);
+  if (
+    webhook ||
+    /\b(idempotent|idempotency|state machines?|retry (logic|policies|policy|queues?|handlers?|backoff))\b/i.test(
+      ask
+    ) ||
+    /\b(event|message|job|notification|queue|delivery) (delivery|deliveries|retries|retry|workers?|failures?)\b/i.test(
+      ask
+    )
+  ) {
+    const stripe = webhook && /\bstripe\b/i.test(ask);
+    routes.push({
+      id: 'jovie-stateful-tests',
+      how:
+        'Use .claude/rules/hermetic-ci.md. Reuse fixtures and control the clock and external I/O. Inject failures and vary event order with a fixed seed. Assert state and side effects, then replay any failing case.' +
+        (stripe
+          ? ' For billing, use apps/web/tests/unit/api/stripe/webhooks.test-utils.ts and run pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/api/stripe/webhooks.idempotency.test.ts.'
+          : ''),
+    });
+  }
+  if (
+    /\b((creator|artist|profile|landing(?:[- ]page)?|homepage|hero|marketing|product) (copy|headlines?|bios?|taglines?)|release posts?|fan emails?)\b/i.test(
+      ask
+    ) ||
+    /\b(write|rewrite|draft|edit|review|shorten)\b.{0,40}\b(copy|headlines?|bios?|landing[- ]page|hero|product line)\b/i.test(
+      ask
+    )
+  ) {
+    routes.push({
+      id: 'jovie-copywriting',
+      how: 'Use .claude/skills/copywriting/SKILL.md. Check claims against the brief, run pnpm copy:check on registered paths and pnpm output:check on the rendered draft.',
+    });
+  }
+  return routes;
+}
+
 /** @param {string[]} argv @param {RunOptions} [options] */
 export async function runAskPreflight(
   argv,
@@ -122,6 +161,8 @@ export async function runAskPreflight(
     ...JSON.parse(run.stdout),
     ci: { repo: 'JovieInc/ci', ref },
   };
+  const local = jovieRoutes(ask);
+  if (local.length) result.routes = [...(result.routes ?? []), ...local];
   if (json) {
     stdout(JSON.stringify(result, null, 2) + '\n');
     return 0;

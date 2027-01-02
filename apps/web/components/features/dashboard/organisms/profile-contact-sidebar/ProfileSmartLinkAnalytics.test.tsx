@@ -91,6 +91,14 @@ describe('ProfileSmartLinkAnalyticsView', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps independently recorded clicks without suggesting a conversion from zero views', () => {
+    expect(
+      buildProfileSmartLinkMetrics({ ...loaded, profile_views: 0 }, '30d').map(
+        metric => metric.id
+      )
+    ).toEqual(['link-clicks']);
+  });
+
   it.each([0, 14])(
     'preserves unknown profile views alongside %i measured link clicks',
     clicks => {

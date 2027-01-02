@@ -35,12 +35,12 @@ The model generates only the text-free background. Provider prompts explicitly f
 
 ## Locked Text Rendering
 
-`apps/web/lib/services/album-art/render.ts` uses Sharp to produce deterministic 3000x3000 covers. It overlays an escaped SVG containing only:
+`apps/web/lib/services/album-art/render.ts` uses Sharp to produce deterministic 3000x3000 covers. The words are drawn with the font file in the repo (`public/fonts/Satoshi-Bold.ttf`), never a system font: the deployed server has none, and a missing font comes out as dashes. It draws only:
 
 - Release title
 - Artist display name
 
-The renderer wraps long titles, reduces font size inside style-specific bounds, and visually truncates only the overlay if text still cannot fit. Full release metadata remains unchanged.
+The renderer wraps long titles, reduces font size inside style-specific bounds, and visually truncates only the overlay if text still cannot fit. Words the font has no letters for (other scripts, emoji) are left off, so the picture stays clean. Full release metadata remains unchanged.
 
 ## Style Presets
 

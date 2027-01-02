@@ -173,6 +173,76 @@ it('holds without blaming an advisory job when the blocker is unknown', async ()
   expect(result.comment).not.toContain('Storybook');
 });
 
+const fast = failed(
+  162967618681,
+  'ci-fast',
+  'Require every ci-fast lane group to pass'
+);
+const preflight = failed(
+  162967104607,
+  'Lockfile Specifier Preflight',
+  'Verify artifact lineage comparison semantics'
+);
+const skipped = {
+  name: 'ci-fast (remaining shard ${{ matrix.shard }}/3)',
+  conclusion: 'skipped',
+};
+
+it('names the failed prerequisite without changing the #30262 hold', async () => {
+  const result = await replay(
+    52660421241,
+    [
+      preflight,
+      skipped,
+      fast,
+      { ...receipt, id: 162970321293 },
+      { ...ready, id: 162970444992 },
+    ],
+    {},
+    30262
+  );
+  expect(result.classification).toBe('unclassified');
+  expect(result.action).toBe('block');
+  expect(result.comment).toContain(`Failing job: ${preflight.name}`);
+  expect(result.comment).toContain(preflight.steps[0].name);
+});
+
+it('does not turn prerequisite diagnostics into retry evidence or blame an advisory', async () => {
+  const workspace = failed(11, 'Merge-group Dependency Workspace', 'Checkout');
+  const result = await replay(
+    126,
+    [
+      storybook,
+      workspace,
+      { ...skipped, name: 'ci-fast (typecheck)' },
+      fast,
+      ready,
+    ],
+    {
+      [workspace.id]: checkout,
+    }
+  );
+  expect(result.classification).toBe('unclassified');
+  expect(result.action).toBe('block');
+  expect(result.comment).toContain(workspace.name);
+  expect(result.comment).not.toContain('Storybook');
+});
+
+it.each([
+  [preflight, fast, ready],
+  [preflight, skipped, ready],
+  [storybook, skipped, fast, ready],
+  [{ ...preflight, steps: [] }, skipped, fast, ready],
+])(
+  'requires a proven path from a failed prerequisite to the rollup',
+  (...jobs) => {
+    expect(evidence.blockingJobs(jobs, () => checkout)).toEqual({
+      jobs: [],
+      blocker: 'unknown',
+    });
+  }
+);
+
 it('maps the actual merge-group PR Ready inputs', () => {
   const { jobs } =
     /** @type {{jobs:Record<string,{name:string,needs:string[]}>}} */ (

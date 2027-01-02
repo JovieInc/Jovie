@@ -58,24 +58,6 @@ async function neutralizeAuthScreenshotPointer(
   await page.mouse.move(0, 0);
 }
 
-/**
- * Mask elements with content that changes on every load
- * (Clerk CSRF tokens, any time-based fields, etc.)
- */
-function getClerkMasks(page: import('@playwright/test').Page) {
-  return [
-    // Input fields where Clerk injects hidden tokens
-    page.locator('input[name="__clerk_csrf_token"]'),
-    page.locator('input[type="hidden"]'),
-    // Any time-based elements
-    page.locator('[data-clerk-time]'),
-  ];
-}
-
-function isClerkHandshakeRedirect(url: string): boolean {
-  return url.includes('clerk') && url.includes('handshake');
-}
-
 async function openInterceptedAuthModal(
   page: import('@playwright/test').Page,
   mode: 'signin' | 'signup'
@@ -122,7 +104,7 @@ async function openInterceptedAuthModal(
   }
 
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {
-    // Clerk can leave background requests open; the dialog probe below is the gate.
+    // Better Auth can leave background requests open; the dialog probe below is the gate.
   });
   return true;
 }
@@ -139,28 +121,16 @@ test.describe('Auth modal visual regression', () => {
 
         await openInterceptedAuthModal(page, 'signin');
 
-        if (isClerkHandshakeRedirect(page.url())) {
-          test.skip(true, 'Clerk handshake redirect — modal not available');
-          return;
-        }
-
         // Wait for the modal dialog to appear
         const dialog = page.getByRole('dialog');
-        const dialogVisible = await dialog
-          .isVisible({ timeout: SNAPSHOT_TIMEOUT })
-          .catch(() => false);
-
-        if (!dialogVisible) {
-          test.skip(true, 'Modal did not render — Clerk may not be available');
-          return;
-        }
+        await expect(dialog).toBeVisible({ timeout: SNAPSHOT_TIMEOUT });
 
         await expectCaptureReady(page.locator('body'));
         await neutralizeAuthScreenshotPointer(page);
         await expect(page).toHaveScreenshot(`modal-signin-${bp.name}.png`, {
           fullPage: false,
           maxDiffPixels: 200,
-          mask: getClerkMasks(page),
+          mask: [page.locator('input[type="hidden"]')],
         });
       });
 
@@ -177,27 +147,15 @@ test.describe('Auth modal visual regression', () => {
           return;
         }
 
-        if (isClerkHandshakeRedirect(page.url())) {
-          test.skip(true, 'Clerk handshake redirect — modal not available');
-          return;
-        }
-
         const dialog = page.getByRole('dialog');
-        const dialogVisible = await dialog
-          .isVisible({ timeout: SNAPSHOT_TIMEOUT })
-          .catch(() => false);
-
-        if (!dialogVisible) {
-          test.skip(true, 'Modal did not render — Clerk may not be available');
-          return;
-        }
+        await expect(dialog).toBeVisible({ timeout: SNAPSHOT_TIMEOUT });
 
         await expectCaptureReady(page.locator('body'));
         await neutralizeAuthScreenshotPointer(page);
         await expect(page).toHaveScreenshot(`modal-signup-${bp.name}.png`, {
           fullPage: false,
           maxDiffPixels: 200,
-          mask: getClerkMasks(page),
+          mask: [page.locator('input[type="hidden"]')],
         });
       });
     });
@@ -218,24 +176,12 @@ test.describe('/signin page visual regression', () => {
         timeout: NAV_TIMEOUT,
       });
 
-      if (isClerkHandshakeRedirect(page.url())) {
-        test.skip(true, 'Clerk handshake redirect');
-        return;
-      }
-
       // Ensure the page is on /signin (not redirected to /app)
       const pathname = new URL(page.url()).pathname;
-      if (pathname !== APP_ROUTES.SIGNIN) {
-        test.skip(true, `Unexpected redirect to ${pathname}`);
-        return;
-      }
-
-      // Wait for the main content area
-      await page
-        .locator('#auth-form, [data-clerk-component], main')
-        .first()
-        .isVisible({ timeout: SNAPSHOT_TIMEOUT })
-        .catch(() => false);
+      expect(pathname).toBe(APP_ROUTES.SIGNIN);
+      await expect(
+        page.locator('[data-auth-shell-ready="true"]').first()
+      ).toBeVisible({ timeout: SNAPSHOT_TIMEOUT });
 
       // glm/auth-focal-polish: the tab title is the heading copy verbatim.
       await expect(page).toHaveTitle('Log in to Jovie');
@@ -245,7 +191,7 @@ test.describe('/signin page visual regression', () => {
       await expect(page).toHaveScreenshot(`signin-page-${bp.name}.png`, {
         fullPage: false,
         maxDiffPixels: 200,
-        mask: getClerkMasks(page),
+        mask: [page.locator('input[type="hidden"]')],
       });
     });
   }
@@ -265,22 +211,11 @@ test.describe('/signup page visual regression', () => {
         timeout: NAV_TIMEOUT,
       });
 
-      if (isClerkHandshakeRedirect(page.url())) {
-        test.skip(true, 'Clerk handshake redirect');
-        return;
-      }
-
       const pathname = new URL(page.url()).pathname;
-      if (pathname !== APP_ROUTES.SIGNUP) {
-        test.skip(true, `Unexpected redirect to ${pathname}`);
-        return;
-      }
-
-      await page
-        .locator('#auth-form, [data-clerk-component], main')
-        .first()
-        .isVisible({ timeout: SNAPSHOT_TIMEOUT })
-        .catch(() => false);
+      expect(pathname).toBe(APP_ROUTES.SIGNUP);
+      await expect(
+        page.locator('[data-auth-shell-ready="true"]').first()
+      ).toBeVisible({ timeout: SNAPSHOT_TIMEOUT });
 
       // glm/auth-focal-polish: the tab title is the heading copy verbatim.
       await expect(page).toHaveTitle('Continue to Jovie');
@@ -290,7 +225,7 @@ test.describe('/signup page visual regression', () => {
       await expect(page).toHaveScreenshot(`signup-page-${bp.name}.png`, {
         fullPage: false,
         maxDiffPixels: 200,
-        mask: getClerkMasks(page),
+        mask: [page.locator('input[type="hidden"]')],
       });
     });
   }

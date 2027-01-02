@@ -50,6 +50,7 @@ vi.mock('@/components/organisms/table', () => ({
 import LinksPage from '@/app/app/(shell)/links/page';
 
 const profile = {
+  isPublic: true,
   id: 'profile_123',
   displayName: 'Tim White',
   username: 'tim',
@@ -100,6 +101,7 @@ describe('canonical links page', () => {
       dashboardErrorMessage: 'Failed to load links. Please refresh the page.',
     });
     expect(loadLinksDataMock).toHaveBeenCalledWith({
+      profilePublic: true,
       profileId: profile.id,
       profileHandle: 'tim-white',
       profileTitle: 'Tim White',

@@ -15,7 +15,7 @@ export const MUSIC_RPC_OPENAPI_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
     properties: {
       error: {
         type: 'object',
-        required: ['code', 'retryable'],
+        required: ['code', 'retryable', 'message'],
         properties: {
           code: {
             type: 'string',
@@ -28,6 +28,7 @@ export const MUSIC_RPC_OPENAPI_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
             ],
           },
           retryable: { type: 'boolean' },
+          message: { type: 'string' },
         },
       },
     },
@@ -35,7 +36,13 @@ export const MUSIC_RPC_OPENAPI_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
   MusicParseError: {
     type: 'object',
     required: ['error'],
-    properties: { error: { type: 'string' }, details: { type: 'string' } },
+    properties: {
+      error: { type: 'string' },
+      details: { type: 'string' },
+      code: { type: 'string' },
+      retryable: { type: 'boolean' },
+      message: { type: 'string' },
+    },
   },
   MusicResolveRpcRequest: {
     type: 'object',
@@ -90,7 +97,7 @@ export const MUSIC_RPC_OPENAPI_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
                 properties: {
                   error: {
                     type: 'object',
-                    required: ['code', 'retryable'],
+                    required: ['code', 'retryable', 'message'],
                     properties: {
                       code: {
                         type: 'string',
@@ -103,6 +110,7 @@ export const MUSIC_RPC_OPENAPI_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
                         ],
                       },
                       retryable: { type: 'boolean' },
+                      message: { type: 'string' },
                     },
                   },
                 },

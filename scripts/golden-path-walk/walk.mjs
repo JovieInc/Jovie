@@ -76,6 +76,7 @@ if (typeof flow !== 'function') {
 }
 const { waitForProductionAuthOtp } = await import('../lib/synthetic-otp.mjs');
 const { installPassageRoute } = await import('../synthetic-passage-mint.mjs');
+const { syntheticBrowser } = await import('../lib/synthetic-browser.cjs');
 const WEB = process.env.WEB_ROOT ?? resolve(HERE, '../../apps/web');
 const require = createRequire(process.env.PW_BASE ?? join(WEB, 'package.json'));
 const { chromium } = require('playwright');
@@ -132,15 +133,17 @@ const browser = await chromium.launch({
     '--use-fake-ui-for-media-stream',
   ],
 });
-const context = await browser.newContext({
-  viewport: VIEWPORT,
-  deviceScaleFactor: 1,
-  serviceWorkers: customer ? 'block' : undefined,
-  recordVideo: customer
-    ? undefined
-    : { dir: join(OUT, 'video'), size: VIEWPORT },
-  userAgent: undefined,
-});
+const context = await browser.newContext(
+  syntheticBrowser({
+    viewport: VIEWPORT,
+    deviceScaleFactor: 1,
+    serviceWorkers: customer ? 'block' : undefined,
+    recordVideo: customer
+      ? undefined
+      : { dir: join(OUT, 'video'), size: VIEWPORT },
+    userAgent: undefined,
+  })
+);
 const t0 = Date.now();
 const page = await context.newPage();
 await installPassageRoute(page, {

@@ -18,6 +18,13 @@ function readButtonSources(): string {
 }
 
 describe('Button', () => {
+  it('types variants and className through design-system primitive props', () => {
+    const source = readButtonSources();
+    expect(source).toContain('ButtonPrimitiveVariantProp');
+    expect(source).toMatch(/className\?: string/);
+    expect(source).toMatch(/from '\.\/button\.morph'/);
+  });
+
   it('exposes the full morph label when space runs out', () => {
     const label = 'Save changes to the complete catalog';
     render(<Button pendingPresentation='morph'>{label}</Button>);

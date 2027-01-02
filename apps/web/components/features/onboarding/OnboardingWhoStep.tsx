@@ -10,8 +10,11 @@ import {
   useRef,
   useState,
 } from 'react';
+import { track } from '@/lib/analytics';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import type { SpotifyArtistResult } from '@/lib/contracts/api';
 import { assessArtistPickerMatch } from '@/lib/onboarding/artist-picker-match';
+import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
 import { formatCompactCount } from '@/lib/onboarding/tool-artifact-format';
 import { useArtistSearchQuery } from '@/lib/queries/useArtistSearchQuery';
 import { extractSpotifyArtistId } from '@/lib/spotify/artist-id';
@@ -112,6 +115,11 @@ export function OnboardingWhoStep({
   const [activeIndex, setActiveIndex] = useState(0);
   const [slow, setSlow] = useState(false);
   const chosenRef = useRef(false);
+  useEffect(() => {
+    track(ONBOARDING_FUNNEL_EVENTS.ONBOARDING_STARTED, {
+      surface: 'start_chat',
+    });
+  }, []);
   const artistSearch = useArtistSearchQuery({
     lookupPolicy: ONBOARDING_LOOKUP,
     debounceMs: 200,
@@ -201,6 +209,17 @@ export function OnboardingWhoStep({
 
   const startPage = () => {
     if (disabled || chosenRef.current) return;
+    trackSetupOnce({
+      step: 'onboarding_started',
+      reason:
+        isSearching && slow
+          ? 'lookup_slow'
+          : failure
+            ? 'lookup_failed'
+            : noMatch
+              ? 'no_match'
+              : 'not_listed',
+    });
     onStartFromScratch(trimmed);
   };
 

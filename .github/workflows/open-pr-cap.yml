@@ -46,7 +46,6 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      issues: write
       pull-requests: write
     steps:
       - name: Checkout trusted cap policy
@@ -55,7 +54,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
           persist-credentials: false
-          # sparse-closure: .nvmrc packages/api-client/cli.ts
+          # sparse-closure: .nvmrc packages/api-client/cli.ts scripts/lib/admission-hold-labels.json
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .nvmrc
@@ -69,7 +68,11 @@ jobs:
             packages/api-client/providers.json
             packages/api-client/store.ts
             packages/api-client/types.ts
+            scripts/lib/admission-hold-labels.json
+            scripts/lib/admission-hold-labels.mjs
+            scripts/lib/ci-pr-class.mjs
             scripts/lib/lane-admission.mjs
+            scripts/lib/lane-ready-slots.mjs
             scripts/lib/marketing-fast-track.mjs
             scripts/lib/open-pr-cap.mjs
             scripts/lib/open-pr-rest.mjs
@@ -87,7 +90,18 @@ jobs:
       - name: Let late labels land before the live read
         run: sleep 30
 
+      - name: Generate the same installation token as green-source
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        with:
+          app-id: ${{ vars.CI_APP_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-checks: read
+          permission-statuses: read
+          permission-pull-requests: write
+
       - name: Return an over-cap PR to draft
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: node scripts/lib/open-pr-cap.mjs backstop

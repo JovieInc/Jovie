@@ -146,7 +146,11 @@ describe('DashboardNav', () => {
   it('keeps the Inbox attention center visible when it is settled empty', () => {
     renderDashboardNav({
       renderFn: fastRender,
+      waitingTaskCount: 0,
       overrides: {
+        selectedProfile: {
+          id: 'profile-1',
+        } as DashboardData['selectedProfile'],
         inboxNavigation: { state: 'empty', pendingCount: 0 },
       },
     });
@@ -161,7 +165,11 @@ describe('DashboardNav', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.DASHBOARD);
     renderDashboardNav({
       renderFn: fastRender,
+      waitingTaskCount: 0,
       overrides: {
+        selectedProfile: {
+          id: 'profile-1',
+        } as DashboardData['selectedProfile'],
         inboxNavigation: { state: 'empty', pendingCount: 0 },
       },
     });

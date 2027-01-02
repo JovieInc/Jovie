@@ -647,6 +647,17 @@ export async function main({
     };
   });
 
+  add(
+    'connector-first',
+    'connector-first instruction bypass (shadow)',
+    async () => {
+      const { runPreflightConnectorFirst } = await import(
+        './agent-context/preflight-connector-first.mjs'
+      );
+      return runPreflightConnectorFirst(cwd, paths, childEnv);
+    }
+  );
+
   // Phase 1: source guards selected by changed path, from the repo's own list.
   const lanes = await import(
     pathToFileURL(path.join(cwd, 'scripts/ci-fast-lanes.mjs')).href

@@ -94,7 +94,7 @@ export function AnalyticsRankedList({
       {items.map((item, index) => (
         <li
           key={item.key}
-          className='group flex h-8 items-center justify-between rounded-lg px-2.5 transition-colors hover:bg-surface-1'
+          className='system-b-table-row-base group flex h-8 items-center justify-between rounded-lg px-2.5 hover:bg-surface-1'
         >
           <div className='flex min-w-0 flex-1 items-center gap-1.5'>
             <span className='w-4 text-right text-2xs font-caption text-tertiary-token tabular-nums'>

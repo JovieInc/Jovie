@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import {
   PAGE_TOOLBAR_META_TEXT_CLASS,
   PageToolbar,
@@ -6,6 +7,7 @@ import {
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import { APP_ROUTES } from '@/constants/routes';
 import { PageErrorState } from '@/features/feedback/PageErrorState';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import { loadAppShellRouteContext } from '../app-shell-route-context';
 import { LinksPageClient } from './LinksPageClient';
 import { loadLinksWorkspaceData } from './links-data';
@@ -36,7 +38,9 @@ export default async function LinksPage() {
     return <PageErrorState message='Select a profile to see your links.' />;
   }
 
+  const blocker = profileVisitorBlocker(selectedProfile);
   const { rows, loadFailed } = await loadLinksWorkspaceData({
+    profilePublic: !blocker,
     profileId,
     profileHandle:
       selectedProfile.usernameNormalized ?? selectedProfile.username,
@@ -72,6 +76,7 @@ export default async function LinksPage() {
         />
       }
     >
+      {blocker && <VisitorNotice blocker={blocker} />}
       <LinksPageClient rows={rows} />
     </WorkspacePage>
   );

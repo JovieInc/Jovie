@@ -186,6 +186,40 @@ describe('typecheck compiler dispatcher', () => {
     expect(nativeArgs(['--noEmit'], { composite: true })).toEqual(['--noEmit']);
   });
 
+  it('uses a native-only buildinfo path when incremental is enabled', () => {
+    expect(
+      nativeArgs(['--noEmit'], {
+        incremental: {
+          buildInfoFile: '.cache/tsbuildinfo-native-abc.tsbuildinfo',
+        },
+      })
+    ).toEqual([
+      '--noEmit',
+      '--incremental',
+      'true',
+      '--tsBuildInfoFile',
+      '.cache/tsbuildinfo-native-abc.tsbuildinfo',
+    ]);
+  });
+
+  it('keeps CI on cold native via compilerCommand', async () => {
+    const web = resolve(ROOT, 'apps/web');
+    const plan = await compilerCommand(
+      [
+        '-p',
+        'tsconfig.typecheck.json',
+        '--noEmit',
+        '--incremental',
+        '--tsBuildInfoFile',
+        '.cache/tsbuildinfo',
+      ],
+      { cwd: web, env: { CI: 'true' } }
+    );
+    expect(plan.args).toContain('--incremental');
+    expect(plan.args).toContain('false');
+    expect(plan.args).not.toContain('tsbuildinfo-native-');
+  });
+
   it('never passes CI tokens to the native binary', () => {
     const env = nativeEnvironment({
       PATH: '/usr/bin',

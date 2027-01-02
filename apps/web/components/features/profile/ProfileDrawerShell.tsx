@@ -15,7 +15,14 @@ import {
 } from 'react';
 import { Drawer } from 'vaul';
 import type { ProfileSurfacePresentation } from '@/features/profile/contracts';
-import { useModalFocusBoundary } from '@/lib/a11y/modal-focus-boundary';
+import {
+  isLiveOpener,
+  useModalFocusBoundary,
+} from '@/lib/a11y/modal-focus-boundary';
+import {
+  isProfileMenuOpener,
+  resolveProfileMenuOpener,
+} from '@/lib/a11y/profile-menu-opener';
 import { PROFILE_Z } from '@/lib/profile/z-index-constants';
 import { cn } from '@/lib/utils';
 import './ProfileDrawerShell.surface.css';
@@ -79,18 +86,46 @@ export function ProfileDrawerShell({
   // there, so a close that settles after a fast reopen cannot pull focus out
   // of the reopened surface.
   const openRef = useRef(open);
+  const wasOpenForOpenerRef = useRef(false);
   useLayoutEffect(() => {
     openRef.current = open;
-    if (open) {
-      openerRef.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
+    if (!open) {
+      wasOpenForOpenerRef.current = false;
+      return;
     }
-  }, [open]);
+
+    const wasOpen = wasOpenForOpenerRef.current;
+    wasOpenForOpenerRef.current = true;
+
+    const active =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const stored = openerRef.current;
+    // Capture the opener only when the surface opens; presentation swaps while
+    // open often leave activeElement on body after the previous dialog unmounts.
+    if (!wasOpen) {
+      if (isProfileMenuOpener(active)) {
+        openerRef.current = active;
+        return;
+      }
+      openerRef.current = isLiveOpener(active) ? active : null;
+      return;
+    }
+
+    if (stored && !stored.isConnected && isProfileMenuOpener(stored)) {
+      const live = resolveProfileMenuOpener(stored);
+      if (live) openerRef.current = live;
+    }
+  }, [open, presentation]);
   const restoreOpenerFocus = useCallback(() => {
-    const opener = openerRef.current;
-    if (opener?.isConnected && !opener.closest('[inert]')) {
+    const stored = openerRef.current;
+    if (!stored) return;
+    const opener = isProfileMenuOpener(stored)
+      ? (resolveProfileMenuOpener(stored) ?? stored)
+      : stored;
+    if (isLiveOpener(opener) && !opener.closest('[inert]')) {
+      openerRef.current = opener;
       opener.focus({ preventScroll: true });
     }
   }, []);
@@ -120,6 +155,7 @@ export function ProfileDrawerShell({
     onDismiss: handleDismiss,
     lockScroll: presentation === 'embedded' || presentation === 'modal',
     instanceKey: presentation,
+    returnFocusRef: openerRef,
   });
   const floatingCard = floating || presentation === 'embedded';
   const drawerHeightStyle = {

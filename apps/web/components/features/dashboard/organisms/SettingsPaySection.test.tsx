@@ -64,6 +64,30 @@ beforeEach(() => {
 });
 
 describe('SettingsPaySection certificate', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    summaryState.data = summary({
+      paymentState: 'active',
+      tipUrl: 'https://jov.ie/paper-satellites/pay',
+    });
+    render(
+      <TooltipProvider>
+        <SettingsPaySection blocker={visitorBlocker} />
+      </TooltipProvider>
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('routes payment setup to the payments settings page', async () => {
     const user = userEvent.setup();
     summaryState.data = summary({});

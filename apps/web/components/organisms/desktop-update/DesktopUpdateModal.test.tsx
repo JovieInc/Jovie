@@ -116,6 +116,9 @@ describe('DesktopUpdateModalView', () => {
     // The loading skeleton keeps the fixed region so the modal does not
     // resize when the notes arrive (JOV-9023 keeps that for loading only).
     expect(screen.getByTestId('desktop-update-notes')).toHaveClass('h-48');
+    expect(screen.getByTestId('desktop-update-notes')).not.toHaveTextContent(
+      /^0$/
+    );
     expect(screen.getByRole('button', { name: 'Download' })).toHaveFocus();
   });
 

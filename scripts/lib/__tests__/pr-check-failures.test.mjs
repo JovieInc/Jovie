@@ -525,6 +525,37 @@ describe('pr-check-failures', () => {
     );
   });
 
+  it('rejects a cancelled required check when it is the newest attempt', () => {
+    const newerCancelled = {
+      bucket: 'fail',
+      state: 'CANCELLED',
+      name: 'PR Size Guard',
+      startedAt: '2026-12-31T19:23:00Z',
+      completedAt: '2026-12-31T19:24:00Z',
+    };
+    const olderSuccess = {
+      bucket: 'pass',
+      state: 'SUCCESS',
+      name: 'PR Size Guard',
+      startedAt: '2026-12-31T19:09:00Z',
+      completedAt: '2026-12-31T19:10:00Z',
+    };
+
+    const withoutSizeGuard = REQUIRED_GREEN.filter(
+      check => check.name !== 'PR Size Guard'
+    );
+    expect(
+      classifyQueueCheckBlockers([
+        ...withoutSizeGuard,
+        olderSuccess,
+        newerCancelled,
+      ])
+    ).toEqual(expect.arrayContaining(['PR Size Guard (not successful)']));
+    expect(extractTerminalFailures([newerCancelled])).toEqual([
+      'PR Size Guard',
+    ]);
+  });
+
   it('uses only the uniquely newest same-name check attempt', () => {
     const required = REQUIRED_GREEN;
     const oldFailure = {

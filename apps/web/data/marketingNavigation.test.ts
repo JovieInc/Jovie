@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { MARKETING_FOOTER_COLUMNS } from './marketingFooterColumns';
 import {
   getMarketingToolsFlyoutLinks,
   MARKETING_CUSTOMERS_FLYOUT,
-  MARKETING_FOOTER_COLUMNS,
   MARKETING_LEGAL_LINKS,
   MARKETING_NAV_LINKS,
   MARKETING_NAV_UTILITIES,
@@ -60,8 +60,16 @@ describe('public marketing navigation', () => {
       column.links.map(link => link.href)
     );
 
-    for (const href of ['/engineering', '/ai', '/cli', '/card', '/compare']) {
+    for (const href of ['/engineering', '/ai', '/cli', '/card']) {
       expect(hrefs).not.toContain(href);
     }
+  });
+
+  it('links the compare hub from the marketing footer (JOV-18212)', () => {
+    const hrefs = MARKETING_FOOTER_COLUMNS.flatMap(column =>
+      column.links.map(link => link.href)
+    );
+
+    expect(hrefs).toContain('/compare');
   });
 });

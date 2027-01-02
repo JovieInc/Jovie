@@ -6,6 +6,7 @@ import {
   type Page,
   type Request as PlaywrightRequest,
 } from '@playwright/test';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import {
   collectBrowserMetrics,
   createContextOptions,
@@ -234,7 +235,7 @@ export async function measureSmoothSample(options: {
     protectedOriginCookies
   );
   const context: BrowserContext = await browser.newContext(
-    contextOptions as Parameters<Browser['newContext']>[0]
+    syntheticBrowser(contextOptions as Parameters<Browser['newContext']>[0])
   );
   const page = await context.newPage();
   const requestTracker = attachRequestTrackers(page);

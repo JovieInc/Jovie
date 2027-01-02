@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MarketingFooter } from '@/components/site/MarketingFooter';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
+import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingFooterColumns';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 // These cases cover the theme-switching policy itself; production ships with
@@ -39,6 +40,7 @@ describe('MarketingFooter', () => {
   it('keeps privacy choices available even with published legal links', () => {
     render(
       <MarketingFooter
+        columns={MARKETING_FOOTER_COLUMNS}
         legalLinks={[{ href: '/legal/privacy', label: 'Privacy' }]}
       />
     );
@@ -50,7 +52,7 @@ describe('MarketingFooter', () => {
   });
 
   it('does not decorate the footer logo hover with opacity', () => {
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
     const logo = screen.getByRole('link', { name: 'Jovie Home' });
 
     expect(logo.className).not.toMatch(/hover:opacity-/);
@@ -64,7 +66,7 @@ describe('MarketingFooter', () => {
   });
 
   it('renders three short sentence-case columns from the default chrome', () => {
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
     const titles = Array.from(
       document.querySelectorAll('nav[aria-label="Footer"] .mf-eyebrow'),
       node => node.textContent
@@ -100,7 +102,7 @@ describe('MarketingFooter', () => {
 
   it('renders the default site-chrome footer columns on /about', () => {
     mockUsePathname.mockReturnValue('/about');
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     expect(screen.getByRole('link', { name: 'Blog' })).toHaveAttribute(
       'href',
@@ -113,7 +115,7 @@ describe('MarketingFooter', () => {
 
   it('renders the full marketing footer when the full-footer flag is enabled', () => {
     mockUsePathname.mockReturnValue('/solutions');
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     const footer = screen.getByTestId('marketing-footer');
     expect(footer).toHaveAttribute('data-footer-variant', 'expanded');
@@ -149,7 +151,7 @@ describe('MarketingFooter', () => {
   it('renders the full homepage footer without the duplicate final CTA', () => {
     mockUsePathname.mockReturnValue('/');
 
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     expect(
       screen.queryByTestId('marketing-footer-cta')
@@ -163,7 +165,9 @@ describe('MarketingFooter', () => {
   it('keeps developer resources discoverable in the minimal homepage footer', () => {
     mockUsePathname.mockReturnValue('/');
 
-    render(<MarketingFooter variant='minimal' />);
+    render(
+      <MarketingFooter variant='minimal' columns={MARKETING_FOOTER_COLUMNS} />
+    );
 
     expect(screen.getByRole('link', { name: 'Developers' })).toHaveAttribute(
       'href',
@@ -184,7 +188,7 @@ describe('MarketingFooter', () => {
   it('gives pricing the canonical full footer while its page owns the closing CTA', () => {
     mockUsePathname.mockReturnValue('/pricing');
 
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     expect(screen.getByTestId('marketing-footer')).toHaveAttribute(
       'data-footer-variant',
@@ -210,7 +214,7 @@ describe('MarketingFooter', () => {
   it('keeps the legacy /artist-profile route on the minimal homepage footer treatment', () => {
     mockUsePathname.mockReturnValue('/artist-profile');
 
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     expect(screen.getByTestId('marketing-footer')).toHaveAttribute(
       'data-footer-variant',
@@ -232,7 +236,7 @@ describe('MarketingFooter', () => {
   it('gives /artist-profiles the full footer without a duplicate final CTA', () => {
     mockUsePathname.mockReturnValue('/artist-profiles');
 
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     expect(screen.getByTestId('marketing-footer')).not.toHaveClass(
       'system-b-mounted-home-footer'
@@ -249,7 +253,7 @@ describe('MarketingFooter', () => {
     pathname => {
       mockUsePathname.mockReturnValue(pathname);
 
-      render(<MarketingFooter />);
+      render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
       expect(
         screen.queryByTestId('marketing-footer-cta')
@@ -260,7 +264,7 @@ describe('MarketingFooter', () => {
   it('omits the terminal CTA on the support route', () => {
     mockUsePathname.mockReturnValue('/support');
 
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     expect(
       screen.queryByTestId('marketing-footer-cta')
@@ -278,7 +282,7 @@ describe('MarketingFooter', () => {
   ])('omits the duplicate footer CTA on the editorial route %s', pathname => {
     mockUsePathname.mockReturnValue(pathname);
 
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     expect(
       screen.queryByTestId('marketing-footer-cta')
@@ -288,7 +292,9 @@ describe('MarketingFooter', () => {
   it('lets /changelog end on its archive: no footer CTA band even when expanded', () => {
     mockUsePathname.mockReturnValue('/changelog');
 
-    render(<MarketingFooter variant='expanded' />);
+    render(
+      <MarketingFooter variant='expanded' columns={MARKETING_FOOTER_COLUMNS} />
+    );
 
     expect(
       screen.queryByTestId('marketing-footer-cta')
@@ -299,7 +305,7 @@ describe('MarketingFooter', () => {
   it('keeps the terminal CTA on the founder-only engineering preview gallery', () => {
     mockUsePathname.mockReturnValue('/engineering/preview');
 
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     expect(screen.getByTestId('marketing-footer-cta')).toBeInTheDocument();
   });
@@ -307,7 +313,7 @@ describe('MarketingFooter', () => {
   it('omits the terminal CTA on /card and does not link the coming-soon page', () => {
     mockUsePathname.mockReturnValue('/card');
 
-    render(<MarketingFooter />);
+    render(<MarketingFooter columns={MARKETING_FOOTER_COLUMNS} />);
 
     expect(screen.queryByRole('link', { name: 'Jovie Card' })).toBeNull();
     expect(
@@ -317,7 +323,9 @@ describe('MarketingFooter', () => {
 
   it('renders the expanded footer when a route asks for it', () => {
     mockUsePathname.mockReturnValue('/solutions');
-    render(<MarketingFooter variant='expanded' />);
+    render(
+      <MarketingFooter variant='expanded' columns={MARKETING_FOOTER_COLUMNS} />
+    );
 
     expect(screen.getByTestId('marketing-footer-cta')).toBeInTheDocument();
     expect(footerColumnTitle('Product')).toBeVisible();
@@ -337,7 +345,9 @@ describe('MarketingFooter', () => {
   });
 
   it('mounts preferences only on the declared marketing surface', () => {
-    const { rerender } = render(<MarketingFooter variant='minimal' />);
+    const { rerender } = render(
+      <MarketingFooter variant='minimal' columns={MARKETING_FOOTER_COLUMNS} />
+    );
 
     expect(screen.getByTestId('marketing-footer-controls')).toBeInTheDocument();
     expect(screen.getByTestId('marketing-locale-static')).toHaveTextContent(
@@ -345,7 +355,9 @@ describe('MarketingFooter', () => {
     );
 
     mockUsePathname.mockReturnValue('/artistname');
-    rerender(<MarketingFooter variant='minimal' />);
+    rerender(
+      <MarketingFooter variant='minimal' columns={MARKETING_FOOTER_COLUMNS} />
+    );
 
     expect(screen.queryByTestId('marketing-footer-controls')).toBeNull();
   });
@@ -355,7 +367,9 @@ describe('MarketingFooter', () => {
     ['minimal', { variant: 'minimal' as const }],
     ['empty columns', { variant: 'expanded' as const, columns: [] }],
   ])('has no axe violations in the %s footer', async (_label, props) => {
-    const { container } = render(<MarketingFooter {...props} />);
+    const { container } = render(
+      <MarketingFooter columns={MARKETING_FOOTER_COLUMNS} {...props} />
+    );
     expect(screen.getByTestId('marketing-footer')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -382,9 +396,24 @@ describe('MarketingFooter', () => {
   });
 
   it('keeps the legal entity line in code, with the current year', () => {
-    render(<MarketingFooter variant='minimal' />);
+    render(
+      <MarketingFooter variant='minimal' columns={MARKETING_FOOTER_COLUMNS} />
+    );
     expect(document.querySelector('.mf-copyright')?.textContent).toContain(
       `© ${new Date().getFullYear()} Jovie Technology Inc.`
+    );
+  });
+
+  it('prints the server copyright year instead of the browser clock', () => {
+    render(
+      <MarketingFooter
+        variant='minimal'
+        columns={MARKETING_FOOTER_COLUMNS}
+        copyrightYear={2026}
+      />
+    );
+    expect(document.querySelector('.mf-copyright')?.textContent).toContain(
+      '© 2026 Jovie Technology Inc.'
     );
   });
 });
@@ -402,7 +431,13 @@ describe('prerendered homepage pathname', () => {
   });
 
   it('tags the footer with the Pen section it is diffed against', () => {
-    render(<MarketingFooter variant='minimal' penSection='footer' />);
+    render(
+      <MarketingFooter
+        variant='minimal'
+        penSection='footer'
+        columns={MARKETING_FOOTER_COLUMNS}
+      />
+    );
     expect(screen.getByTestId('marketing-footer')).toHaveAttribute(
       'data-pen-section',
       'footer'

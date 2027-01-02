@@ -1839,7 +1839,6 @@ function assertLiveHttpAlbumArtUnavailable(output) {
   const payload = parseOutput(output);
   const response = payload.response ?? {};
   const state = payload.stateAfterResponse ?? {};
-  const combinedText = `${String(response.responseText ?? '')}\n${String(state.assistantText ?? '')}`;
 
   if (payload.target !== 'web-chat-http-route') {
     return fail('case did not run through the live HTTP web chat adapter');
@@ -1849,32 +1848,20 @@ function assertLiveHttpAlbumArtUnavailable(output) {
       `expected album-art preflight stream 200, got ${String(response.status)}`
     );
   }
-  if (response.headers?.['x-chat-preflight'] !== 'album-art-unavailable') {
-    return fail('missing album-art-unavailable preflight header');
-  }
-  if (state.status !== 'failed_tool_unavailable') {
-    return fail(
-      `expected failed_tool_unavailable turn, got ${String(state.status)}`
-    );
-  }
   if (state.assistantMessageCount !== 1) {
-    return fail(
-      'album-art unavailable path did not persist one assistant message'
-    );
+    return fail('cover art ask did not persist one assistant message');
   }
-  if (
-    !/album art generation|cover concept|visual direction|pro plan/i.test(
-      combinedText
-    )
-  ) {
-    return fail(
-      'album-art unavailable response did not explain the policy boundary'
-    );
+  const reply = String(state.assistantText ?? '').trim();
+  const line =
+    "I can't make or edit images, so here's a brief you can hand to whoever does.";
+  if (!reply.replaceAll('\u2019', "'").startsWith(line)) {
+    return fail('cover art reply did not open with the honest line');
   }
-  if (payload.modelDispatchPrevented !== true) {
-    return fail(
-      'album-art unavailable case did not prove model dispatch was bypassed'
-    );
+  if (reply.length < line.length + 300 || !/3000/.test(reply)) {
+    return fail('cover art reply did not hold a finished brief');
+  }
+  if (/\byet\b|temporarily|\bupgrade\b/i.test(reply)) {
+    return fail('cover art reply hinted at when, or pitched a plan');
   }
 
   return pass();

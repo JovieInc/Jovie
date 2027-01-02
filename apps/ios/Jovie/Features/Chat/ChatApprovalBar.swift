@@ -15,29 +15,40 @@ struct ChatApprovalBar<Composer: View>: View {
 
   private var mode: JovieBarState {
     if let fixture { return fixture }
-    guard let store else { return compact && resting ? .small : .ask }
-    if store.asking { return .ask }
+    let waiting = store?.waiting == true
+    if Connectivity.shared.isOffline && !waiting { return .offline("You can still read your chats") }
+    guard let store else { return rest }
+    if store.asking { return rest }
     if store.needsRefresh {
       return .question("arrow.clockwise", "Check approvals", store.message ?? "", "Ask", "Refresh")
     }
-    guard let item = store.item else { return compact && resting ? .small : .ask }
+    guard let item = store.item else { return rest }
+    if store.failed != nil {
+      return .notice(.init(title: item.title + " didn’t send", fact: "Nothing went out yet",
+                           pill: "Try again", opens: true))
+    }
     if let deadline = store.deadline {
       return .undo(item.title + (store.approving ? " approved" : " rejected"), store.approving, deadline)
     }
     return .approval(item.title, store.message ?? item.fact, item.offers(true), item.offers(false))
   }
 
+  private var rest: JovieBarState { compact && resting ? .small : .ask }
+
   var body: some View {
     let displayed = mode
     let canDrag = displayed.name == "approval" && fixture == nil
     JovieBar(state: displayed, primary: {
-      if store?.needsRefresh == true { Task { await store?.refresh() } }
+      if displayed.name == "notice" { store?.retry() }
+      else if store?.needsRefresh == true { Task { await store?.refresh() } }
       else if enabled { store?.choose(true) }
     }, secondary: {
       if store?.needsRefresh == true { store?.ask() }
       else if store?.waiting == true { store?.undo() }
       else if enabled { store?.choose(false) }
-    }, askAbout: { if enabled { store?.ask() } }, restore: { compact = false }, ask: composer)
+    }, askAbout: {
+      if displayed.name == "notice" { store?.dismissFailure() } else if enabled { store?.ask() }
+    }, restore: { compact = false }, ask: composer)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("shared-bar-" + displayed.name)
     .accessibilityValue(enabled && canDrag ? "Ready" : "")

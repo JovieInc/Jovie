@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/PublicPageShell.tsx",
-  "sha256": "61192cf2e7d38eb6ec40edf399c822ecddae5e1de0e364dee5afc24e3d72d3b5",
-  "at": "2026-12-26T18:19:01.013Z",
-  "ref": "JOV-17979 removes only the homepage logo slot. Checked rendered /pricing at 1440, including the wordmark, navigation and Pro card."
+  "sha256": "1add659ed74bb64cf0433cd9886a1f4d77c04d0e7a3547e8dbde8ce36d85ba6f",
+  "at": "2027-01-01T21:40:00.235Z",
+  "ref": "Footer copyright year is passed from the server shell; /pricing rendered 200 with Compare and 2027 after the capture clock was set to 2026."
 }

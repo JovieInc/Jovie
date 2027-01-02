@@ -15,6 +15,9 @@
  *
  * Test files (*.test.* / *.spec.* / __tests__), declarations (*.d.ts),
  * generated code, drizzle migrations and node_modules are out of scope.
+ * Under tests/typecheck-…/fixtures directories, only expect-error suppressions
+ * are exempt from the ts-ignore bucket (ignore directives and any, as-unknown-as,
+ * non-null still count there).
  *
  * Existing escapes live in a shrink-only per-file ledger:
  * scripts/invariants/type-safety-ratchet.baseline.json. Any count that grows,
@@ -59,6 +62,11 @@ const TS_DIRECTIVE_RE = new RegExp(
   `@ts-(?:${['ignore', 'expect-error'].join('|')})\\b`,
   'gu'
 );
+const TS_IGNORE_ONLY_RE = new RegExp(`@ts-${['ignore'].join('')}\\b`, 'gu');
+/** Dedicated `tsc --noEmit` negative fixtures (JOV-18482 compile-time harness). */
+export function isTypecheckCompileFixture(file) {
+  return /(^|\/)tests\/typecheck-[\w-]+\/fixtures\//u.test(file);
+}
 
 /** Is this repo-relative file inside the ratchet's scope? */
 export function isScanned(file) {
@@ -101,7 +109,9 @@ export function countSource(text, file) {
     ts.forEachChild(node, visit);
   };
   ts.forEachChild(source, visit);
-  counts['ts-ignore'] = (text.match(TS_DIRECTIVE_RE) ?? []).length;
+  counts['ts-ignore'] = isTypecheckCompileFixture(file)
+    ? (text.match(TS_IGNORE_ONLY_RE) ?? []).length
+    : (text.match(TS_DIRECTIVE_RE) ?? []).length;
   return counts;
 }
 

@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicClaimBanner } from '@/app/[username]/_components/PublicClaimBanner';
 import { AboutSection } from '@/components/features/profile/AboutSection';
 import { ProfileDrawerShell } from '@/components/features/profile/ProfileDrawerShell';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import type { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import {
   DISCORD_PROFILE_LINK,
@@ -618,12 +618,12 @@ describe('ProfileCompactTemplate', () => {
     ).toHaveTextContent(`jov.ie/${mockArtist.handle}`);
     // Location lives in About, not in the identity header.
     expect(within(identity).queryByText('Los Angeles')).toBeNull();
-    // Get Updates is the only identity action; songs carry their own Listen.
+    // Get Alerts is the only identity action; songs carry their own Listen.
     expect(
       within(identity).queryByTestId('profile-identity-listen')
     ).toBeNull();
     const getUpdates = within(identity).getByRole('button', {
-      name: 'Get Updates',
+      name: 'Get Alerts',
     });
     expect(getUpdates.parentElement).toHaveClass('h-11');
     expect(
@@ -636,7 +636,7 @@ describe('ProfileCompactTemplate', () => {
     ).toHaveClass('h-11', 'w-11');
   });
 
-  it('opens the existing subscribe flow from the identity Get Updates action', async () => {
+  it('opens the existing subscribe flow from the identity Get Alerts action', async () => {
     const revealNotifications = vi.fn();
     mockProfileInlineNotificationsCTA.mockImplementation(
       (props: { readonly onRegisterReveal?: (reveal: () => void) => void }) => {
@@ -660,14 +660,14 @@ describe('ProfileCompactTemplate', () => {
       expect(mockProfileInlineNotificationsCTA).toHaveBeenCalled();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Get Updates' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get Alerts' }));
 
     await waitFor(() => {
       expect(revealNotifications).toHaveBeenCalledTimes(1);
     });
   });
 
-  it('shows no Get Updates action when the profile cannot take fans', () => {
+  it('shows no Get Alerts action when the profile cannot take fans', () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -680,7 +680,7 @@ describe('ProfileCompactTemplate', () => {
     );
 
     expect(
-      screen.queryByRole('button', { name: 'Get Updates' })
+      screen.queryByRole('button', { name: 'Get Alerts' })
     ).not.toBeInTheDocument();
   });
 
@@ -706,8 +706,7 @@ describe('ProfileCompactTemplate', () => {
     );
   });
 
-  const portraitSize = 'size-24 md:max-h-20 md:max-w-20';
-  it('reserves a 96px phone portrait capped at 80px from md with only the verified glyph', async () => {
+  it('reserves a responsive phone portrait capped at 80px from md with only the verified glyph', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -731,7 +730,9 @@ describe('ProfileCompactTemplate', () => {
     expect(artistPhoto).not.toBeNull();
     expect(artistPhoto?.getAttribute('alt') ?? '').toBe('');
     expect(artistPhoto?.className).not.toContain('grayscale');
-    expect(artistPhoto?.closest('.size-24')).toHaveClass(portraitSize);
+    expect(artistPhoto?.closest('.profile-lead-media')).toHaveClass(
+      'md:max-h-20 md:max-w-20'
+    );
     const verified = within(identity).getByRole('img', {
       name: 'Verified Jovie Profile',
     });
@@ -788,7 +789,9 @@ describe('ProfileCompactTemplate', () => {
     );
 
     const identity = screen.getByTestId('profile-identity-header');
-    expect(identity.querySelector('.size-24')).toHaveClass(portraitSize);
+    expect(identity.querySelector('.profile-lead-media')).toHaveClass(
+      'md:size-20'
+    );
     expect(identity.querySelector('img')).toBeNull();
     expect(screen.queryByTestId('profile-identity-verified')).toBeNull();
   });
@@ -949,7 +952,12 @@ describe('ProfileCompactTemplate', () => {
       within(branding).getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
-      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${mockArtist.handle}`
+      (() => {
+        const tracked = viaJovieHref('footer', '/start');
+        const url = new URL(tracked, 'https://jov.ie');
+        url.searchParams.set('utm_content', mockArtist.handle);
+        return `${url.pathname}${url.search}`;
+      })()
     );
   });
 
@@ -1957,7 +1965,10 @@ describe('ProfileCompactTemplate', () => {
         };
 
         await waitFor(expectClaimIntent);
-        const menu = screen.getByRole('button', { name: 'Menu' });
+        const menu = within(screen.getByTestId('profile-tab-bar')).getByRole(
+          'button',
+          { name: 'Menu' }
+        );
         menu.focus();
         fireEvent.click(menu);
         await screen.findByRole('dialog', { name: 'Menu' });
@@ -2299,7 +2310,7 @@ describe('ProfileCompactTemplate', () => {
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
   });
 
-  it('opens the alerts tab from the identity header Get Updates action', async () => {
+  it('opens the alerts tab from the identity header Get Alerts action', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -2310,7 +2321,7 @@ describe('ProfileCompactTemplate', () => {
       />
     );
 
-    // JOV-7123: the alerts carousel card is gone; Get Updates on the
+    // JOV-7123: the alerts carousel card is gone; Get Alerts on the
     // identity header is the home capture entry point.
     fireEvent.click(screen.getByTestId('profile-identity-get-updates'));
 
@@ -2562,7 +2573,7 @@ describe('ProfileCompactTemplate', () => {
     });
   });
 
-  it('marks the Get Updates action subscribed for returning subscribers', async () => {
+  it('marks the Get Alerts action subscribed for returning subscribers', async () => {
     mockUseProfileShell.mockImplementation(() => ({
       notificationsContextValue: {
         subscribedChannels: { email: true },
@@ -2587,14 +2598,14 @@ describe('ProfileCompactTemplate', () => {
     );
 
     // JOV-7123: no separate alerts card exists; subscribed visitors see the
-    // identity header's Updates On state instead of a capture CTA.
+    // identity header's Alerts On state instead of a capture CTA.
     expect(screen.getByTestId('profile-identity-get-updates')).toHaveAttribute(
       'data-subscribed',
       'true'
     );
   });
 
-  it('marks the Get Updates action subscribed after activation in the current session', async () => {
+  it('marks the Get Alerts action subscribed after activation in the current session', async () => {
     mockProfileInlineNotificationsCTA.mockImplementation(
       (props: { readonly onSubscriptionActivated?: () => void }) => (
         <button
@@ -2796,7 +2807,11 @@ describe('ProfileCompactTemplate', () => {
 
     pushStateSpy.mockClear();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(
+      within(screen.getByTestId('profile-tab-bar')).getByRole('button', {
+        name: 'Menu',
+      })
+    );
 
     expect(pushStateSpy).not.toHaveBeenCalled();
     expect(window.location.search).toBe('?mode=listen');

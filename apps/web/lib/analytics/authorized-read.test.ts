@@ -173,6 +173,25 @@ describe('readAuthorizedDashboardAnalytics', () => {
     });
   });
 
+  it.each([
+    ['unavailable', null],
+    ['partial', null],
+    ['measured_zero', 0],
+  ] as const)(
+    'respects %s evidence in agent quotes',
+    async (availability, expected) => {
+      hoisted.getDashboardAnalyticsForProfileMock.mockResolvedValue({
+        profile_views: 0,
+        evidence: {
+          metrics: [{ metric: 'profile_views', availability, value: 0 }],
+        },
+      });
+      await expect(readAuthorizedProfileViews('user_123')).resolves.toBe(
+        expected
+      );
+    }
+  );
+
   it('quotes agent profile views from the same default window', async () => {
     hoisted.getDashboardAnalyticsForProfileMock.mockResolvedValue({
       profile_views: 88,

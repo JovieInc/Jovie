@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
   getAuthenticatedProfile: vi.fn(),
 }));
 
+vi.mock('@/lib/releases/visitor-links.server', () => ({
+  withVisitorLinks: (rows: unknown[]) => rows,
+}));
+
 vi.mock('@/lib/library/profile-visibility.server', () => ({
   getLibraryProfileStateMapForProfile: vi.fn(async () => new Map()),
 }));
@@ -40,9 +44,6 @@ vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
 }));
 vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: vi.fn().mockResolvedValue({ userId: APP_USER_ID }),
-}));
-vi.mock('@/lib/auth/build-app-shell-signin-url', () => ({
-  buildAppShellSignInUrl: vi.fn((path: string) => path),
 }));
 vi.mock('@/lib/auth/session', () => ({
   withDbSessionTx: mocks.withDbSessionTx,

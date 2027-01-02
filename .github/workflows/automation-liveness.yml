@@ -1,5 +1,5 @@
 name: Automation Liveness
-# github-token-budget: 8 calls/run - synthetic heartbeat, prior alert artifact, automation receipts, release lag, and catchup dispatches on hosted jobs (budget sentinel may use optional CI App token).
+# github-token-budget: 9 calls/run - synthetic heartbeat, prior alert artifact, automation receipts, release lag, catchup dispatches, and one shipping-slo heal dispatch on hosted jobs (budget sentinel may use optional CI App token).
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # necessary-trust-boundary: A hosted dead-man reads every registered automation's run receipt (GitHub runs, the public lanes status gist, Summer and production health) outside the hosts that run those loops, so a silent host cannot hide its own silence; it only files or resolves fingerprinted Linear issues.
@@ -136,7 +136,7 @@ jobs:
     # short-lived Vercel CLI token (JOV-17683, .github/vercel-oidc-policies.json).
     permissions:
       contents: read
-      actions: read
+      actions: write
       id-token: write
     outputs:
       missed_slot: ${{ steps.synthetic-heartbeat.outputs.missed_slot }}
@@ -291,6 +291,21 @@ jobs:
           echo '::error::JOV-6813 synthetic canary heartbeat missing, skipped, failed, stalled, or unreadable'
           exit 1
 
+      # Dead-man: a hosted reader outside Gem fails closed when the public
+      # factory heartbeat is missing, unreadable, or older than 30 minutes.
+      - name: External factory heartbeat dead-man
+        if: ${{ always() }}
+        run: node scripts/automation-liveness.mjs --receipt github:jovie:factory-heartbeat-deadman
+
+      - name: Heal stale factory metrics
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET: ${{ secrets.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET }}
+        run: node scripts/factory-ratchet-registry-check.mjs --heal
+
       - name: Save run receipts
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -300,6 +315,7 @@ jobs:
             liveness/report.json
             liveness/stage-events.ndjson
             liveness/decisions.json
+            liveness/founder-alert-queue.jsonl
           if-no-files-found: ignore
           retention-days: 90
 

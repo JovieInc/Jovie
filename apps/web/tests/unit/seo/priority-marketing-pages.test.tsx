@@ -11,6 +11,12 @@ import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 
+vi.mock('@/lib/marketing/positioning-hero.server', () => ({
+  resolveArtistProfilesHeroHeadline: async () => null,
+  formatArtistProfilesHeroHeadline: (line: string) => line,
+  positioningHeroSurfaceKey: () => 'artist_profiles.hero',
+}));
+
 vi.mock(
   '@/components/marketing/artist-profile/ArtistProfileLandingRoute',
   () => ({
@@ -40,8 +46,8 @@ describe('priority marketing page crawler contracts', () => {
     });
   });
 
-  it('renders parseable artist-page structured data with the canonical copy and URL', () => {
-    const { container } = render(<ArtistProfilesPage />);
+  it('renders parseable artist-page structured data with the canonical copy and URL', async () => {
+    const { container } = render(await ArtistProfilesPage());
     const scripts = container.querySelectorAll(
       'script[type="application/ld+json"]'
     );

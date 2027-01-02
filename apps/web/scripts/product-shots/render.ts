@@ -26,6 +26,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, type Page } from '@playwright/test';
 import sharp from 'sharp';
+import { syntheticBrowser } from '../../../../scripts/lib/synthetic-browser.cjs';
 import {
   PRODUCT_SHOTS,
   type ProductShotSpec,
@@ -297,12 +298,14 @@ async function main() {
   const failures: string[] = [];
   try {
     for (const spec of shots.flatMap(expandVariants)) {
-      const context = await browser.newContext({
-        viewport: SCREENSHOT_VIEWPORTS[spec.viewport],
-        deviceScaleFactor: shotDpr(spec),
-        colorScheme: spec.theme === 'dark' ? 'dark' : 'light',
-        reducedMotion: 'reduce',
-      });
+      const context = await browser.newContext(
+        syntheticBrowser({
+          viewport: SCREENSHOT_VIEWPORTS[spec.viewport],
+          deviceScaleFactor: shotDpr(spec),
+          colorScheme: spec.theme === 'dark' ? 'dark' : 'light',
+          reducedMotion: 'reduce',
+        })
+      );
       const page = await context.newPage();
       const started = Date.now();
       try {

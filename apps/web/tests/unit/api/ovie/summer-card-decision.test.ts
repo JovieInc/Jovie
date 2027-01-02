@@ -6,6 +6,7 @@ const hoisted = vi.hoisted(() => ({
   getCard: vi.fn(),
   decideClaim: vi.fn(),
   captureError: vi.fn(),
+  captureWarning: vi.fn(),
   requireOvieApiAccess: vi.fn(),
   recordInboxDecision: vi.fn(),
 }));
@@ -35,6 +36,7 @@ vi.mock('@/lib/claim/claim-verification-review.server', async () => {
 });
 vi.mock('@/lib/error-tracking', () => ({
   captureError: hoisted.captureError,
+  captureWarning: hoisted.captureWarning,
 }));
 
 const { POST } = await import(
@@ -162,6 +164,15 @@ describe('POST /api/ovie/summer-cards/[id]/decision', () => {
 
     expect(response.status).toBe(409);
     expect(hoisted.decide).not.toHaveBeenCalled();
+    // A refused answer reaches someone who can fix why (JOV-18373).
+    expect(hoisted.captureWarning).toHaveBeenCalledWith(
+      'Claim decision refused',
+      undefined,
+      expect.objectContaining({
+        decision: 'approve',
+        outcome: 'identity_conflict',
+      })
+    );
   });
 
   it('returns 401 for an unauthenticated caller', async () => {

@@ -32,10 +32,7 @@ vi.mock('@/components/molecules/LocationPicker', () => ({
   ),
 }));
 
-vi.mock('@/components/molecules/drawer', async () => ({
-  ...(await vi.importActual<
-    typeof import('@/components/molecules/drawer/DrawerEditableTextField')
-  >('@/components/molecules/drawer/DrawerEditableTextField')),
+vi.mock('@/components/molecules/drawer', () => ({
   DrawerSection: ({
     title,
     children,
@@ -155,7 +152,11 @@ describe('ProfileAboutTab (colocated cert)', () => {
     );
 
     await user.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
-    const textarea = screen.getByRole('textbox', { name: 'Edit Bio' });
+    const textarea = screen.getByRole('textbox', { name: 'Bio' });
+    // The CompositeField frame owns the radius-following focus ring.
+    expect(
+      textarea.closest('[data-component="composite-field"]')
+    ).toHaveAttribute('data-surface', 'shell');
     await user.clear(textarea);
     await user.type(textarea, 'Kept draft');
 
@@ -214,5 +215,41 @@ describe('ProfileAboutTab (colocated cert)', () => {
 
     const error = await screen.findByText('Upload failed. Please try again.');
     expect(error).toHaveClass('text-error');
+  });
+
+  describe('with a bio from the songs', () => {
+    const songBio = 'Low Harbour’s records include A and B.';
+    const renderBio = (bio: string | null) => {
+      const onBioChange = vi.fn();
+      render(
+        <ProfileAboutTab
+          {...baseProps}
+          bio={bio}
+          songBio={songBio}
+          onBioChange={onBioChange}
+        />
+      );
+      return onBioChange;
+    };
+
+    it('offers it as the starting text and keeps it live when left as it is', () => {
+      const onBioChange = renderBio(null);
+      expect(
+        screen.getByText(/Jovie wrote this from your songs/)
+      ).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: /Edit Bio/ }));
+      const field = screen.getByRole('textbox', { name: 'Bio' });
+      expect(field).toHaveValue(songBio);
+      fireEvent.blur(field);
+      expect(onBioChange).not.toHaveBeenCalled();
+      expect(screen.getByText(songBio)).toBeVisible();
+    });
+
+    it('never stands in for the artist’s own bio', () => {
+      renderBio('Mine.');
+      expect(screen.getByText('Mine.')).toBeVisible();
+      expect(screen.queryByText(songBio)).toBeNull();
+      expect(screen.queryByText(/Jovie wrote this/)).toBeNull();
+    });
   });
 });
