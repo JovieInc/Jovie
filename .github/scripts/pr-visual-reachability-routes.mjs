@@ -39,8 +39,8 @@ const NON_SCREEN_ROOT =
   /(?:^|\/)(?:route|opengraph-image|twitter-image|icon|apple-icon|manifest|sitemap|robots)\.(?:tsx?|jsx?|mjs|json)$/u;
 /** Intercepting routes are not route groups. Dropping them invents `/`. */
 const INTERCEPT = /\/\(\.+/u;
-/** The capture has no database, so the Ovie privacy lock covers these pages. */
-const ADMIN_PAGE = /^\/app\/ov(?:[/?]|$)/u;
+/** The capture has no database, so the Ovie privacy lock covers these pages; `/hud` is served by `/app/ov/hud`. */
+const ADMIN_PAGE = /^\/(?:app\/ov|hud)(?:[/?]|$)/u;
 
 /** @type {Map<string, ReturnType<typeof buildIndex>>} */
 const indexes = new Map();
