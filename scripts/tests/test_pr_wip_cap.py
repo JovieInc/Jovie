@@ -283,6 +283,36 @@ class WipCapLaneBudget(unittest.TestCase):
         self.assertEqual((full["allowed"], full["reason"]), (False, "wip-cap"))
         self.assertTrue(full["capacity"]["landFirst"])
 
+    def test_ci_class_prs_do_not_fill_the_producer_cap_and_a_ci_subject_admits(self):
+        """JOV-18537: heartbeat/CI PRs skip Cap B; product PRs still count; mixed files do not bypass."""
+        policy = {**POLICY, "caps": {"cursor": 6}, "minCap": 4}
+        product = []
+        for n in range(6):
+            row = pr(n, f"cursor/web-{n}")
+            row["title"] = "feat(web): x"
+            row["files"] = ["apps/web/lib/a.ts"]
+            product.append(row)
+        heartbeat = pr(80, "cursor/factory-heartbeat")
+        heartbeat["title"] = "ci: heartbeat"
+        heartbeat["files"] = [".github/factory/ratchets.json", "scripts/lib/factory-heartbeat-sla.mjs"]
+        mixed = pr(81, "cursor/mixed")
+        mixed["title"] = "ci: mixed"
+        mixed["files"] = [".github/workflows/ci.yml", "apps/web/lib/a.ts"]
+        full_product = pr_wip.admit(product, "cursor", policy, capacity=HEALTHY)
+        self.assertEqual((full_product["allowed"], full_product["reason"], full_product["used"]), (False, "wip-cap", 6))
+        skipped = pr_wip.admit(product[:5] + [heartbeat], "cursor", policy, capacity=HEALTHY)
+        self.assertEqual((skipped["allowed"], skipped["used"]), (True, 5))
+        counted_mixed = pr_wip.admit(product[:5] + [mixed], "cursor", policy, capacity=HEALTHY)
+        self.assertEqual((counted_mixed["allowed"], counted_mixed["used"], counted_mixed["reason"]), (False, 6, "wip-cap"))
+        subject = {"title": "ci: heartbeat", "branch": "cursor/factory-heartbeat",
+                   "files": heartbeat["files"]}
+        admitted = pr_wip.admit(product, "cursor", policy, capacity=HEALTHY, subject=subject)
+        self.assertTrue(admitted["allowed"])
+        web_subject = {"title": "feat(web): x", "branch": "cursor/web-new", "files": ["apps/web/lib/a.ts"]}
+        refused = pr_wip.admit(product, "cursor", policy, capacity=HEALTHY, subject=web_subject)
+        self.assertEqual(refused["reason"], "wip-cap")
+        self.assertEqual(policy["caps"]["cursor"], 6)
+
 
 if __name__ == "__main__":
     unittest.main()

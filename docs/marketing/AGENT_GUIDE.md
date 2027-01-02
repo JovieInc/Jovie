@@ -103,10 +103,11 @@ through the same API (`.../site-chrome/main`). Copy paths are stable ids:
 `footer.<columnId>.<linkId>.label`, `nav.<linkId>.label`. Publish gates: schema,
 sentence-case labels, `@jovie/copy` lint, no duplicate destinations, every
 internal href navigable under feature availability and off the dead-end list
-(`CHROME_BLOCKED_PATHS`: Jovie Card, demo, compare, alternatives, ISRC, UTM,
-CLI, engineering, AI), only approved https social hosts, 3 to 4 columns with 8
-to 16 links, and a resolution smoke test through the shell's resolver. Layout
-and the legal row stay in code.
+(`CHROME_BLOCKED_PATHS`: Jovie Card, alternatives, ISRC, UTM, CLI, engineering,
+AI; `/compare` is allowed and required in the footer for SEO inbound links),
+only approved https social hosts, 3 to 4 columns with 8 to 16 links, and a
+resolution smoke test through the shell's resolver. Layout and the legal row
+stay in code.
 
 ### Route ownership
 

@@ -7,6 +7,7 @@ import { EarningsTab } from './EarningsTab';
 
 const mocks = vi.hoisted(() => ({
   handle: 'artist' as string | null,
+  isPublic: true,
   loading: false,
   success: vi.fn(),
   error: vi.fn(),
@@ -23,7 +24,12 @@ vi.mock('next/image', () => ({
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: () => ({
     selectedProfile: mocks.handle
-      ? { usernameNormalized: mocks.handle, username: mocks.handle }
+      ? {
+          id: 'paper',
+          isPublic: mocks.isPublic,
+          usernameNormalized: mocks.handle,
+          username: mocks.handle,
+        }
       : null,
   }),
 }));
@@ -72,6 +78,7 @@ function renderTab() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.handle = 'artist';
+  mocks.isPublic = true;
   mocks.loading = false;
   mocks.generateQrCodeDataUrl.mockResolvedValue('data:image/png;base64,x');
   mocks.generateQrCodeSvg.mockResolvedValue('<svg />');
@@ -136,6 +143,14 @@ describe('EarningsTab certificate', () => {
       container.querySelector('.bg-on-media[aria-hidden="true"]')
     ).not.toBeNull();
     await expectNoA11yViolations(container);
+  });
+
+  it('keeps private tip addresses out of the clipboard and QR generator', () => {
+    mocks.isPublic = false;
+    renderTab();
+    expect(screen.getByRole('link', { name: /Profile private/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Copy tip link/ })).toBeNull();
+    expect(mocks.generateQrCodeDataUrl).not.toHaveBeenCalled();
   });
 
   it('asks for a handle when the profile has none', async () => {

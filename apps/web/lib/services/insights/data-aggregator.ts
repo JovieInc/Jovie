@@ -4,6 +4,10 @@ import {
   computeRatePercent,
 } from '@/lib/analytics/metrics';
 import { db } from '@/lib/db';
+import {
+  audienceIntent,
+  countedAudience,
+} from '@/lib/db/queries/counted-audience';
 import { dashboardQuery } from '@/lib/db/query-timeout';
 import {
   audienceMembers,
@@ -418,8 +422,8 @@ async function aggregateAudience(
         }>(
           drizzleSql`
             with all_members as (
-              select * from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${profileId}
+              select *, ${audienceIntent()} as counted_intent from ${audienceMembers}
+              where ${audienceMembers.creatorProfileId} = ${profileId} and ${countedAudience()}
             ),
             top_cities as (
               select geo_city as city, geo_country as country, count(*)::int as count
@@ -430,17 +434,17 @@ async function aggregateAudience(
               limit 15
             ),
             intent_current as (
-              select intent_level as level, count(*)::int as count
+              select counted_intent as level, count(*)::int as count
               from all_members
               where last_seen_at >= ${sqlTimestamp(period.start)}
-              group by intent_level
+              group by counted_intent
             ),
             intent_previous as (
-              select intent_level as level, count(*)::int as count
+              select counted_intent as level, count(*)::int as count
               from all_members
               where last_seen_at >= ${sqlTimestamp(comparisonPeriod.start)}
                 and last_seen_at < ${sqlTimestamp(comparisonPeriod.end)}
-              group by intent_level
+              group by counted_intent
             ),
             devices as (
               select device_type, count(*)::int as count
@@ -461,7 +465,6 @@ async function aggregateAudience(
         .then(res => res.rows?.[0]),
     'aggregateAudience'
   );
-
   return {
     totalMembers: toNumber(result?.total_members),
     topCities: coalesceCityCounts(parseJsonArray(result?.top_cities ?? [])),
@@ -530,7 +533,6 @@ async function aggregateSubscribers(
         .then(res => res.rows?.[0]),
     'aggregateSubscribers'
   );
-
   return {
     newSubscribersCurrent: toNumber(result?.new_current),
     newSubscribersPrevious: toNumber(result?.new_previous),
@@ -588,7 +590,7 @@ export async function aggregateRevenue(
                     from ${clickEvents}
                     where audience_member_id = (
                       select id from ${audienceMembers}
-                      where ${audienceMembers.creatorProfileId} = ${profileId}
+                      where ${audienceMembers.creatorProfileId} = ${profileId} and ${countedAudience()}
                         and email = t.contact_email
                       limit 1
                     )
@@ -610,12 +612,10 @@ export async function aggregateRevenue(
         .then(res => res.rows?.[0]),
     'aggregateRevenue'
   );
-
   const totalCurrent = toNumber(result?.total_current);
   const totalPrevious = toNumber(result?.total_previous);
   const countCurrent = toNumber(result?.count_current);
   const countPrevious = toNumber(result?.count_previous);
-
   return {
     totalTipsCurrent: totalCurrent,
     totalTipsPrevious: totalPrevious,

@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { chromium, type Locator, type Page, type Route } from 'playwright';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import {
   resetOwnedOutputDirectory,
   resetOwnedOutputFiles,
@@ -619,7 +620,7 @@ async function main() {
 
       for (const breakpoint of BREAKPOINTS) {
         console.log(`capturing ${reviewCase.id} @ ${breakpoint.name}`);
-        const page = await browser.newPage();
+        const page = await browser.newPage(syntheticBrowser());
         try {
           const screenshotPath = await captureReviewCase({
             page,

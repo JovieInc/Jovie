@@ -207,7 +207,8 @@ export function OvieInbox({
         }
         onRetry={
           failure?.item.id === item.id
-            ? () => void decideNow(item, failure.decision, notes)
+            ? () =>
+                void decideNow(item, failure.decision, notes || failure.notes)
             : undefined
         }
       >
@@ -334,13 +335,15 @@ export function OvieInbox({
           data-testid='ovie-inbox-receipt'
         >
           <span className='text-secondary-token'>
-            {receipt.item.buyerScreenshot
-              ? receipt.decision === 'approve'
-                ? 'Yes'
-                : 'No'
-              : receipt.decision === 'approve'
-                ? 'Approved'
-                : 'Rejected'}
+            {!receipt.saved
+              ? 'Saving your answer to'
+              : receipt.item.buyerScreenshot
+                ? receipt.decision === 'approve'
+                  ? 'Yes'
+                  : 'No'
+                : receipt.decision === 'approve'
+                  ? 'Approved'
+                  : 'Rejected'}
           </span>{' '}
           {receipt.item.title}
         </p>

@@ -39,6 +39,7 @@ import {
   latestContentRevision,
   SITEMAP_PUBLISHED_LEGAL_PATHS,
   SITEMAP_PUBLISHED_MACHINE_PATHS,
+  SITEMAP_PUBLISHED_STANDALONE_PATHS,
   toContentRevisionDate,
 } from '@/lib/seo/sitemap-publication';
 
@@ -277,6 +278,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const path of SITEMAP_PUBLISHED_MACHINE_PATHS) {
     marketingPages.push(sitemapEntry(path));
+  }
+
+  for (const path of SITEMAP_PUBLISHED_STANDALONE_PATHS) {
+    marketingPages.push(sitemapEntry(path, commercialHubContentRevision(path)));
   }
 
   for (const slug of getComparisonSlugs()) {

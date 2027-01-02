@@ -75,6 +75,7 @@ jobs:
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs
             scripts/ci-fast-lanes.mjs
+            scripts/lib/ci-pr-cheap-scans.mjs
             scripts/lib/ci-context.mjs
             scripts/lib/web-source-read-tests.mjs
             scripts/lib/web-source-read-durations.json
@@ -607,6 +608,7 @@ jobs:
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs
             scripts/ci-fast-lanes.mjs
+            scripts/lib/ci-pr-cheap-scans.mjs
             scripts/lib/ci-context.mjs
             scripts/lib/web-source-read-tests.mjs
             scripts/lib/web-source-read-durations.json
@@ -923,6 +925,7 @@ jobs:
             scripts/lib/pr-size-guard-policy.mjs
             scripts/lib/repo-hygiene-limits.mjs
             scripts/ci-fast-lanes.mjs
+            scripts/lib/ci-pr-cheap-scans.mjs
             scripts/lib/ci-context.mjs
             scripts/lib/web-source-read-tests.mjs
             scripts/lib/web-source-read-durations.json
@@ -1099,6 +1102,7 @@ jobs:
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs
             scripts/ci-fast-lanes.mjs
+            scripts/lib/ci-pr-cheap-scans.mjs
             scripts/lib/ci-context.mjs
             scripts/lib/web-source-read-tests.mjs
             scripts/lib/web-source-read-durations.json

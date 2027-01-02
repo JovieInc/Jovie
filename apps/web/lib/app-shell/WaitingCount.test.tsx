@@ -37,7 +37,7 @@ vi.mock('@/lib/queries/cache-isolation', () => ({ applyCacheScope: vi.fn() }));
 
 function WaitingFixture({ suggestions }: { readonly suggestions: number }) {
   const { inboxNavigation } = useDashboardData();
-  const count = inboxNavigation?.pendingCount ?? 0;
+  const count = inboxNavigation?.pendingCount ?? undefined;
   const home = useHomeCatalog('artist');
   const reviews = resolveInboxNavigationAvailability(suggestions, 0);
   return (
@@ -92,6 +92,12 @@ describe('artist waiting count', () => {
     });
     expect(screen.getByRole('status')).toHaveTextContent('6');
     rerender(view('other'));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    act(() => {
+      client.setQueryData([...queryKeys.tasks.stats('other'), null], {
+        waitingTaskCount: 0,
+      });
+    });
     expect(screen.getByRole('status')).toHaveTextContent('1');
   });
 

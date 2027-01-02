@@ -32,6 +32,7 @@
     {"path": "apps/web/content/blog/", "reason": "Editorial posts."},
     {"path": "apps/web/app/(marketing)/engineering/", "reason": "Engineering notes follow the subject of the note."},
     {"path": "apps/web/content/engineering/", "reason": "Engineering notes."},
+    {"path": "apps/web/content/comparisons/", "reason": "Competitive comparison pages name the audience of the competing product and the buyer situation. Nouns follow the page subject."},
     {"path": "apps/web/data/featuredArtistConsent.ts", "reason": "Verbatim consent quotes from people featured on `/`. A record kept as written, never rendered."}
   ]
 }

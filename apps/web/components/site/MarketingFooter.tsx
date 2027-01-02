@@ -9,7 +9,6 @@ import { APP_ROUTES } from '@/constants/routes';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
   MARKETING_DEVELOPER_LINK,
-  MARKETING_FOOTER_COLUMNS,
   MARKETING_LEGAL_LINKS,
   type MarketingFooterColumn,
   type MarketingFooterLink,
@@ -73,10 +72,15 @@ interface MarketingFooterProps {
   readonly className?: string;
   readonly showCta?: boolean;
   /**
-   * Published footer columns (content record `site-chrome/main`). Falls back
-   * to the code-default columns when not provided.
+   * Published footer columns (content record `site-chrome/main`). The public
+   * shell always passes them so this client module stays off the column data.
    */
   readonly columns?: readonly MarketingFooterColumn[];
+  /**
+   * Copyright year from the server render. The client must print this value,
+   * not `new Date()`, or a browser clock in another year hydrates as React #418.
+   */
+  readonly copyrightYear?: number;
   /** Published legal row (Privacy and Terms are required by the record). */
   readonly legalLinks?: readonly MarketingFooterLink[];
   /** Section id for the Pen design-diff gate (`data-pen-section`). */
@@ -215,6 +219,7 @@ export function MarketingFooter({
   legalLinks,
   penSection,
   decoration,
+  copyrightYear,
 }: Readonly<MarketingFooterProps>) {
   const pathname = usePublicPathname();
   const resolvedVariant = resolveFooterVariant(variant, pathname);
@@ -225,7 +230,7 @@ export function MarketingFooter({
       isEditorialFooterCtaPath(pathname));
   const shouldShowCta = showCta && !isMinimal && !pageOwnsFinalCta;
   const pricingStory = pathname === APP_ROUTES.PRICING && !isMinimal;
-  const publishedColumns = columns ?? MARKETING_FOOTER_COLUMNS;
+  const publishedColumns = columns ?? [];
   const footerColumns = pricingStory
     ? publishedColumns.map(column => ({
         ...column,
@@ -276,7 +281,7 @@ export function MarketingFooter({
           {isMinimal ? <FooterBrandMark /> : null}
           <span className='mf-copyright'>
             {/* copy-allow: legal entity line, owned by code */}©{' '}
-            {new Date().getFullYear()} Jovie Technology Inc.
+            {copyrightYear ?? new Date().getFullYear()} Jovie Technology Inc.
           </span>
           <div className='mf-baseband__meta'>
             {isMinimal ? (

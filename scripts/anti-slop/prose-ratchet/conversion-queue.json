@@ -1,0 +1,79 @@
+{
+  "schema": "jovie-prose-conversion-queue/v1",
+  "issue": "JOV-18434",
+  "extends": "JOV-16799",
+  "rankedRules": [
+    {
+      "rank": 1,
+      "rule": "Treat a transient error as unknown, never as missing or green.",
+      "violations": 9,
+      "source": "gbrain review-findings",
+      "enforcer": "apps/web/lib/auth/session-read-replay.ts; apps/web/app/app/(shell)/dashboard/actions/dashboard-read-recovery.ts; apps/web/tests/unit/auth/session-read-replay-doctrine.test.ts",
+      "status": "merged",
+      "paydown": null
+    },
+    {
+      "rank": 2,
+      "rule": "Filter, sort and paginate before slicing.",
+      "violations": 4,
+      "source": "gbrain review-findings",
+      "enforcer": ".github/scripts/flakiness-retry-evidence.test.js (exact-attempt jobs paginate before comparison)",
+      "status": "existing",
+      "paydown": null
+    },
+    {
+      "rank": 3,
+      "rule": "Scrub subprocess env, handle sparse imports and attach stream error listeners.",
+      "violations": 6,
+      "source": "gbrain review-findings",
+      "enforcer": "scripts/external-api-guard.mjs; scripts/hermetic-ci-guard.mjs; scripts/lib/__tests__/sparse-checkout-import-closure.test.mjs; scripts/invariants/merge-group-git-transport-ratchet.mjs",
+      "status": "existing",
+      "paydown": null
+    },
+    {
+      "rank": 4,
+      "rule": "Validate grouped payloads against their schema; bound scanners.",
+      "violations": 8,
+      "source": "gbrain review-findings",
+      "enforcer": "packages/action-contracts/schema-parity.test.ts; scripts/invariants/done-sprint-invariants.mjs",
+      "status": "existing",
+      "paydown": null
+    },
+    {
+      "rank": 5,
+      "rule": "Keep UI shell attributes orthogonal to state; keep middleware order.",
+      "violations": 9,
+      "source": "gbrain review-findings",
+      "enforcer": "apps/web/tests/integration/middleware-proxy.test.ts; scripts/lib/merge-queue-guard.mjs; apps/web/app/app/(shell)/shell-route-skeleton.test.tsx",
+      "status": "merged",
+      "paydown": null
+    },
+    {
+      "rank": 6,
+      "rule": "Order automation by base refs and keep fixtures clean.",
+      "violations": 2,
+      "source": "gbrain review-findings",
+      "enforcer": "scripts/invariants/gate-weakening-detector.mjs; scripts/invariants/oasdiff-breaking-change.mjs",
+      "status": "existing",
+      "paydown": null
+    },
+    {
+      "rank": 7,
+      "rule": "Replace hand-synced comments with derived types (plan IDs, enums, registries).",
+      "violations": 67,
+      "source": "JOV-16799 sync-comment scan",
+      "enforcer": "scripts/anti-slop/prose-ratchet.mjs (syncComments metric)",
+      "status": "merged",
+      "paydown": "JOV-16804"
+    },
+    {
+      "rank": 8,
+      "rule": "Delete or generate hand-kept docs registries.",
+      "violations": 22,
+      "source": "JOV-16799 registry scan",
+      "enforcer": "scripts/anti-slop/prose-ratchet.mjs (registryDocs metric)",
+      "status": "in_progress",
+      "paydown": "JOV-16799 paydown slices"
+    }
+  ]
+}

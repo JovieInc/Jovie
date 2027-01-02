@@ -13,6 +13,7 @@ import { ONBOARDING_WELCOME_CHAT_HREF } from '@/lib/onboarding/return-to';
 import { resolveStartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
 import { readStartEntryHandle } from '@/lib/onboarding/start-entry-profile';
 import { handle as reservedHandle } from './stubs';
+import '@/app/globals.css';
 import '@/styles/system-b-app.css';
 
 function route() {

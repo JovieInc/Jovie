@@ -62,7 +62,7 @@ const ICON_BUTTON_DESTRUCTIVE_CLASSNAME =
 const iconButtonVariants = cva(
   // Shared base: uniform reduced-motion + touch behavior. Focus ring and
   // hit target come from the base Button so they cannot drift.
-  'touch-manipulation select-none [-webkit-tap-highlight-color:transparent]',
+  'touch-manipulation select-none [-webkit-tap-highlight-color:transparent] data-pointer-focus:focus-visible:ring-0 data-pointer-focus:focus-visible:ring-offset-0',
   {
     variants: {
       variant: {

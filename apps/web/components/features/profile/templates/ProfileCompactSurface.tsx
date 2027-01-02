@@ -485,17 +485,16 @@ export function ProfileCompactSurface({
     catalogLoadFailed,
   });
   const hasMusicDestination = hasHome || catalogLoadFailed;
-  const showTabStrip =
-    showBottomNav &&
-    renderMode === 'interactive' &&
-    (!publicPhone || hasMusicDestination || hasTourDates);
+  const showTabStrip = showBottomNav && renderMode === 'interactive';
   const usesPanes =
     showTabStrip &&
     (isHomeMode || contentTabs.some(tab => tab === activeVisiblePrimaryTab));
   const IdentityHeading =
     renderMode === 'preview' || !renderSemanticHeading ? 'p' : 'h1';
   const isMenuActive =
-    drawerOpen && drawerView === 'menu' && activeVisiblePrimaryTab !== 'tour';
+    drawerOpen &&
+    drawerView === 'menu' &&
+    (publicPhone || activeVisiblePrimaryTab !== 'tour');
   const isSignedIn = useIsAuthenticated() && allowSignedInEscape;
   const hasHistoryDestination = useSyncExternalStore(
     subscribeToPublicProfileHistory,
@@ -650,6 +649,7 @@ export function ProfileCompactSurface({
       hasHome={hasHome}
       showAlerts={allowFanCapture}
       isMenuOpen={isMenuActive}
+      onOpenMenu={standalone && !hideMoreMenu ? onOpenMenu : undefined}
       onTabSelect={onTabSelect}
     />
   );
@@ -771,7 +771,7 @@ export function ProfileCompactSurface({
             data-testid='profile-top-chrome'
           >
             {showBackChevron ? (
-              <div className='pointer-events-auto'>
+              <div className='profile-header-back pointer-events-auto'>
                 <IconButton
                   onClick={onBack}
                   size='xl'
@@ -792,10 +792,15 @@ export function ProfileCompactSurface({
                 <div className='h-11 w-11 shrink-0' aria-hidden='true' />
               )
             )}
-            {hideMoreMenu ? (
+            {hideMoreMenu || (publicPhone && showTabStrip) ? (
               <div className='h-11 w-11 shrink-0' aria-hidden='true' />
             ) : (
-              <div className='pointer-events-auto flex items-center gap-2'>
+              <div
+                className={cn(
+                  'pointer-events-auto flex items-center gap-2',
+                  standalone && showTabStrip && 'max-md:hidden'
+                )}
+              >
                 <ShareLinkButton
                   title={artist.name}
                   getUrl={() => `${BASE_URL}/${artist.handle}`}

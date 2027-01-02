@@ -2,9 +2,10 @@
 
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import type * as React from 'react';
+import * as React from 'react';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
+import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 import { cn } from '@/lib/utils';
 import styles from './SettingsSection.module.css';
 
@@ -39,6 +40,9 @@ export function SettingsSection({
   headerAction,
   mobilePage,
 }: SettingsSectionProps) {
+  React.useEffect(() => {
+    document.title = applyRootTitleTemplate(title);
+  }, [title]);
   const isDesktop = useIsElectronRuntime();
   const section = (
     <section

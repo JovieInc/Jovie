@@ -1,18 +1,10 @@
 #!/usr/bin/env python3
-"""Observed-capacity admission, enforced per-agent WIP caps, PR census and idle expiry.
+"""Observed-capacity admission, per-agent WIP caps, PR census and idle expiry.
 
-New work needs matched caller quota, fresh runner backlog AND room under the producer's
-WIP cap (Tim 2026-11-22, "finish before starting": an agent at its cap lands, repairs or
-hands off its own open PRs before it takes new work; this supersedes the 2026-10-12
-no-ceiling rule). Producers listed in `perSession` (many concurrent sessions share one
-branch prefix, e.g. `claude/`) are capped per session through the
-`<!-- agent-session: ID -->` body marker pr-open writes; `threadCaps` producers (`capy/`)
-are capped per thread, see session_wip.py. Existing PR repairs never consult
-the cap. Unknown observations permit only the existing bounded path, never more capacity.
+WIP cap: Tim 2026-11-22 finish-before-starting. CI-class PRs skip the count (JOV-18537).
 
 api-budget: github-user-graphql 12/hr - CLI report/admit/expire, one paginated open-PR read (<=5 pages) per run
-api-budget: github-search 12/hr - admit --session, one search call per pr-open of a per-session producer
-api-budget: github-search 12/hr - admit/recheck --marketing-surface, one claim-key holder search per publication
+api-budget: github-search 12/hr - admit --session and --marketing-surface claim-key holder search
 api-budget: github-user-core 20/hr - expire --apply closes at most maxClosesPerTick PRs per run
 """
 from __future__ import annotations
@@ -29,6 +21,7 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+import ci_pr_class  # noqa: E402  (JOV-18537: one Node classifier for CI-class WIP skip)
 import linear_claim  # noqa: E402  (linear_claim: JOV-INV-052)
 import post_create_recheck  # noqa: E402  (claim-key holder reads + post-create recheck; size-500)
 from session_wip import per_session, session_cap, thread_rule, thread_scope  # noqa: E402
@@ -103,8 +96,9 @@ def last_activity(pr: dict) -> float | None:
 
 
 def owned(prs: list[dict], producer: str) -> list[dict]:
-    """A producer's WIP: its open PRs, minus human-held ones (not the producer's to land)."""
-    return [pr for pr in prs if producer_of(pr.get("headRefName")) == producer and not held(pr)]
+    """A producer's WIP: unheld open PRs, minus automated CI-class PRs (JOV-18537)."""
+    mine = [pr for pr in prs if producer_of(pr.get("headRefName")) == producer and not held(pr)]
+    return ci_pr_class.without_ci(mine)
 
 
 def _oldest_first(prs: list[dict]) -> list[int]:
@@ -117,7 +111,7 @@ _SAME = object()
 def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, capacity: dict | None = None,
           session_prs: list[dict] | None = None, claim_key: str | None = None,
           marketing_surface: bool = False, linear: dict | None = None, claim_prs=_SAME,
-          session: str | None = None) -> dict:
+          session: str | None = None, subject: dict | None = None) -> dict:
     """Prospective admission; actual calls reserve quota at the shared client.
 
     Refuses `wip-cap` when the producer's unheld open PRs (or, for a per-session producer
@@ -132,9 +126,11 @@ def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, 
     mine = None if prs is None else owned(prs, producer)
     scope, cap, counted = "producer", cap_for(producer, policy), mine
     if session_prs is not None and per_session(producer, policy):
-        scope, cap, counted = "session", session_cap(policy), [pr for pr in session_prs if not held(pr)]
+        scope, cap, counted = "session", session_cap(policy), ci_pr_class.without_ci([pr for pr in session_prs if not held(pr)])
     elif rule := thread_rule(producer, policy):
         scope, cap, counted = thread_scope(mine, session, rule)
+    if subject and ci_pr_class.automated_ci_pr(subject):
+        cap = None
     decision = {**capacity, "producer": producer, "used": None if mine is None else len(mine),
                 "cap": cap_for(producer, policy), "reservation": "at-request", "wipScope": scope,
                 "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None,
@@ -384,8 +380,8 @@ EXPIRY_COMMENT = ("🤖 pr-wip: closing this idle PR ({why}). Policy: `scripts/l
 
 OPEN_PRS_QUERY = ("query($endCursor:String){repository(owner:\"JovieInc\",name:\"Jovie\"){pullRequests("
                   "states:OPEN,first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number "
-                  "headRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt "
-                  "labels(first:20){nodes{name}} body commits(last:1){nodes{commit{committedDate}}}}}}}")
+                  "title headRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt changedFiles "
+                  "files(first:100){nodes{path}} labels(first:20){nodes{name}} body commits(last:1){nodes{commit{committedDate}}}}}}}")
 
 
 def fetch_open_prs(run_gh=None) -> list[dict] | None:
@@ -402,6 +398,7 @@ def fetch_open_prs(run_gh=None) -> list[dict] | None:
         return None
     for row in rows:
         row["labels"] = (row.get("labels") or {}).get("nodes") or []
+        row["files"] = [item.get("path") for item in ((row.pop("files", None) or {}).get("nodes") or []) if item.get("path")]
         commits = (row.pop("commits", None) or {}).get("nodes") or [{}]
         row["lastCommitAt"] = (commits[0].get("commit") or {}).get("committedDate")
     return rows
@@ -457,6 +454,7 @@ def main(argv: list[str] | None = None) -> int:
     gate.add_argument("--marketing-surface", action="store_true")
     gate.add_argument("--linear-key", default=None)  # pr-open's claim key; empty means none found
     gate.add_argument("--base", default=None)  # the new PR's base branch: a stack shares one key
+    gate.add_argument("--title", default=""); gate.add_argument("--files-json", default="")
     post_create_recheck.add_parser(sub)  # after gh pr create: close this PR if an older one holds its key
     run = sub.add_parser("expire")
     run.add_argument("--apply", action="store_true")
@@ -473,8 +471,10 @@ def main(argv: list[str] | None = None) -> int:
                     and capacity.get("allowed") is not False else None)
         claim_key = str(args.claim_key or "").strip() or None
         claim_prs = post_create_recheck.claim_key_holders(claim_key, bool(args.marketing_surface), capacity)
-        decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, session=args.session, claim_key=claim_key,
-                         claim_prs=claim_prs,
+        files = json.loads(args.files_json) if args.files_json else []
+        subject = {"title": args.title, "branch": args.branch, "files": files if isinstance(files, list) else []}
+        decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, session=args.session,
+                         claim_key=claim_key, claim_prs=claim_prs, subject=subject,
                          marketing_surface=bool(args.marketing_surface), linear=None if args.linear_key is None or
                          capacity.get("allowed") is False else linear_claim.context(
                              (args.linear_key or "").strip().upper() or None, args.branch, args.base))

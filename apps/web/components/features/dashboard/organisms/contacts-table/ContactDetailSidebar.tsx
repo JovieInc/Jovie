@@ -99,6 +99,9 @@ export const ContactDetailSidebar = memo(function ContactDetailSidebar({
   const [activeTab, setActiveTab] = useState<'info' | 'territories'>('info');
   // Use a ref so the debounced save always calls the latest onSave,
   // avoiding stale closures when contact state updates between scheduling and firing.
+  const needsChannel = Boolean(
+    contact?.isNew && !contact.email?.trim() && !contact.phone?.trim()
+  );
   const onSaveRef = useRef(onSave);
   useEffect(() => {
     onSaveRef.current = onSave;
@@ -111,14 +114,20 @@ export const ContactDetailSidebar = memo(function ContactDetailSidebar({
     wait: PACER_TIMING.SAVE_DEBOUNCE_MS,
     onUnmount: debouncer => debouncer.flush(),
   });
-  const debouncedSave = saveDebouncer.maybeExecute;
+  const debouncedSave = useCallback(() => {
+    if (!needsChannel) saveDebouncer.maybeExecute();
+  }, [needsChannel, saveDebouncer]);
   const flushSave = saveDebouncer.flush;
 
   // Flush pending save on close to prevent data loss
   const handleClose = useCallback(() => {
+    if (needsChannel) {
+      onSave();
+      return;
+    }
     flushSave();
     onClose();
-  }, [flushSave, onClose]);
+  }, [flushSave, onClose, onSave, needsChannel]);
 
   const handleRoleChange = useCallback(
     (newRole: string) => {
@@ -204,7 +213,12 @@ export const ContactDetailSidebar = memo(function ContactDetailSidebar({
             inputType={inputType}
             onSave={async nextValue => {
               onUpdate({ [field]: nextValue } as Partial<EditableContact>);
-              debouncedSave();
+              if (
+                (field === 'email' || field === 'phone') &&
+                nextValue?.trim()
+              ) {
+                saveDebouncer.maybeExecute();
+              } else debouncedSave();
             }}
             copyValue={field === 'email' || field === 'phone' ? value : ''}
             actions={contactFieldActions(field, value)}

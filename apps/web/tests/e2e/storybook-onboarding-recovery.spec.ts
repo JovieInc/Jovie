@@ -1,5 +1,52 @@
 import { expect, test } from '@playwright/test';
 
+test('one mobile tab sends only ordered screen beacons across the signup fixtures', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const events: Record<string, unknown>[] = [];
+  await page.route('**/api/journey/step', async route => {
+    const body = route.request().postDataJSON();
+    if (body.funnel === 'artist_signup') events.push(body);
+    await route.fulfill({ status: 204 });
+  });
+  const visit = async (step: string, expected: string) => {
+    await page.goto(
+      `/iframe.html?id=features-onboarding-onboarding${step}step--default&viewMode=story`
+    );
+    await expect.poll(() => events.at(-1)?.step).toBe(expected);
+  };
+  await visit('who', 'onboarding_started');
+  const name = 'Juniper Moonrise';
+  await page.getByRole('combobox').fill(name);
+  await visit('music', 'catalog_preview');
+  await page.getByTestId('onboarding-music-confirm').click();
+  await visit('address', 'address_shown');
+  await page.getByTestId('onboarding-confirm-handle').click();
+  await visit('save', 'save_shown');
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Save your page' })
+  ).toBeVisible();
+  await visit('live', 'page_shown');
+  expect(events.map(event => event.step)).toEqual([
+    'onboarding_started',
+    'catalog_preview',
+    'address_shown',
+    'save_shown',
+    'page_shown',
+  ]);
+  for (const { stepMs, entryMs, ...event } of events) {
+    expect(event).toEqual({
+      funnel: 'artist_signup',
+      step: expect.any(String),
+      surface: event.step === 'page_shown' ? 'dashboard' : 'onboarding',
+    });
+  }
+  expect(JSON.stringify(events)).not.toContain(name);
+});
+
 // Component interaction proof, without auth, DB, music enrichment, or model calls.
 // The unchanged real-auth Golden Path remains JOV-7192's acceptance gate.
 const cases = [

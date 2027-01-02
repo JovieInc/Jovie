@@ -9,7 +9,7 @@ import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
  * from current runtime funnel evidence — not page count:
  *
  * - `MARKETING_NAV_LINKS` / `MARKETING_CUSTOMERS_FLYOUT` (Pen canonical header,
- *   2026-09-26): Product, Pricing, Customers → Artists.
+ *   2026-09-26): Artists, Product, Pricing.
  * - `MARKETING_CTA_INTENTS`: every claim CTA routes to `/start` (qualify chat,
  *   JOV-3379); the proof CTA routes to a live profile.
  * - `MARKETING_NAV_UTILITIES`: Log in / Find yourself handoffs.
@@ -62,9 +62,9 @@ export const BOUNDED_MARKETING_REVENUE_PATH: readonly BoundedRevenuePathStop[] =
         'MARKETING_NAV_LINKS header link "Product" (Pen canonical header).',
     },
     {
-      url: APP_ROUTES.SOLUTIONS_ARTISTS,
+      url: APP_ROUTES.ARTIST_PROFILES,
       role: 'understanding',
-      pageGlobs: ['(marketing)/solutions/[audience]/page.tsx'],
+      pageGlobs: ['(marketing)/artist-profiles/page.tsx'],
       evidence:
         'MARKETING_CUSTOMERS_FLYOUT "Artists" — the only audience routed from header navigation.',
     },

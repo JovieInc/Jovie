@@ -1,7 +1,5 @@
 import { APP_ROUTES } from '@/constants/routes';
 import { isNavigationEligiblePath } from '@/data/marketing/featureAvailability';
-import { DEFAULT_SITE_CHROME } from '@/lib/content-records/site-chrome.defaults';
-import { toResolvedSiteChrome } from '@/lib/content-records/site-chrome.resolve';
 
 export interface MarketingNavLink {
   readonly href: string;
@@ -58,10 +56,12 @@ export const MARKETING_NAV_LINKS = eligibleLinks([
  */
 export const MARKETING_CUSTOMERS_FLYOUT = {
   id: 'customers',
-  label: 'Customers',
-  heading: 'Customers',
+  // One audience today, so the header shows its name, not a menu title that
+  // promises customer stories.
+  label: 'Artists',
+  heading: 'Artists',
   links: eligibleLinks([
-    { href: APP_ROUTES.SOLUTIONS_ARTISTS, label: 'Artists' },
+    { href: APP_ROUTES.ARTIST_PROFILES, label: 'Artists' },
   ] as const satisfies readonly MarketingNavLink[]),
 } as const satisfies MarketingNavFlyoutMenu;
 
@@ -105,18 +105,6 @@ export function getMarketingToolsFlyoutLinks(
       : link
   );
 }
-
-/**
- * The code-default footer: projected from the site-chrome content record's
- * seed (`lib/content-records/site-chrome.ts`). The live footer is the
- * published record; this is what renders before one exists or if the store
- * is unavailable. Edit the record, not this file.
- */
-export const MARKETING_FOOTER_COLUMNS: readonly MarketingFooterColumn[] =
-  toResolvedSiteChrome(DEFAULT_SITE_CHROME).footerColumns.map(column => ({
-    title: column.title,
-    links: eligibleLinks(column.links),
-  }));
 
 export const MARKETING_LEGAL_LINKS: readonly MarketingFooterLink[] = [
   { href: APP_ROUTES.LEGAL_PRIVACY, label: 'Privacy' },

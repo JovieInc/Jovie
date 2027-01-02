@@ -1,0 +1,33 @@
+.surface {
+  --house-name-size: var(--space-7);
+  padding-inline: min(5vw, var(--space-5));
+  isolation: isolate;
+  background-image: var(--profile-content-bg);
+}
+
+.surface::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0 0 50%;
+  z-index: -1;
+  mask-image: var(--profile-preview-bento-fade);
+  transform: scaleY(-1);
+  background-color: var(--color-accent-blue-subtle);
+}
+
+.surface[data-handle="chloe"]::before {
+  background-color: var(--color-accent-purple-subtle);
+}
+
+@media (min-width: 48rem) {
+  .surface {
+    min-height: 44rem;
+  }
+}
+
+@media (max-height: 740px) {
+  .surface[data-handle="chloe"] > p {
+    order: -1;
+  }
+}

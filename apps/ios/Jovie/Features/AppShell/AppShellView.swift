@@ -305,9 +305,7 @@ struct AppShellView<
             isLoadingConversations: isLoadingConversations,
             activeConversationID: activeConversationID,
             drawerWidth: drawerWidth,
-            onSelectTab: { tab in
-              closeDrawerThenSelect(tab)
-            },
+            onSelectTab: { tab in closeDrawerThenSelect(tab) },
             onStartNewChat: {
               closeDrawer()
               startNewChat()
@@ -480,6 +478,7 @@ struct AppShellView<
       }
       .navigationBarHidden(true)
     }
+    .frame(width: LaunchFixtures.profileAudienceWidth)
     .background(JovieColor.backgroundBase)
     .sheet(item: $entityContext) { item in
       EntityContextSheet(
@@ -1187,6 +1186,7 @@ struct AppShellView<
           .font(selectedTab == .audience ? JovieFont.body(size: 28) : JovieFont.display(size: 22))
           .foregroundStyle(JovieColor.textPrimary)
           .lineLimit(1)
+          .minimumScaleFactor(selectedTab == .audience ? 0.4 : 1)
 
         Group {
           if showsOffline {

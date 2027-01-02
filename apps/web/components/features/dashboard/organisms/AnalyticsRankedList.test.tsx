@@ -21,6 +21,8 @@ describe('AnalyticsRankedList', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('1Instagram42');
     expect(rows[1]).toHaveTextContent('2São Paulo7');
+    // The shared row dims its text and brightens it on hover (JOV-18374).
+    for (const row of rows) expect(row).toHaveClass('system-b-table-row-base');
     // Rank digits right-align in a fixed tabular column.
     expect(screen.getByText('1')).toHaveClass(
       'w-4',

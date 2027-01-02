@@ -83,7 +83,7 @@ describe('SidebarChatAction', () => {
     );
     const chat = screen.getByRole('link', { name: 'Chat' });
     expect(chat.className).toContain('bg-sidebar-accent-active');
-    expect(chat.className).toContain('shadow-(--sidebar-active-glow)');
+    expect(chat.className).not.toContain('shadow-(--sidebar-active-glow)');
     expect(chat.className).not.toMatch(/sidebar-pen-chat\[aria-current/);
   });
 

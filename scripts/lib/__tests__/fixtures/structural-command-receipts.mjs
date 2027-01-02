@@ -7,6 +7,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   runStructural,
   SCRIPT_CONTRACT_VITEST_COMMAND,
+  SCRIPT_CONTRACT_VITEST_FILES,
+  SCRIPT_CONTRACT_VITEST_POOL_COMMANDS,
+  SCRIPT_CONTRACT_VITEST_SHARD_COMMANDS,
 } from '../../../ci-fast-lanes.mjs';
 
 // Registered by the maintained ci-fast-lanes suite, preserving its size cap
@@ -39,8 +42,30 @@ describe('structural command receipts', () => {
       expect(await commands('pull_request', shard)).toEqual(queued);
     }
     // A nested test inherits the lane flag after the parent consumes its shard.
-    expect(await commands('pull_request', undefined)).not.toContain(
-      SCRIPT_CONTRACT_VITEST_COMMAND
+    const unsharded = await commands('pull_request', undefined);
+    expect(unsharded).not.toContain(SCRIPT_CONTRACT_VITEST_COMMAND);
+    const { SCRIPT_CONTRACT_VITEST_SHARD_COMMANDS } = await import(
+      '../../../ci-fast-lanes.mjs'
+    );
+    for (const command of SCRIPT_CONTRACT_VITEST_SHARD_COMMANDS)
+      expect(unsharded).not.toContain(command);
+  });
+
+  it('runs every script-contract Vitest file in exactly one shard', () => {
+    const seen = new Map();
+    for (const command of SCRIPT_CONTRACT_VITEST_SHARD_COMMANDS) {
+      expect(command).not.toContain('--coverage');
+      const tokens = new Set(command.split(/\s+/u));
+      for (const file of SCRIPT_CONTRACT_VITEST_FILES) {
+        const needle = file.replace(/^scripts\//u, '');
+        if (!tokens.has(needle)) continue;
+        seen.set(file, (seen.get(file) ?? 0) + 1);
+      }
+    }
+    expect([...seen.entries()].filter(([, count]) => count !== 1)).toEqual([]);
+    expect(seen.size).toBe(SCRIPT_CONTRACT_VITEST_FILES.length);
+    expect(SCRIPT_CONTRACT_VITEST_POOL_COMMANDS).toHaveLength(
+      SCRIPT_CONTRACT_VITEST_SHARD_COMMANDS.length + 2
     );
   });
 
@@ -81,7 +106,7 @@ describe('structural command receipts', () => {
               }),
               () => scenario === 'external-stop' && started === 2
             );
-      expect(commands).toHaveLength(91);
+      expect(commands).toHaveLength(98);
       const digest = value => createHash('sha256').update(value).digest('hex');
       const catalog = commands.map((command, index) => ({
         index,
@@ -111,7 +136,7 @@ describe('structural command receipts', () => {
       expect(
         receipt.rows.filter(row => row.status === 'unstarted')
       ).toHaveLength(
-        scenario === 'success' ? 0 : scenario === 'failure' ? 88 : 89
+        scenario === 'success' ? 0 : scenario === 'failure' ? 95 : 96
       );
       expect(JSON.stringify(receipt)).not.toContain(sentinel);
       expect(JSON.stringify(receipt)).not.toMatch(/pnpm|python|node /u);

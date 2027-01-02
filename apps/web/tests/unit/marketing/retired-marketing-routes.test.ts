@@ -3,10 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
+import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingFooterColumns';
 import {
   MARKETING_CUSTOMERS_FLYOUT,
   MARKETING_DEVELOPER_LINK,
-  MARKETING_FOOTER_COLUMNS,
   MARKETING_LEGAL_LINKS,
   MARKETING_NAV_LINKS,
   MARKETING_NAV_UTILITIES,

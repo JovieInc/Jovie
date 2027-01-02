@@ -1,16 +1,7 @@
 #!/usr/bin/env node
-// Open-PR admission. JOV-17524 (Tim 2026-12-18) started as one flat cap: at
-// OPEN_PR_CAP or more open non-draft PRs nothing new opened or went ready.
-// JOV-17672 (Tim 2026-12-19: "should that then stop the marketing PRs from
-// landing because there's 25 open macOS PRs?") replaces the flat count with
-// per-lane admission (scripts/lib/lane-admission.mjs): each PR is classified
-// by its paths (scripts/lib/pr-lanes.mjs) and counted only against its own
-// lane's budget, computed from that lane's last 24h. The flat count survives
-// only as the fail-closed fallback when GitHub returns no lane data; a hold
-// from that fallback is a cross-lane hold, recorded as reason open-pr-cap.
-// One policy, three callers: pr:open (before pr create and before
-// ready/auto-merge), the green-source undraft controller, and the Open PR Cap
-// workflow backstop that redrafts over-budget PRs.
+// Open-PR admission. JOV-17672 per-lane budget; JOV-18537 CI-class bypass.
+// Flat OPEN_PR_CAP is the fail-closed fallback when lane data is unreadable.
+// Callers: pr:open, green-source undraft, Open PR Cap backstop.
 //
 //   node scripts/lib/open-pr-cap.mjs admit --pr N [--subject-stdin]
 //                                                   exit 0 admitted, 75 capped;
@@ -22,7 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-
+import { automatedCiPr } from './ci-pr-class.mjs';
 import {
   laneHealth,
   openLaneAdmission,
@@ -214,6 +205,8 @@ export function capAdmission(
 ) {
   const exemption = capExemption(pr);
   if (exemption) return { allowed: true, exemption, count: null, cap };
+  if (automatedCiPr(pr))
+    return { allowed: true, exemption: 'ci-pr-class', count: null, cap };
   let snapshot;
   try {
     snapshot = readLaneSnapshot(graphql, { repository: CAP_REPOSITORY, now });
@@ -228,6 +221,36 @@ export function capAdmission(
     laneHealth(snapshot.prs, { now })
   );
   return { ...verdict, exemption: null, mode: 'lane' };
+}
+
+export function readySlot(pr, health, self, open) {
+  if (
+    capExemption({
+      ...pr,
+      author: pr.author?.login,
+      branch: pr.headRefName,
+      labels: pr.labels.nodes,
+    }) ||
+    automatedCiPr({ ...pr, branch: pr.headRefName, files: pr.files })
+  )
+    return null;
+  if (!health || !self) {
+    if (!labelNames(pr.labels.nodes).includes(CAP_LABEL))
+      return flatAdmission(pr, open, OPEN_PR_CAP);
+  }
+  if (!self || !self.open || self.isDraft) {
+    return {
+      allowed: false,
+      reason: 'lane-unknown',
+      lane: 'unknown',
+      message: 'No live ready admission record',
+    };
+  }
+  const stats = health.lanes[self.lane];
+  const seat = stats.slots.findIndex(slot => slot.number === self.number);
+  if (seat >= 0 && seat < stats.budget) return null;
+  const verdict = openLaneAdmission(self, health);
+  return verdict.allowed ? null : verdict;
 }
 
 /** GraphQL through any gh-compatible runner. @param {RunGh} runGh */
@@ -337,6 +360,21 @@ export function backstop(event, runGh, log = console.log) {
     restOpen: () => restOpenPrs(runGh),
   });
   if (verdict.allowed || !REDRAFT_REASONS.includes(verdict.reason)) {
+    if (verdict.allowed && labelNames(live.labels).includes(CAP_LABEL)) {
+      const cleared = runGh([
+        'pr',
+        'edit',
+        String(number),
+        '--remove-label',
+        CAP_LABEL,
+        '--repo',
+        CAP_REPOSITORY,
+      ]);
+      if (cleared.status !== 0)
+        throw new Error(
+          `open-pr-cap: could not clear admission label on #${number}`
+        );
+    }
     log(
       verdict.allowed
         ? `open-pr-cap: #${number} admitted (${verdict.exemption ?? `${verdict.lane ? `${verdict.lane} ` : ''}${verdict.count}/${verdict.cap}`})`
@@ -352,7 +390,9 @@ export function backstop(event, runGh, log = console.log) {
     throw new Error(
       `open-pr-cap: could not redraft #${n}: ${(undo.stderr || '').trim()}`
     );
-  runGh(['pr', 'edit', n, '--add-label', CAP_LABEL, ...repo]);
+  const marked = runGh(['pr', 'edit', n, '--add-label', CAP_LABEL, ...repo]);
+  if (marked.status !== 0)
+    throw new Error(`open-pr-cap: could not record admission on #${n}`);
   const comments = runGh([
     'api',
     `repos/${CAP_REPOSITORY}/issues/${n}/comments?per_page=100`,
@@ -398,11 +438,16 @@ function readPr(number, runGh) {
     '--repo',
     CAP_REPOSITORY,
     '--json',
-    'number,title,body,labels,headRefName,author,isDraft,state',
+    'number,title,body,labels,headRefName,author,isDraft,state,files,changedFiles',
   ]);
   if (r.status !== 0) throw new Error(`open-pr-cap: cannot read PR #${number}`);
   const pr = JSON.parse(r.stdout);
-  return { ...pr, branch: pr.headRefName, author: pr.author?.login ?? '' };
+  return {
+    ...pr,
+    branch: pr.headRefName,
+    author: pr.author?.login ?? '',
+    files: (pr.files ?? []).map(file => file.path ?? file.filename ?? file),
+  };
 }
 
 /** @param {string[]} [argv] @param {RunGh} [runGh] */
@@ -410,15 +455,14 @@ export function cli(
   argv = process.argv.slice(2),
   runGh = runGhCli,
   log = console.log,
-  stdin = () => readFileSync(0, 'utf8')
+  stdin = () => readFileSync(0, 'utf8'),
+  readEvent = () =>
+    JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
 ) {
   const [cmd, ...rest] = argv;
   if (cmd === 'backstop') {
-    const event = JSON.parse(
-      readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')
-    );
-    backstop(event, runGh, log);
-    return 0;
+    const result = backstop(readEvent(), runGh, log);
+    return result.action === 'flag' ? 1 : 0;
   }
   if (cmd === 'admit') {
     const number = rest[rest.indexOf('--pr') + 1];
@@ -431,6 +475,11 @@ export function cli(
       const subject = rest.includes('--subject-stdin')
         ? { ...JSON.parse(stdin()), number: Number(number) }
         : readPr(number, runGh);
+      if (!subject.files?.length)
+        ({ files: subject.files, changedFiles: subject.changedFiles } = readPr(
+          number,
+          runGh
+        ));
       verdict = capAdmission(subject, graphqlVia(runGh), {
         restOpen: () => restOpenPrs(runGh),
       });

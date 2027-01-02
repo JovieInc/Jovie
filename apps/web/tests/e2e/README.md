@@ -2,6 +2,22 @@
 
 This directory contains Playwright end-to-end coverage for the Jovie web app.
 
+## Local sign-up, checkout and chat
+
+From a prepared checkout with Docker running, use `pnpm dev:emulate`.
+The first run pulls `postgres:17` if needed. Each run has independent loopback
+ports, a fresh database and its own inbox. Use the printed addresses.
+
+1. Open the sign-up link in a fresh browser context. Enter a new address such
+   as `artist@local.jovie.dev`. Avoid reserved domains like `.test` and the deterministic `+e2e` suffix.
+2. Open the printed Resend `/inbox` in another tab, select the latest message
+   and enter its code in the original tab. Complete Better Auth onboarding.
+3. Choose Pro and complete the local Stripe checkout. Confirm the account
+   shows Pro after returning to the app. Send a message in chat and check
+   for a reply from the AI stand-in.
+4. Visit the printed test artist URL to inspect a seeded profile. Ctrl-C
+   shuts down the app, services and database.
+
 ## Running E2E Tests
 
 Run these commands from the repo root. Secret-bound local flows should use the pinned root wrappers.
@@ -11,63 +27,30 @@ Run these commands from the repo root. Secret-bound local flows should use the p
 pnpm run test:web:e2e
 
 # Headed mode
-doppler run --project jovie-web --config dev -- pnpm --filter @jovie/web run test:e2e -- --headed
+pnpm exec vercel env run --environment=development -- pnpm --filter @jovie/web run test:e2e -- --headed
 
 # Single spec
-doppler run --project jovie-web --config dev -- pnpm --filter @jovie/web run test:e2e tests/e2e/auth.spec.ts
+pnpm exec vercel env run --environment=development -- pnpm --filter @jovie/web run test:e2e tests/e2e/auth.spec.ts
 
 # Playwright UI
-doppler run --project jovie-web --config dev -- pnpm --filter @jovie/web run test:e2e:ui
+pnpm exec vercel env run --environment=development -- pnpm --filter @jovie/web run test:e2e:ui
 ```
 
 ## Auth Test Model
 
-Jovie now has two different auth-testing modes:
+Better Auth manages the session. Signed-in dashboard and billing specs can
+reuse the storage state from [auth.setup.ts](./auth.setup.ts). For public
+`/signin` and `/signup` coverage, start with empty storage state as in
+[auth.spec.ts](./auth.spec.ts). A valid session redirects away from those pages.
 
-### 1. Authenticated app coverage
-
-- [`auth.setup.ts`](./auth.setup.ts) uses `@clerk/testing/playwright`.
-- It calls `setupClerkTestingToken()` and `clerk.signIn()` to create the shared authenticated storage state at `tests/.auth/user.json`.
-- Most dashboard, onboarding, billing, and protected-route specs reuse that signed-in state through Playwright config.
-
-### 2. Signed-out auth-page coverage
-
-- [`auth.spec.ts`](./auth.spec.ts) does **not** reuse the shared signed-in state.
-- It creates a fresh browser context with an empty `storageState` so `/signin` and `/signup` render the real public Clerk auth UI.
-- This is required because Clerk will redirect an already signed-in user away from `<SignIn />` and `<SignUp />`.
-
-### Production smoke auth
-
-- [`smoke-prod-auth.spec.ts`](./smoke-prod-auth.spec.ts) uses real credentials and drives the rendered Clerk sign-in flow.
-- It does not assume a fixed second step. The spec branches depending on whether Clerk shows:
-  - password entry
-  - email-code verification
-  - an immediate authenticated redirect
-
-## Useful Auth Specs
-
-- `auth.spec.ts`
-  - Signed-out render checks for `/signin` and `/signup`
-  - Canonical navigation between those routes
-  - Clerk UI hydration without runtime errors
-- `smoke-auth.spec.ts`
-  - Authenticated dashboard smoke coverage
-  - Protected-route redirect behavior
-  - Quick auth-page availability checks
-- `smoke-prod-auth.spec.ts`
-  - Real credential sign-in smoke on deployed environments
-
-## Writing New Auth Tests
-
-- Use the shared authenticated state only for routes that should load as a signed-in user.
-- Create a fresh empty browser context for tests that assert `/signin`, `/signup`, redirect boundaries, or Clerk public auth UI.
-- Do not hardcode assumptions about password-only or OTP-only flows. Let Clerk Dashboard configuration decide what renders.
+Check the rendered form, code submission, redirect and resulting session.
+Keep deployed smoke tests on their real credentials and delivery paths.
 
 ## Debugging
 
 ```bash
 # Debug one spec
-PWDEBUG=1 doppler run --project jovie-web --config dev -- pnpm --filter @jovie/web run test:e2e tests/e2e/auth.spec.ts
+PWDEBUG=1 pnpm exec vercel env run --environment=development -- pnpm --filter @jovie/web run test:e2e tests/e2e/auth.spec.ts
 
 # Open the Playwright report
 pnpm exec playwright show-report
@@ -75,7 +58,7 @@ pnpm exec playwright show-report
 
 When auth tests fail:
 
-- check that Clerk test-mode secrets are present
+- check the app origin and the matching local inbox for email-code failures
 - check `tests/e2e/auth.setup.ts` first
 - confirm whether the failing spec should be signed in or signed out
 - remember that `/signin` and `/signup` will redirect when a valid session is already present
@@ -113,4 +96,4 @@ For non-loopback hosts, `scripts/browse-auth.ts` is a Playwright cookie helper.
 
 - Public auth pages can still be covered by broader smoke or visual suites.
 - Snapshot updates should only happen after intentional UI changes.
-- Prefer behavior assertions over DOM-shape assertions for Clerk surfaces.
+- Prefer behavior assertions over DOM-shape assertions for Better Auth forms.

@@ -35,7 +35,6 @@ async function blockAnalytics(page: import('@playwright/test').Page) {
 async function prepareHomepage(page: import('@playwright/test').Page) {
   await blockAnalytics(page);
 
-  // Clerk → Better Auth migration: setupClerkTestingToken removed — the
   // dev bypass route mints a real BA session, no testing token needed.
 
   await page.goto('/', {
@@ -122,9 +121,7 @@ async function isAuthUnavailable(page: import('@playwright/test').Page) {
     .locator('body')
     .innerText()
     .catch(() => '');
-  return /auth unavailable|authentication unavailable|clerk is not configured/i.test(
-    bodyText
-  );
+  return /auth unavailable|authentication unavailable/i.test(bodyText);
 }
 
 async function expectSharedAuthSurface(page: import('@playwright/test').Page) {

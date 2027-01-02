@@ -107,6 +107,16 @@ Do not trade real MRR for proxy metrics without an explicit MRR thesis that expl
 - **Principle 2 (Experiments):** every experiment post-mortem reports MRR impact (or explicit "no MRR impact, here's why this is still worth doing").
 - **Principle 3 (Document Everything):** the documentation of past MRR-impacting decisions is what lets us repeat what works and stop repeating what doesn't.
 
+## Project at current pace
+
+Every metric and every time-bound initiative is projected at the current pace: current value, 7-day slope, projected value or completion date, and hit or miss against the target date. The factory registry at [`.github/factory/ratchets.json`](../../.github/factory/ratchets.json) is the machine-readable board.
+
+A projected miss is a failure. The factory emits a fail-loudly event and names three options: cut scope, make the process faster, or add resources. Work does not continue on the old plan.
+
+A red flag is a projection crossing past its deadline, or a sudden metric break against its 7-day baseline. The z-score threshold lives on the registry as `redFlagThreshold`. The owning loop remediates first. If no owner is actively fixing it with a live heartbeat, the fail-loudly path queues an SMS to Tim on the existing founder-text door. The text says what slipped, the old and new projected dates or values, and the three options. The SMS stays suppressed only while a fix is in progress with a live owner and a heartbeat.
+
+Projected-to-miss work must change scope, speed, or resources. Do not spend effort where the projected payoff is not worth it. This applies to every product, including customer-facing work.
+
 ## Relationship to Core Values
 
 [`core-values.md`](./core-values.md) describes the culture: ten aspirational values like "Ship Small, Ship Fast", "Clarity Over Cleverness", "Best Idea Wins". Those are the spirit.

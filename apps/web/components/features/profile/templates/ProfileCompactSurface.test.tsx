@@ -9,7 +9,7 @@ import {
 import type { DynamicOptions } from 'next/dist/shared/lib/app-dynamic';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import {
   COMPACT_PROFILE_ARTIST as artist,
   DISCORD_PROFILE_LINK,
@@ -315,13 +315,13 @@ describe('ProfileCompactSurface', () => {
     }
   );
 
-  it('puts a 44pt share control in the header next to the menu', async () => {
+  it('keeps a 44pt share control in the embedded header next to the menu', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'share', {
       configurable: true,
       value: share,
     });
-    renderSurface();
+    renderSurface({ presentation: 'embedded' });
 
     const button = screen.getByTestId('profile-header-share');
     expect(button).toHaveAccessibleName(/^Share .+'s profile$/);
@@ -349,10 +349,10 @@ describe('ProfileCompactSurface', () => {
     const link = within(branding).getByRole('link', {
       name: /Powered by Jovie/i,
     });
-    expect(link).toHaveAttribute(
-      'href',
-      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
-    );
+    const tracked = viaJovieHref('footer', '/start');
+    const url = new URL(tracked, 'https://jov.ie');
+    url.searchParams.set('utm_content', artist.handle);
+    expect(link).toHaveAttribute('href', `${url.pathname}${url.search}`);
   });
 
   it('omits Jovie footer branding when hideJovieBranding is set (JOV-8777)', () => {
@@ -382,7 +382,10 @@ describe('ProfileCompactSurface', () => {
     renderSurface({ allowSignedInEscape: true });
 
     const back = screen.getByRole('button', { name: 'Back' });
-    const menu = screen.getByRole('button', { name: 'Menu' });
+    const menu = within(screen.getByTestId('profile-top-chrome')).getByRole(
+      'button',
+      { name: 'Menu' }
+    );
 
     expect(back).not.toHaveClass('profile-top-chrome-icon');
     expect(menu).not.toHaveClass('profile-top-chrome-icon');
@@ -506,9 +509,9 @@ describe('ProfileCompactSurface', () => {
     ).toBeNull();
   });
 
-  // JOV-6198/JOV-7123: fan-capture gates the Get Updates action on the
+  // JOV-6198/JOV-7123: fan-capture gates the Get Alerts action on the
   // identity header — there is no separate alerts card on the home surface.
-  it('hides the home Get Updates action when fan capture is disabled', () => {
+  it('hides the home Get Alerts action when fan capture is disabled', () => {
     renderSurface({ allowFanCapture: false });
 
     expect(
@@ -516,7 +519,7 @@ describe('ProfileCompactSurface', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the home Get Updates action when fan capture is enabled', () => {
+  it('shows the home Get Alerts action when fan capture is enabled', () => {
     renderSurface({ allowFanCapture: true });
 
     expect(
@@ -524,7 +527,7 @@ describe('ProfileCompactSurface', () => {
     ).toBeInTheDocument();
   });
 
-  it('leads the identity header with Get Updates and opens the subscribe flow', () => {
+  it('leads the identity header with Get Alerts and opens the subscribe flow', () => {
     const onModeSelect = vi.fn();
     renderSurface({
       allowFanCapture: true,
@@ -537,15 +540,15 @@ describe('ProfileCompactSurface', () => {
       within(identity).queryByTestId('profile-identity-listen')
     ).toBeNull();
     fireEvent.click(
-      within(identity).getByRole('button', { name: 'Get Updates' })
+      within(identity).getByRole('button', { name: 'Get Alerts' })
     );
     expect(onModeSelect).toHaveBeenCalledWith('subscribe');
   });
 
-  it('reads Updates On for a subscribed viewer', () => {
+  it('reads Alerts On for a subscribed viewer', () => {
     renderSurface({ allowFanCapture: true, isSubscribed: true });
 
-    expect(screen.getByRole('button', { name: 'Updates On' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Alerts On' })).toHaveAttribute(
       'data-subscribed',
       'true'
     );

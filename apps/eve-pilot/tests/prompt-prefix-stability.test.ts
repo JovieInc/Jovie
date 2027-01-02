@@ -2,8 +2,14 @@ import type { ModelMessage } from 'ai';
 import { describe, expect, it } from 'vitest';
 // Eve's own harness compaction. Eve 0.72.1 re-truncated an already capped tool
 // result on every compaction, which nested escapes and broke prompt caching;
-// we patched it until Eve 1.6.0 made the cap idempotent upstream.
-import { compactMessages } from '../node_modules/eve/dist/src/harness/compaction/engine.js';
+// we patched it until Eve 1.6.0 made the cap idempotent upstream. Eve 1.31.0
+// moved the engine, requires `estimate`, and now caps oversized tool results
+// in the summary prompt. Re-compaction must still leave that cap idempotent.
+import {
+  type CompactionBudget,
+  type CompactionSummarizer,
+  compactMessages,
+} from '../node_modules/eve/dist/src/execution/compaction/strategies/default-engine.js';
 
 const big = (seed: number) => ({
   type: 'json' as const,
@@ -39,45 +45,52 @@ function exchange(i: number): ModelMessage[] {
   ];
 }
 
-const config = {
+const estimate = (messages: readonly ModelMessage[]) =>
+  messages.reduce(
+    (sum, message) => sum + Math.ceil(JSON.stringify(message).length / 4),
+    0
+  );
+
+const config: CompactionBudget = {
+  estimate,
   recentWindowSize: 10,
   target: 15_000,
   threshold: 30_000,
-  thresholdPercent: 0.5,
 };
 
-// A fixed summary keeps the run offline: no model call, same bytes each time.
-const summarize = async () =>
-  'Earlier turns: the user asked questions and the agent fetched pages.';
-
-function toolResult(messages: ModelMessage[], id: string) {
-  return messages.find(
-    message =>
-      message.role === 'tool' &&
-      JSON.stringify(message).includes(`"toolCallId":"${id}"`)
-  );
+function markerCount(text: string) {
+  return text.split('[Truncated by eve').length - 1;
 }
 
 describe('stable prompt prefix across compactions (summer-config#109)', () => {
-  it('re-compacting keeps an already capped tool result byte-identical', async () => {
+  it('re-compacting keeps an already capped tool result from nesting escapes', async () => {
+    const summaryInputs: string[] = [];
+    const summarize: CompactionSummarizer = async ({ messages }) => {
+      summaryInputs.push(JSON.stringify(messages));
+      return 'Earlier turns: the user asked questions and the agent fetched pages.';
+    };
+
     const history = Array.from({ length: 14 }, (_, i) => exchange(i)).flat();
-    const turnN = await compactMessages(
-      history,
-      config as never,
-      summarize as never
+    const turnN = await compactMessages(history, config, summarize);
+    // Re-compacting the already compacted history is the path that used to
+    // nest escapes around an earlier cap.
+    const capped = await compactMessages(turnN.messages, config, summarize);
+    const again = await compactMessages(capped.messages, config, summarize);
+    await compactMessages(
+      [...again.messages, ...exchange(14)],
+      config,
+      summarize
     );
-    // Turn N+1 appends one more exchange and compacts again.
-    const turnN1 = await compactMessages(
-      [...turnN.messages, ...exchange(14)],
-      config as never,
-      summarize as never
-    );
-    const before = toolResult(turnN.messages, 'c13');
-    expect(before).toBeDefined();
-    expect(toolResult(turnN1.messages, 'c13')).toEqual(before);
-    // The cap ran once: one marker, and no escaped copy of an earlier cap.
-    const text = JSON.stringify(before);
-    expect(text.split('[Truncated by eve').length).toBe(2);
-    expect(text).not.toContain('\\\\"[Truncated by eve');
+
+    expect(summaryInputs.length).toBeGreaterThanOrEqual(3);
+    expect(markerCount(summaryInputs[0] ?? '')).toBe(13);
+    for (const input of summaryInputs) {
+      expect(input).not.toContain('\\"[Truncated by eve');
+      expect(input).not.toContain('\\\\"[Truncated by eve');
+    }
+    // Later passes may cap the remaining current-turn result once, never twice.
+    for (const input of summaryInputs.slice(1)) {
+      expect(markerCount(input)).toBeLessThanOrEqual(1);
+    }
   });
 });

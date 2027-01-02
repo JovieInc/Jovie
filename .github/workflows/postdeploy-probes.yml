@@ -435,6 +435,23 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Resolved landed production target: $deployment_id ($deployment_url) at $commit_sha."
 
+      - name: Require resolved deployment URL before probes
+        if: ${{ always() && (steps.trigger.outputs.should_probe == 'true' || steps.trigger.outputs.should_certify == 'true') }}
+        env:
+          DEPLOYMENT_URL_B64: ${{ steps.target.outputs.deployment_url_b64 }}
+          COMMIT_SHA: ${{ steps.target.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${COMMIT_SHA:-}" ]; then
+            echo "::error::Landed production commit SHA was not resolved before post-deploy probes."
+            exit 1
+          fi
+          url="$(printf '%s' "${DEPLOYMENT_URL_B64:-}" | base64 --decode 2>/dev/null || true)"
+          [[ "$url" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]] || {
+            echo "::error::Exact production deployment URL is missing or invalid."
+            exit 1
+          }
+
       - name: Admit bounded probes for the resolved production target
         id: admission
         if: ${{ github.ref == 'refs/heads/main' && steps.target.outputs.commit_sha != '' && steps.trigger.outputs.should_probe == 'true' && steps.trigger.outputs.quota_deferred != 'true' }}
@@ -831,7 +848,7 @@ jobs:
       # session the smoke sign-in saved. It stops before provider sign-in and
       # writes nothing. It runs last so certification uploads never wait on it.
       - name: Prove every connector reaches its provider
-        if: ${{ always() && steps.check-creds.outputs.skip != 'true' }}
+        if: ${{ always() && steps.check-creds.outputs.skip != 'true' && steps.auth-result.outcome == 'success' }}
         env:
           PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}
         run: |

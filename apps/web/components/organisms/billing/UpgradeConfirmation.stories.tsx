@@ -2,6 +2,7 @@ import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import { fn } from 'storybook/test';
+import { CHECKOUT_PENDING_COPY } from '@/app/billing/success/checkout-success-state';
 import { APP_ROUTES } from '@/constants/routes';
 import { paidScreen } from '@/lib/billing/offer/paid';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
@@ -52,8 +53,10 @@ export const PaidNothingComing: Story = {
 export const LoadingStillConfirming: Story = {
   args: {
     kind: 'pending',
-    title: 'Confirming checkout',
-    subtitle: 'Checking your payment. This takes a few seconds.',
+    ...CHECKOUT_PENDING_COPY,
+    primary: null,
+    status: undefined,
+    verification: undefined,
   },
 };
 

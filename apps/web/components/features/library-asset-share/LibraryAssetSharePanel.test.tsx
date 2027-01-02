@@ -60,6 +60,31 @@ describe('LibraryAssetSharePanel', () => {
     }
   );
 
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <LibraryAssetSharePanel
+        asset={{ ...asset, visitorBlocker }}
+        profileId='paper'
+        artistHandle='paper-satellites'
+        disabled={false}
+        onShareChange={vi.fn()}
+        initialShare={privateShare}
+      />
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('keeps Share Link to URL, Copy, and overflow verbs', async () => {
     const user = userEvent.setup();
 

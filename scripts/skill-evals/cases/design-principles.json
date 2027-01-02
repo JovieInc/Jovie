@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "design-principles",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Which layout density should we ship on the settings page — judgment call, not token lookup",
+        "source": "golden"
+      },
+      {
+        "prompt": "Choose between two motion treatments on a financial surface — design tradeoff, not token lint",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Add the Inter variable font to the design token file",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

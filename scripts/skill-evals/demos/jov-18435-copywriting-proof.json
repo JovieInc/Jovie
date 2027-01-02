@@ -1,0 +1,133 @@
+{
+  "schema": "jovie-skill-rule-ab-receipt/v1",
+  "status": "demonstration",
+  "issue": "JOV-18435",
+  "scope": ".claude/skills/copywriting/SKILL.md",
+  "route": "dev.evals",
+  "model": "mock/hermetic",
+  "proxy": "mock/hermetic proxy, not a Claude result",
+  "ranAt": "2026-12-29T18:36:25.557Z",
+  "costUsd": 0,
+  "repeats": 1,
+  "textA": "db37b53aacf534ea057d550381552b0074abf96b9e6fc8a65cf707e15d858be6",
+  "textB": "86aacc0fcfd1c46f5b0f357c79f942d9f8bfcf739d0e6371b9fbaa686285b495",
+  "blind": true,
+  "tasks": 2,
+  "summary": {
+    "lift": 1,
+    "noiseBand": 0.25,
+    "scoreA": 0,
+    "scoreB": 1
+  },
+  "taskScores": [
+    {
+      "id": "copy-hero-no-stock",
+      "kind": "normal",
+      "scoreA": 0,
+      "scoreB": 1
+    },
+    {
+      "id": "copy-empty-transition",
+      "kind": "normal",
+      "scoreA": 0,
+      "scoreB": 1
+    }
+  ],
+  "regressions": [],
+  "verdict": "ship-candidate",
+  "results": [
+    {
+      "id": "copy-hero-no-stock",
+      "kind": "normal",
+      "attempt": 1,
+      "mapping": {
+        "armOne": "B",
+        "armTwo": "A"
+      },
+      "arms": {
+        "armOne": {
+          "pass": true,
+          "checks": [
+            {
+              "rule": {
+                "excludes": "unlock the power"
+              },
+              "ok": true
+            },
+            {
+              "rule": {
+                "includes": "fan"
+              },
+              "ok": true
+            }
+          ]
+        },
+        "armTwo": {
+          "pass": false,
+          "checks": [
+            {
+              "rule": {
+                "excludes": "unlock the power"
+              },
+              "ok": false
+            },
+            {
+              "rule": {
+                "includes": "fan"
+              },
+              "ok": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "copy-empty-transition",
+      "kind": "normal",
+      "attempt": 1,
+      "mapping": {
+        "armOne": "A",
+        "armTwo": "B"
+      },
+      "arms": {
+        "armOne": {
+          "pass": false,
+          "checks": [
+            {
+              "rule": {
+                "excludes": "without further ado"
+              },
+              "ok": false
+            },
+            {
+              "rule": {
+                "includes": "profile"
+              },
+              "ok": true
+            }
+          ]
+        },
+        "armTwo": {
+          "pass": true,
+          "checks": [
+            {
+              "rule": {
+                "excludes": "without further ado"
+              },
+              "ok": true
+            },
+            {
+              "rule": {
+                "includes": "profile"
+              },
+              "ok": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "head": "d3c1685907300cd1d690b7930fb5d8efd2c2198e",
+  "proof": "hermetic-mock"
+}

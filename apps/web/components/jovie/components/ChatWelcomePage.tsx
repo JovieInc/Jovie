@@ -71,8 +71,8 @@ export interface WelcomePageViewProps {
   readonly avatarUrl: string | null;
   readonly isPublic: boolean;
   readonly stage: ArtistProofStage | null;
-  /** Null while they load, so the row keeps its place. */
-  readonly releases: readonly RecentRelease[] | null;
+  /** Null reserves space while loading. Undefined means the request failed. */
+  readonly releases: readonly RecentRelease[] | null | undefined;
   readonly platforms: readonly string[];
   readonly now?: Date;
 }
@@ -167,7 +167,11 @@ export function WelcomePageView({
           ) : null}
         </div>
 
-        {releases === null || releases.length > 0 ? (
+        {releases === undefined ? (
+          <p role='status' className='mt-7 text-sm'>
+            Recent releases are unavailable right now.
+          </p>
+        ) : releases === null || releases.length > 0 ? (
           <ul className='mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4'>
             {(releases ?? Array.from({ length: MAX_RELEASES }, () => null))
               .slice(0, MAX_RELEASES)
@@ -255,7 +259,7 @@ export function ChatWelcomePage({
       avatarUrl={profile.avatarUrl}
       isPublic={profile.isPublic === true}
       stage={data?.claimStage ?? null}
-      releases={isPending ? null : (releases ?? [])}
+      releases={isPending ? null : releases}
       platforms={[...new Set((links ?? []).map(link => link.platform))]}
     />
   );

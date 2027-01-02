@@ -1,3 +1,4 @@
+import { syntheticHeaders } from './synthetic-browser.cjs';
 /**
  * Lighthouse sends an ordinary phone user agent, so a run against our own site
  * must say it is a test or it counts as a fan (JOV-16049). Other sites never
@@ -7,7 +8,9 @@
  * @returns {string[]}
  */
 export function syntheticLighthouseArgs(url) {
-  return new URL(url).hostname === 'jov.ie'
-    ? ['--extra-headers={"x-synthetic-monitoring":"lighthouse"}']
+  return /(^|\.)jov\.ie$|^jovie-[\w-]+\.vercel\.app$/.test(
+    new URL(url).hostname
+  )
+    ? ['--extra-headers=' + JSON.stringify(syntheticHeaders('lighthouse'))]
     : [];
 }

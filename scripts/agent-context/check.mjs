@@ -6,6 +6,7 @@ import {
   evaluateRetiredMcpGuard,
   formatRetiredMcpErrors,
 } from './retired-mcp-guard.mjs';
+import { validateServiceConnectors } from './validate-service-connectors.mjs';
 
 export const budgets = {
   'CLAUDE.md': 6000,
@@ -22,6 +23,7 @@ export const references = [
   'docs/agent-context/RESULTS.md',
   'docs/design-system/DETAILS.md',
   'docs/agents/vercel-platform.md',
+  'docs/REVIEW_BAR.md',
 ];
 // Design docs keep one copy of each `## ` section per file, each with a body.
 const designDocs = ['DESIGN.md', 'docs/design-system/DETAILS.md'];
@@ -117,6 +119,13 @@ export function evaluate(root) {
   }
   const retiredMcp = evaluateRetiredMcpGuard(root);
   if (!retiredMcp.ok) errors.push(...formatRetiredMcpErrors(retiredMcp.hits));
+  if (existsSync(resolve(root, 'canon/agent-service-connectors.jsonl'))) {
+    const registry = validateServiceConnectors(root);
+    if (!registry.ok) errors.push(...registry.errors);
+    for (const warning of registry.warnings) {
+      warnings.push(warning);
+    }
+  }
   return {
     ok: errors.length === 0,
     sizes,

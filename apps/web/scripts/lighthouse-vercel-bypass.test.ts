@@ -247,6 +247,9 @@ function browserFixture({ leakToChild = false } = {}) {
         }) => void)
       | undefined;
     return {
+      setExtraHTTPHeaders: vi.fn(headers => {
+        expect(headers).toEqual({ 'x-synthetic-monitoring': 'lighthouse' });
+      }),
       setRequestInterception: vi.fn().mockResolvedValue(undefined),
       on: vi.fn(
         (event: string, handler: NonNullable<typeof requestHandler>): void => {
@@ -271,10 +274,7 @@ function browserFixture({ leakToChild = false } = {}) {
     };
   });
   return {
-    browser: {
-      defaultBrowserContext: () => ({ setCookie }),
-      newPage,
-    },
+    browser: { defaultBrowserContext: () => ({ setCookie }), newPage },
     newPage,
     setCookie,
   };

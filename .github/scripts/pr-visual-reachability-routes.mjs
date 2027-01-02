@@ -23,6 +23,7 @@ import {
 } from './pr-visual-colocated-story.mjs';
 import { CODE_FLAGS_PATH } from './pr-visual-off-flag-capture.mjs';
 import { capturableSignedInRoute } from './pr-visual-presence-route.mjs';
+import { captureUrlForPage } from './pr-visual-redirect-stub-capture.mjs';
 import { readMovedPages, servedAddress } from './pr-visual-served-address.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
@@ -93,7 +94,8 @@ function buildIndex(root) {
   for (const file of roots) {
     if (file.endsWith('.stories.tsx')) stories.push(file);
     else if (/\/page\.tsx$/u.test(file)) {
-      const url = staticPageUrl(file, serves, moved);
+      const raw = staticPageUrl(file, serves, moved);
+      const url = raw ? captureUrlForPage(file, raw, root) : null;
       if (url) staticPages.push({ file, url });
     } else if (/\/layout\.tsx$/u.test(file)) layouts.push(file);
   }

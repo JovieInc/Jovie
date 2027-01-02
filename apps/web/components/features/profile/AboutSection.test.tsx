@@ -220,4 +220,29 @@ describe('AboutSection text contrast contract (JOV-8873)', () => {
       expect(screen.getByTestId('profile-about-details')).toBeVisible();
     });
   });
+
+  it('shows the sentence from the songs only while there is no bio', () => {
+    const songBio = 'Tim White’s records include A and B.';
+    const { rerender } = render(
+      <AboutSection
+        artist={{
+          ...PROFILE_STORY_ARTIST,
+          tagline: undefined,
+          song_bio: songBio,
+        }}
+      />
+    );
+    expect(screen.getByText(songBio)).toBeVisible();
+    rerender(
+      <AboutSection
+        artist={{
+          ...PROFILE_STORY_ARTIST,
+          tagline: 'My words.',
+          song_bio: songBio,
+        }}
+      />
+    );
+    expect(screen.getByText('My words.')).toBeVisible();
+    expect(screen.queryByText(songBio)).toBeNull();
+  });
 });

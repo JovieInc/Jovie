@@ -52,11 +52,18 @@ and verify the same slug after non-trivial work. Report failures as gaps.
 
 ## Secret-free cloud coding
 
-The existing cloud coding lane prepares dependencies without Doppler, remote
-database access, service provisioning, or placeholder secrets. Set
-`JOVIE_CODEX_SECRET_FREE=1` in that environment. The same setup wrapper then
-runs `scripts/codex-cloud-setup.mjs`, including in SessionStart, and does not
-enter the authenticated local setup or GBrain maintenance path.
+Without Doppler, Codex Cloud uses the frozen dependency bootstrap and
+the Codex Run action starts `pnpm dev:emulate`. In Claude Code remote sessions
+and Codex Cloud, `pnpm dev` selects the same command. Setup itself exits after
+preparing dependencies. Set `JOVIE_CODEX_SECRET_FREE=1` for cloud runners that
+do not set a session marker. Configured Doppler sessions retain the existing
+development command.
+
+Use a local Docker daemon with access to `postgres:17`. Each launch migrates
+a disposable database, seeds one artist and creates the Pro price from the
+canonical offer. Open the printed sign-up URL and read the email code at the
+printed Resend inbox. See [manual QA](apps/web/tests/e2e/README.md) for the
+checkout and chat steps. Stop with Ctrl-C to discard local state.
 
 Use this setup script for a published per-agent Codex Cloud environment that
 checks out Jovie. Run it from the checkout with Bash, Node, and npm available.
