@@ -40,9 +40,25 @@ export async function certifyProfileModeHistory(
   const expectMusicDock = async () => {
     await expect(surface).toHaveAttribute('data-dock', 'true');
     const width = page.viewportSize()?.width ?? 0;
+    const banner = page.getByTestId('profile-shell-banner');
+    let dockY = 0;
+    if (handle === 'unfazed') {
+      await expect(banner).toBeInViewport({ ratio: 1 });
+      await expect(banner.getByTestId('claim-banner-copy')).toBeVisible();
+      await expect(banner.getByTestId('claim-banner-cta')).toBeVisible();
+      const box = await banner.boundingBox();
+      if (!box) throw new Error('Missing unclaimed profile banner');
+      expect(box.y).toBe(0);
+      expect(box.height).toBeGreaterThan(0);
+      dockY = box.y + box.height;
+    } else if (handle === 'tim') {
+      await expect(banner).toBeHidden();
+    } else {
+      throw new Error(`Missing Music dock banner expectation for ${handle}`);
+    }
     await expect
       .poll(() => bar.boundingBox(), { message: 'Music tabs must dock on top' })
-      .toEqual({ x: 0, y: 0, width, height: 56 });
+      .toEqual({ x: 0, y: dockY, width, height: 56 });
     await expect(bar).toBeInViewport({ ratio: 1 });
     const artist = surface.getByTestId('profile-compact-artist');
     await expect(artist).toHaveCSS('opacity', '1');
@@ -61,7 +77,7 @@ export async function certifyProfileModeHistory(
       await button.click({ trial: true, timeout: 5_000 });
       const hit = await button.boundingBox();
       if (!hit) throw new Error(`${name} has no visible hit target`);
-      expect(hit, name).toMatchObject({ y: 4, height: 48 });
+      expect(hit, name).toMatchObject({ y: dockY + 4, height: 48 });
       expect(hit.width, name).toBeGreaterThanOrEqual(44);
       expect(hit.x, name).toBeGreaterThanOrEqual(edge);
       edge = hit.x + hit.width;
