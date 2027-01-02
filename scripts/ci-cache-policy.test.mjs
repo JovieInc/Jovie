@@ -216,3 +216,21 @@ test('hosted Chromium setup goes through the shared setup-playwright action', ()
     assert.doesNotMatch(workflow, /ms-playwright/, file);
   }
 });
+
+test('native pictures restore the Swift packages iOS CI saves and save none', () => {
+  const visual = read('.github/workflows/pr-visual-review.yml');
+  const inputs = workflow =>
+    workflow
+      .match(
+        /name: Restore Swift package cache\n[\s\S]*?\n( +with:\n[\s\S]*?restore-keys: \|\n.*)\n/
+      )?.[1]
+      .replace(/^ *#.*\n/gm, '');
+  assert.ok(inputs(visual));
+  // A cache is found only by the same paths and the same key.
+  assert.equal(inputs(visual), inputs(read('.github/workflows/ios-ci.yml')));
+  assert.doesNotMatch(visual, /actions\/cache\/save@/);
+  assert.match(
+    read('.github/scripts/pr-visual-native-capture.mjs'),
+    /'-clonedSourcePackagesDirPath',\n\s+'\.build\/ios-ci\/SourcePackages'/
+  );
+});
