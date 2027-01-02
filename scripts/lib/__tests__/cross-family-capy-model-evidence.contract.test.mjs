@@ -213,7 +213,8 @@ const issueComment = (createdAt, updatedAt) => ({
 });
 const old = '2026-12-31T19:59:59Z';
 const current = '2026-12-31T20:00:01Z';
-for (const [name, evidence, allowed] of [
+/** @type {Array<[string, Partial<Parameters<typeof evaluateCrossFamilyLaneAdmission>[0]>, boolean]>} */
+const evidenceCases = [
   [
     'an earlier same-head review',
     {
@@ -247,7 +248,8 @@ for (const [name, evidence, allowed] of [
     { inlineComments: [inline(OLD_HEAD)] },
     true,
   ],
-]) {
+];
+for (const [name, evidence, allowed] of evidenceCases) {
   test(`named exact-head review ${allowed ? 'ignores' : 'holds on'} ${name}`, () => {
     const verdict = evaluateCrossFamilyLaneAdmission({
       ...namedChange,
