@@ -1,0 +1,1 @@
+{"schema": "jovie-domain-expert-signoff-evidence/v1", "_comment": "Append-only expert sign-off evidence. Each data row pins verdict to domainId + artifactSha256 + expertId. Do not commit fabricated live verdicts.", "updatedAt": "2026-12-31"}

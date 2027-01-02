@@ -153,6 +153,35 @@
     "status": "dedicated"
    }
   },
+  "yc-agent": {
+   "name": "YC Agent (message.ycombinator.com)",
+   "kind": "external-agent",
+   "principals": {
+    "redacted": "(private: JovieInc/Ops jovie-private/canon/agent-identities.json)"
+   },
+   "credentials": [
+    {
+     "name": "(redacted)"
+    }
+   ],
+   "allowedActions": [
+    "(redacted)"
+   ],
+   "boundaries": [
+    "(redacted)"
+   ],
+   "auditTrail": [
+    "(redacted)"
+   ],
+   "owner": "summer",
+   "status": "active",
+   "mesh": {
+    "registered": false
+   },
+   "sharing": {
+    "status": "dedicated"
+   }
+  },
   "summer-improvement-loop": {
    "name": "Summer improvement loop (Managed Agents)",
    "kind": "agent",
