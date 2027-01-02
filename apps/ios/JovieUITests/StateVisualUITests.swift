@@ -29,6 +29,9 @@ final class StateVisualUITests: XCTestCase {
     XCTAssertTrue(open.waitForExistence(timeout: 8))
     open.tap()
     XCTAssertTrue(page.buttons["public-profile-retry"].waitForExistence(timeout: 8))
+    settle()
+    let words = page.staticTexts["Your page didn’t load"].firstMatch.frame
+    XCTAssertEqual(words.minY / page.frame.height, 0.6, accuracy: 0.03, "The words left their place")
     capture("failed-page", page)
   }
 

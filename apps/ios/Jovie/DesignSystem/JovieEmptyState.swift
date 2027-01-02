@@ -121,7 +121,10 @@ struct JovieEmptyState: View {
         // size and never in response to scrolling.
         let frame = proxy.frame(in: .global)
         Color.clear.onChange(of: CGPoint(x: frame.width, y: frame.minY), initial: true) { old, new in
-          if !settled || old.x != new.x { top = new.y }
+          // A page sliding up is first measured one whole screen too low.
+          if !settled || old.x != new.x {
+            top = new.y.truncatingRemainder(dividingBy: max(1, UIScreen.main.bounds.height))
+          }
         }
       }
     }
