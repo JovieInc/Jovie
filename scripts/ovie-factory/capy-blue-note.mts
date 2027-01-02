@@ -212,5 +212,5 @@ export function factoryFailureFingerprint(
   thread: string,
   askKey: string | null
 ) {
-  return `captain-watchdog-blue-${thread}-${askKey ?? 'none'}`;
+  return `ovie-factory-blue-${thread}-${askKey ?? 'none'}`;
 }

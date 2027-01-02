@@ -16,7 +16,7 @@ reports.
   (`openai/gpt-6.2-sol`), and the Capy and Linear calls are free.
 - **stop:** this is a permanent captain health signal. Exit review is on
   Dec 28 with the captains.
-- **blue notes:** `captain-watchdog-blue-note.mts` classifies Capy **Needs
+- **blue notes:** `capy-blue-note.mts` classifies Capy **Needs
   you** asks. Routine blockers (Gem loopback, Playwright WebKit 2287, Python
   venv, `QUEUE_FREEZE`, locked installs) get up to **two** auto-steer replies
   per ask key. True Tim Stops (paid Capy credits, secrets, outbound, prod data,

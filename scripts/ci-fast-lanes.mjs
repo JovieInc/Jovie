@@ -1255,7 +1255,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/observability-fingerprint.test.mjs',
   'scripts/logo-asset-normalization.test.mjs',
   'scripts/ops/firecrawl-crawl.test.mjs',
-  'scripts/ovie-factory/captain-watchdog.test.mts scripts/ovie-factory/captain-watchdog-blue-note.test.mts scripts/ovie-factory/dispatch.test.mts scripts/ovie-factory/circuit-breaker.test.mts scripts/ovie-factory/goal-loop.test.mts scripts/ovie-factory/captain-watchdog-run.test.mts',
+  'scripts/ovie-factory/captain-watchdog.test.mts scripts/ovie-factory/capy-blue-note.test.mts scripts/ovie-factory/dispatch.test.mts scripts/ovie-factory/circuit-breaker.test.mts scripts/ovie-factory/goal-loop.test.mts scripts/ovie-factory/captain-watchdog-run.test.mts',
   'scripts/performance-artifact-retention.test.mjs',
   'scripts/prebuild-install-dep0176.test.mjs',
   'scripts/public-benchmark/public-benchmark.test.mjs',

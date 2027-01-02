@@ -19,7 +19,7 @@ import {
   classifyBlueNote,
   factoryFailureFingerprint,
   MAX_BLUE_AUTO_STEERS,
-} from './captain-watchdog-blue-note.mts';
+} from './capy-blue-note.mts';
 
 export type Status =
   | 'working'

@@ -71,7 +71,7 @@ jobs:
             scripts/lib/remediation-resolution.mjs
             scripts/lib/remediation-signal.mjs
             scripts/lib/workflow-outcome-proof.mjs
-            scripts/ovie-factory/captain-watchdog-blue-note.mts
+            scripts/ovie-factory/capy-blue-note.mts
             scripts/ovie-factory/captain-watchdog-run.mts
             scripts/ovie-factory/captain-watchdog.json
             scripts/ovie-factory/captain-watchdog.mts

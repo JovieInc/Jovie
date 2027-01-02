@@ -269,7 +269,7 @@ test('factory_failure action delegates to the effect seam', async () => {
     reason: 'paid credits',
     message: null,
     factoryFailure: {
-      fingerprint: 'captain-watchdog-blue-JOVI-9-credits',
+      fingerprint: 'ovie-factory-blue-JOVI-9-credits',
       detail: 'detail',
       needsTim: true,
       severity: 'P0',
@@ -292,7 +292,7 @@ test('factory_failure action delegates to the effect seam', async () => {
     }
   );
   assert.deepEqual(done, ['JOVI-9: factory_failure emitted']);
-  assert.deepEqual(emitted, ['captain-watchdog-blue-JOVI-9-credits']);
+  assert.deepEqual(emitted, ['ovie-factory-blue-JOVI-9-credits']);
 });
 
 test('capy client reads threads, newest assistant message and sends queued messages', async () => {
