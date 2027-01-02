@@ -1,5 +1,4 @@
 'use client';
-// @coverage-via apps/web/components/features/admin/hud/OvieInbox.customer-voice-reply.test.tsx
 
 import { Textarea } from '@jovie/ui';
 import { useState } from 'react';
