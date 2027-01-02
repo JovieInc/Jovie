@@ -288,7 +288,13 @@ export function SmartLinkShell({
             )}
           >
             {centeredRelease && !artworkUrl ? (
-              <div className='release-horizon' aria-hidden='true' />
+              <div className='release-horizon' aria-hidden='true'>
+                <span className='release-horizon-glow' />
+                <span className='release-horizon-rim' />
+                <span className='release-horizon-dome' />
+                <span className='release-horizon-fade release-horizon-fade-left' />
+                <span className='release-horizon-fade release-horizon-fade-right' />
+              </div>
             ) : artworkViewTransitionName ? (
               <ViewTransition
                 name={artworkViewTransitionName}

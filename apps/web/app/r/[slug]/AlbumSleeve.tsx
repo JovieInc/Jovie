@@ -29,7 +29,7 @@ export function AlbumSleeve({
   const split = Math.ceil(songs.length / 2);
   return (
     <>
-      <p className='mt-1 text-sm leading-5 text-secondary-token tabular-nums'>
+      <p className='mt-1 text-sm leading-5 text-tertiary-token tabular-nums'>
         {summary.join(', ')}
       </p>
       {href &&

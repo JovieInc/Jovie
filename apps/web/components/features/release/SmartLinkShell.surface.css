@@ -95,16 +95,57 @@
   position: relative;
   overflow: hidden;
 }
-.release-horizon::before {
-  content: "";
+/* No-cover state (JOV-17957 review round 2): a dark dome whose top edge is a
+   thin bright horizon that fades at both ends, with the glow above it. Blur
+   and shadows only, no gradient functions. */
+.release-horizon-dome {
   position: absolute;
-  inset: 74% 10% auto;
-  height: 24%;
+  top: 72%;
+  left: 50%;
+  width: 220%;
+  height: 200%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background-color: var(--noir-ion-shell, #07080a);
+  filter: blur(2px);
+}
+.release-horizon-rim {
+  position: absolute;
+  top: 71.6%;
+  left: 50%;
+  width: 220%;
+  height: 200%;
+  transform: translateX(-50%);
   border-radius: 50%;
   box-shadow:
-    0 -2px 5px -2px var(--color-text-primary-token),
-    0 -14px 30px -6px var(--color-text-secondary-token);
-  filter: blur(3px);
+    0 -2px 4px -1px var(--color-text-primary-token),
+    0 -6px 16px -4px var(--color-text-primary-token);
+  filter: blur(1.5px);
+}
+.release-horizon-glow {
+  position: absolute;
+  top: 34%;
+  left: 24%;
+  width: 52%;
+  height: 38%;
+  border-radius: 50%;
+  background-color: var(--color-text-primary-token);
+  opacity: 0.14;
+  filter: blur(24px);
+}
+.release-horizon-fade {
+  position: absolute;
+  top: 73%;
+  width: 34%;
+  height: 30%;
+  background-color: var(--noir-ion-canvas, #030406);
+  filter: blur(14px);
+}
+.release-horizon-fade-left {
+  left: -10%;
+}
+.release-horizon-fade-right {
+  right: -10%;
 }
 .release-stage .smart-link-cover-light::before {
   top: var(--release-top);
@@ -199,7 +240,7 @@
   margin-top: -38px;
   height: 38px;
   font-size: 14px;
-  color: var(--color-text-secondary-token);
+  color: var(--color-text-tertiary-token);
 }
 .release-footer {
   display: flex;
@@ -210,7 +251,7 @@
   padding: 12px 20px max(8px, env(safe-area-inset-bottom));
   flex: none;
   font-size: 12px;
-  color: var(--color-text-secondary-token);
+  color: var(--color-text-tertiary-token);
 }
 .album-side {
   display: none;
