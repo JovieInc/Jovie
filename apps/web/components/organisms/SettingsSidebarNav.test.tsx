@@ -9,6 +9,7 @@ import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardData
 import { SidebarProvider } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
 import { userSettingsNavigation } from '@/features/dashboard/dashboard-nav/config';
+import { SettingsSection } from '@/features/dashboard/organisms/SettingsSection';
 import { AvailabilitySnapshotProvider } from '@/lib/availability/AvailabilitySnapshotProvider';
 import type { AvailabilitySnapshot } from '@/lib/availability/doors';
 import { AppFlagProvider } from '@/lib/flags/client';
@@ -69,10 +70,12 @@ function renderNav({
   stripeConnectEnabled = APP_FLAG_DEFAULTS.STRIPE_CONNECT_ENABLED,
   artistName,
   availability = {},
+  open = true,
 }: {
   stripeConnectEnabled?: boolean;
   artistName?: string;
   availability?: AvailabilitySnapshot;
+  open?: boolean;
 } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -99,12 +102,17 @@ function renderNav({
           }
         >
           <TooltipProvider>
-            <SidebarProvider>
+            <SidebarProvider open={open}>
               <AvailabilitySnapshotProvider snapshot={availability}>
-                <SettingsNavigation
-                  pathname={APP_ROUTES.SETTINGS_ACCOUNT}
-                  section='settings'
-                />
+                {open && (
+                  <SettingsNavigation
+                    pathname={APP_ROUTES.SETTINGS_ACCOUNT}
+                    section='settings'
+                  />
+                )}
+                <SettingsSection title='Account' id='account'>
+                  {null}
+                </SettingsSection>
               </AvailabilitySnapshotProvider>
             </SidebarProvider>
           </TooltipProvider>
@@ -297,4 +305,26 @@ describe('SettingsNavigation', () => {
     await userEvent.type(search, 'public profile');
     expect(within(nav).getAllByRole('link')).toEqual([originalLink]);
   });
+});
+
+it('offers every visible section by keyboard only when the sidebar is hidden', async () => {
+  const user = userEvent.setup();
+  const shown = renderNav({ stripeConnectEnabled: true });
+  expect(screen.queryByRole('button', { name: 'Account' })).toBeNull();
+  const paths = screen
+    .getAllByRole('link')
+    .map(link => link.getAttribute('href'));
+  shown.unmount();
+  renderNav({ open: false, stripeConnectEnabled: true });
+  const button = screen.getByRole('button', { name: 'Account' });
+  button.focus();
+  await user.keyboard('{Enter}');
+  const items = await screen.findAllByRole('menuitem');
+  expect(items.map(item => item.getAttribute('href'))).toEqual(paths);
+  for (const [index, item] of items.entries()) {
+    if (index) await user.keyboard('{ArrowDown}');
+    expect(item).toHaveFocus();
+  }
+  await user.keyboard('{Escape}');
+  expect(button).toHaveFocus();
 });

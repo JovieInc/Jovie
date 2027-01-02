@@ -159,7 +159,7 @@ test.describe('Command palette — Cmd+K contract', () => {
   test('earns its top gap and keeps the selected row clear of the fade', async ({
     page,
   }) => {
-    // The idle live region must not reserve a band between the search divider
+    // The idle live region must not reserve a band between the search field
     // and the first group: the first heading sits on the same beat as every
     // later group, and keyboard selection always stays inside the list.
     await ensureSignedInUser(page);
@@ -187,8 +187,8 @@ test.describe('Command palette — Cmd+K contract', () => {
           const list = document.querySelector(
             '[aria-label="Command Palette Results"]'
           ) as HTMLElement;
-          const status = list.previousElementSibling as HTMLElement;
-          // The search field's own divider, above the results column.
+          const status = list.nextElementSibling as HTMLElement;
+          // The bottom of the search field.
           const divider =
             status.parentElement?.firstElementChild?.getBoundingClientRect()
               .bottom ?? list.getBoundingClientRect().top;
@@ -201,15 +201,14 @@ test.describe('Command palette — Cmd+K contract', () => {
           return {
             statusIdle: status.getAttribute('data-idle'),
             statusHeight: status.getBoundingClientRect().height,
-            // Every group sits one 4px beat below a rule: the first below the
-            // search divider, the rest below their own section hairline.
+            // Each group has the same top padding as the results list.
             firstGap:
               heading(sections[0]).getBoundingClientRect().top - divider,
             groupGap:
               sections[1] === undefined
                 ? null
                 : heading(sections[1]).getBoundingClientRect().top -
-                  (sections[1].getBoundingClientRect().top + 1),
+                  sections[1].getBoundingClientRect().top,
             fadeBottom: list.getAttribute('data-fade-bottom'),
             scrollTop: list.scrollTop,
             overflow: list.scrollHeight - list.clientHeight,
@@ -234,7 +233,7 @@ test.describe('Command palette — Cmd+K contract', () => {
       expect(idle.groupGap).not.toBeNull();
       expect(
         Math.abs(idle.firstGap - (idle.groupGap as number)),
-        `first group sits ${idle.firstGap}px below the search rule, later groups ${idle.groupGap}px below theirs`
+        `first group sits ${idle.firstGap}px below the input, later groups ${idle.groupGap}px below theirs`
       ).toBeLessThanOrEqual(1);
 
       if (idle.overflow > 0) {

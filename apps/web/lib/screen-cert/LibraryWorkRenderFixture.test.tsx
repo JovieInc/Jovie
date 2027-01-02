@@ -71,7 +71,7 @@ describe('Work render fixture for PR visual capture', () => {
     render(<LibraryWorkRenderFixture />);
     expect(
       within(screen.getByTestId('library-surface')).getByLabelText(
-        'Script · Needs review'
+        'Needs review'
       )
     ).toBeVisible();
     fireEvent.click(screen.getByText('Night Ferry script'));

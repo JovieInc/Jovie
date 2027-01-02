@@ -708,7 +708,7 @@ describe('LibrarySurface', () => {
     expect(within(cardButton).queryByText('3')).toBeNull();
   });
 
-  it('folds release and approval into one glyph on rows, tiles and filters (#10384)', async () => {
+  it('uses release state for row and tile glyphs while approval stays filterable (#10384)', async () => {
     renderLibrary([
       buildAsset({
         status: 'released',
@@ -731,19 +731,19 @@ describe('LibrarySurface', () => {
     const expectGlyphs = () => {
       expect(
         screen.getByTestId('library-status-glyph-release-1')
-      ).toHaveAccessibleName('Released · Not approved');
+      ).toHaveAccessibleName('Released');
       expect(
         screen.getByTestId('library-status-glyph-release-1')
       ).toHaveAttribute('data-status-glyph', 'done');
       expect(
         screen.getByTestId('library-status-glyph-release-2')
-      ).toHaveAccessibleName('Released · Needs review');
+      ).toHaveAccessibleName('Released');
       expect(
         screen.getByTestId('library-status-glyph-release-2')
-      ).toHaveAttribute('data-status-glyph', 'in_review');
+      ).toHaveAttribute('data-status-glyph', 'done');
       expect(
         screen.getByTestId('library-status-glyph-release-3')
-      ).toHaveAccessibleName('Draft · Approved');
+      ).toHaveAccessibleName('Draft');
     };
 
     expectGlyphs();
@@ -1890,7 +1890,7 @@ describe('LibrarySurface', () => {
 
     expect(
       screen.getByTestId('library-status-glyph-release-1')
-    ).toHaveAccessibleName('Released · Not approved');
+    ).toHaveAccessibleName('Released');
     expect(
       screen.getByTestId('library-catalog-length-release-1')
     ).toHaveTextContent('3:32');

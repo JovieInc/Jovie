@@ -1,7 +1,7 @@
 /* A centered column starts wherever the pane's width leaves it, often between
    grid lines. Trim it by at most 8px so both margins are whole 4px steps and it
    stays exactly centered. Browsers without round() keep the plain maximum. */
-.column {
+.surface [data-settings-layout-column="true"] {
   max-width: calc(
     100% -
     2 *

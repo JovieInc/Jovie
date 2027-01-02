@@ -57,6 +57,24 @@ function renderPalette(
 }
 
 describe('SharedCommandPalette InlinePalette', () => {
+  it('separates command groups with space only', () => {
+    render(
+      <PaletteList
+        sections={[navSection, partialSection]}
+        selectedIndex={0}
+        setSelectedIndex={vi.fn()}
+        commitIndex={vi.fn()}
+        emptyHint={null}
+        variant='cmdk'
+      />
+    );
+    const second = screen
+      .getByText('Releases')
+      .closest('[data-palette-section]');
+    expect(second).toHaveClass('mt-2');
+    expect(second).not.toHaveClass('border-t');
+  });
+
   it('omits the option when the search status supplies the feedback', () => {
     render(
       <PaletteList

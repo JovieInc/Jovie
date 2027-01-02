@@ -156,12 +156,12 @@ describe('LibrarySurface JOV-9022 footer and approval-archived glyph', () => {
     // its glyph keeps the release-status shape and names both axes — the
     // circled-X would read as an unexplained failed status (JOV-9022).
     const glyph = () => screen.getByTestId('library-status-glyph-release-1');
-    expect(glyph()).toHaveAccessibleName('Released · Approval archived');
+    expect(glyph()).toHaveAccessibleName('Released');
     expect(glyph()).toHaveAttribute('data-status-glyph', 'done');
 
     clickGridView();
 
-    expect(glyph()).toHaveAccessibleName('Released · Approval archived');
+    expect(glyph()).toHaveAccessibleName('Released');
     expect(glyph()).toHaveAttribute('data-status-glyph', 'done');
   });
 

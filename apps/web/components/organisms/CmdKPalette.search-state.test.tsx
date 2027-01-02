@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppFlagProvider } from '@/lib/flags/client';
+import { FetchDeadlineError } from '@/lib/queries/fetch';
 import type { UseArtistSearchQueryReturn } from '@/lib/queries/useArtistSearchQuery';
 import { CmdKPalette } from './CmdKPalette';
 
@@ -61,7 +62,28 @@ function palette(open = true) {
   return (
     <QueryClientProvider client={queryClient}>
       <AppFlagProvider initialFlags={{}}>
-        <CmdKPalette profileId='profile-1' open={open} onOpenChange={vi.fn()} />
+        <CmdKPalette
+          profileId='profile-1'
+          additionalSectionsAfter={[
+            {
+              id: 'recent-chats',
+              label: 'Recent chats',
+              items: [
+                {
+                  kind: 'entity',
+                  entity: {
+                    kind: 'track',
+                    id: 'thread:plan',
+                    label: 'Work plan',
+                    meta: { kind: 'track', subtitle: 'Yesterday' },
+                  },
+                },
+              ],
+            },
+          ]}
+          open={open}
+          onOpenChange={vi.fn()}
+        />
       </AppFlagProvider>
     </QueryClientProvider>
   );
@@ -131,7 +153,11 @@ describe('Cmd-K search feedback and recovery', () => {
     render(palette());
     search('Work');
     expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Retry Search' }));
+    expect(screen.getByText('Work plan')).toBeVisible();
+    expect(screen.getByRole('listbox').nextElementSibling).toHaveTextContent(
+      "Search didn't load"
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(mocks.artist.searchImmediate).toHaveBeenCalledExactlyOnceWith(
       'Work'
     );
@@ -143,7 +169,7 @@ describe('Cmd-K search feedback and recovery', () => {
     mocks.artist.state = 'error';
     const { rerender } = render(palette());
     search();
-    const retry = screen.getByRole('button', { name: 'Retry Search' });
+    const retry = screen.getByRole('button', { name: 'Try Again' });
     retry.focus();
     await userEvent.setup().keyboard('{Enter}');
     expect(mocks.artist.searchImmediate).toHaveBeenCalledOnce();
@@ -151,7 +177,7 @@ describe('Cmd-K search feedback and recovery', () => {
     mocks.artist.state = 'empty';
     rerender(palette());
     expect(
-      screen.queryByRole('button', { name: 'Retry Search' })
+      screen.queryByRole('button', { name: 'Try Again' })
     ).not.toBeInTheDocument();
     expect(screen.getByRole('combobox')).toHaveFocus();
   });
@@ -179,15 +205,55 @@ describe('Cmd-K search feedback and recovery', () => {
     mocks.artist.state = 'error';
     render(palette());
     search();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry Search' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(mocks.releases.refetch).toHaveBeenCalledOnce();
     expect(mocks.artist.searchImmediate).toHaveBeenCalledExactlyOnceWith(
       'qa-unfindable-6506'
     );
     expect(screen.getByRole('combobox')).toHaveValue('qa-unfindable-6506');
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Some results could not load.'
-    );
+    expect(screen.getByRole('status')).toHaveTextContent("Search didn't load");
+  });
+
+  it('keeps the query after a deadline and retries it without closing', async () => {
+    mocks.useRealArtistHook = true;
+    mocks.fetch
+      .mockRejectedValueOnce(new FetchDeadlineError())
+      .mockResolvedValueOnce([]);
+    render(palette());
+    search('Night ferry');
+    expect(await screen.findByText("Search didn't load")).toBeVisible();
+    expect(screen.getByRole('combobox')).toHaveValue('Night ferry');
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    await waitFor(() => expect(screen.getByText('No matches.')).toBeVisible());
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    expect(mocks.fetch.mock.calls[1]?.[0]).toBe(mocks.fetch.mock.calls[0]?.[0]);
+  });
+
+  it('retries the newest draft after reconnecting and keeps local commands above the notice', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get');
+    try {
+      render(palette());
+      online.mockReturnValue(false);
+      fireEvent(window, new Event('offline'));
+      search('Work');
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent("You're offline");
+      expect(screen.getByRole('listbox').nextElementSibling).toBe(status);
+      expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+      expect(screen.queryByText('No matches.')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Try Again' })).toBeNull();
+      search('Tasks');
+      expect(mocks.artist.search).not.toHaveBeenCalledWith('Tasks');
+      online.mockReturnValue(true);
+      fireEvent(window, new Event('online'));
+      await waitFor(() =>
+        expect(mocks.artist.search).toHaveBeenCalledWith('Tasks')
+      );
+      expect(screen.getByRole('combobox')).toHaveValue('Tasks');
+      expect(screen.queryByText("You're offline")).toBeNull();
+    } finally {
+      online.mockRestore();
+    }
   });
 
   it('prevents repeated retry while a failed source is already fetching', () => {
@@ -195,8 +261,8 @@ describe('Cmd-K search feedback and recovery', () => {
     mocks.releases.isFetching = true;
     render(palette());
     search();
-    expect(screen.getByRole('button', { name: 'Retry Search' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry Search' }));
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(mocks.releases.refetch).not.toHaveBeenCalled();
   });
 

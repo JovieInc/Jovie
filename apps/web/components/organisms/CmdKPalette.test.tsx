@@ -185,11 +185,9 @@ describe('CmdKPalette', () => {
       name: 'Command Palette Results',
     });
     expect(plane).toContainElement(results);
+    expect(results.nextElementSibling).toBe(screen.getByRole('status'));
     expect(results).toHaveClass('overflow-y-auto');
   });
-
-  // Layout contract (idle band, shared scroll-edge wiring) lives in
-  // CmdKPalette.layout.test.tsx.
 
   it('opens dialog mode with scrim and bounded width (MDF-011)', () => {
     render(<CmdKPalette profileId='profile-1' open onOpenChange={vi.fn()} />);

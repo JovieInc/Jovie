@@ -5,6 +5,11 @@
   padding-inline: 0;
 }
 
+/* Settings owns the title row inside the route pane. */
+.routeInset:has([data-testid="settings-shell-content"]) {
+  padding-inline: 0;
+}
+
 .canvas::after {
   content: "";
   position: absolute;

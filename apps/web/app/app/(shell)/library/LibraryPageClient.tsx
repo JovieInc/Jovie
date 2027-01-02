@@ -30,6 +30,7 @@ import type { LibraryMerchCard } from '@/lib/merch/types';
 import type { TeleprompterTakeSummary } from '@/lib/teleprompter/takes/contract';
 import type { PublicVideoListItem } from '@/lib/youtube-library/queries';
 import { ReleaseCatalogPageClient } from '../dashboard/releases/ReleaseCatalogPageClient';
+import { useWorkViews } from './useWorkViews';
 
 /**
  * The documents workspace (and the Tiptap editor under it) only renders when a
@@ -237,6 +238,11 @@ export function LibraryPageClient({
       }
     });
   };
+  const { indexed } = useWorkViews({
+    enabled: Boolean(documentId),
+    selected: stage,
+    onSelect: setMode,
+  });
   const stageTabs = (
     <div
       role='tablist'
@@ -268,7 +274,7 @@ export function LibraryPageClient({
 
   return (
     <div className='flex min-h-0 flex-1 flex-col'>
-      {documentId ? (
+      {documentId && !indexed ? (
         <div className='flex h-10 shrink-0 items-center gap-2 px-3'>
           {stageTabs}
         </div>
@@ -276,8 +282,12 @@ export function LibraryPageClient({
       {documentId ? (
         <div
           id='library-catalog-panel'
-          role='tabpanel'
-          aria-labelledby={`library-stage-${stage}-tab`}
+          {...(indexed
+            ? { role: 'region', 'aria-label': 'Work document' }
+            : {
+                role: 'tabpanel',
+                'aria-labelledby': `library-stage-${stage}-tab`,
+              })}
           className='flex min-h-0 flex-1'
         >
           <CreatorDocumentsWorkspace
@@ -294,12 +304,7 @@ export function LibraryPageClient({
           />
         </div>
       ) : (
-        <div
-          id='library-catalog-panel'
-          role='tabpanel'
-          aria-labelledby={`library-stage-${stage}-tab`}
-          className='flex min-h-0 flex-1'
-        >
+        <div className='flex min-h-0 flex-1'>
           <ReleaseCatalogPageClient
             view={catalogView}
             merchCards={merchCards}
