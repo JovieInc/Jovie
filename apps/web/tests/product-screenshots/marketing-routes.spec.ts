@@ -8,6 +8,7 @@ import { MARKETING_EXACT_ROUTE_VISUAL_QA_ENTRIES } from '@/lib/agent-os/visual-q
 import { SCREENSHOT_VIEWPORTS } from '@/lib/screenshots/registry';
 import { measureBufferedLayoutShifts } from '../helpers/cls-measurement';
 import { expectedMarketingDocumentPath } from '../helpers/marketing-document-path';
+import { publicFooterClearance } from '../helpers/public-footer-clearance';
 import {
   assertRegisteredQualityChecks,
   collectBrowserErrors,
@@ -277,6 +278,11 @@ test.describe('Marketing auth-entry prefetch boundary', () => {
     });
   }
 });
+
+test.describe(
+  'Public footer clearance · iPadOS 26.3 374pt window',
+  publicFooterClearance
+);
 
 test.describe('Public footer incremental content stability', () => {
   for (const viewport of [
