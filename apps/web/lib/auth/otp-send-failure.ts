@@ -17,6 +17,8 @@ import { OTP_SEND_PATH } from './otp-send-bot-check';
  * A send that timed out may still have gone out, and its code works. It gets
  * its own error code, so the form can open the code step instead of hiding it.
  *
+ * This needs the send awaited: `advanced.backgroundTasks` would answer first.
+ *
  * Only `sign-in` sends answer with the error. Better Auth sends the other
  * types to existing accounts only, so an error there would tell a stranger
  * which addresses have one.

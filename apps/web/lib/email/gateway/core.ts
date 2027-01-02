@@ -44,7 +44,7 @@ export type StreamSendResult =
       readonly status: 'error';
       readonly stream: EmailStream;
       readonly error: string;
-      /** The provider never answered: the email may still arrive. */
+      /** The provider never proved it did not send: the email may still arrive. */
       readonly mayHaveSent?: true;
     };
 
@@ -229,7 +229,8 @@ export async function runGateway(
           status: 'error',
           stream,
           error: sent.error,
-          ...(sent.delivery === 'unknown' && { mayHaveSent: true }),
+          ...(sent.delivery !== 'refused' &&
+            sent.delivery !== 'not-sent' && { mayHaveSent: true }),
         },
     email.fromDomain,
     sent

@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { trackFunnelStep } from '@/lib/analytics/signup-funnel-client';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
 import { submitEmail } from './email-code-send.fixture';
 
@@ -50,6 +51,24 @@ describe('EmailCodeAuthForm when the code email fails (JOV-17917)', () => {
       'Your code is taking longer than usual. Check your email, or send a new one.'
     );
     await waitFor(() => expect(currentStep()).toBe('code'));
+    expect(screen.getByText(/enter the code for/i)).toBeVisible();
+    expect(screen.queryByText(/code sent to/i)).toBeNull();
+    expect(trackFunnelStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'error',
+        reason: 'otp_send_unconfirmed',
+      })
+    );
+  });
+
+  it('says the code was sent once a second send is confirmed', async () => {
+    await sendFailsWith({ status: 503, code: 'OTP_SEND_UNCONFIRMED' });
+    sendVerificationOtp.mockResolvedValueOnce({ data: {}, error: null });
+    fireEvent.click(
+      await screen.findByRole('button', { name: /resend verification code/i })
+    );
+    expect(await screen.findByText(/enter the code sent to/i)).toBeVisible();
+    expect(screen.queryByText(/taking longer than usual/i)).toBeNull();
   });
 
   it('stays on the email step when the code email failed', async () => {

@@ -1,15 +1,19 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { submitCode } from '@/components/features/auth/email-code-send.fixture';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import { OnboardingSaveStep } from './OnboardingSaveStep';
 import { savePreview } from './onboardingChatHelpers';
 
-const sendVerificationOtp = vi.hoisted(() => vi.fn());
+const { sendVerificationOtp, verifyOtp } = vi.hoisted(() => ({
+  sendVerificationOtp: vi.fn(),
+  verifyOtp: vi.fn(),
+}));
 
 vi.mock('@/lib/auth/client', () => ({
   authClient: {
     emailOtp: { sendVerificationOtp },
-    signIn: { social: vi.fn(), emailOtp: vi.fn() },
+    signIn: { social: vi.fn(), emailOtp: verifyOtp },
     oneTap: vi.fn(),
     $store: { notify: vi.fn() },
   },
@@ -62,6 +66,24 @@ it('says the code is late, and offers another at once, when the send was not con
   expect(screen.getAllByText(/taking longer than usual/i)).toHaveLength(1);
   expect(screen.queryByText(/We sent a code/)).toBeNull();
   expect(resend()).toBeEnabled();
+});
+
+it('replaces an old wrong-code message when the next send is not confirmed', async () => {
+  sendVerificationOtp.mockResolvedValue({
+    data: null,
+    error: { status: 503, code: 'OTP_SEND_UNCONFIRMED' },
+  });
+  await askForCode();
+  verifyOtp.mockResolvedValueOnce({
+    data: null,
+    error: { status: 400, code: 'INVALID_OTP' },
+  });
+  await submitCode('123456');
+  expect(await screen.findByText(/didn’t match/)).toBeVisible();
+  fireEvent.click(resend());
+  await waitFor(() => expect(sendVerificationOtp).toHaveBeenCalledTimes(2));
+  expect(await screen.findByText(/taking longer than usual/i)).toBeVisible();
+  expect(screen.queryByText(/didn’t match/)).toBeNull();
 });
 
 it('says the code was sent, and waits before another, when it was', async () => {

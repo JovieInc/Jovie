@@ -462,7 +462,8 @@ it('accepts the approved invoice purpose with transactional replies', async () =
 it.each([
   ['unknown' as const, true],
   ['refused' as const, undefined],
-  [undefined, undefined],
+  ['not-sent' as const, undefined],
+  [undefined, true],
 ])(
   'marks a failed send that may still arrive (%s)',
   async (delivery, mayHaveSent) => {

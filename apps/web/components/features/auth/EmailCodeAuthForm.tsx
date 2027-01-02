@@ -86,6 +86,7 @@ export function EmailCodeAuthForm({
     [inSetup]
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const codePage = savePage?.page.step === 'code' ? savePage.page : null;
   const [resendCooldown, setResendCooldown] = useResendCooldown(
     codePage?.unconfirmed ? undefined : codePage?.sent
@@ -145,28 +146,33 @@ export function EmailCodeAuthForm({
           });
         if (sendError) throw sendError;
 
+        setUnconfirmed(false);
         setCode('');
         savePage?.sent(trimmedEmail);
         setStep('code');
         setResendCooldown(RESEND_COOLDOWN_SECONDS);
       } catch (error) {
         setErrorMessage(getSendErrorMessage(error));
-        if (isSendUnconfirmed(error)) {
-          // Setup says so under its own heading, which outlives this step.
-          if (savePage) setErrorMessage(null);
-          setCode('');
-          savePage?.sent(trimmedEmail, true);
-          setStep('code');
-          return;
-        }
+        const mayArrive = isSendUnconfirmed(error);
+        // Both count as a send error, each under its own reason: a code that
+        // arrives late still moves the funnel on.
         if (isSignupFunnel) {
           trackFunnelStep({
             funnel: 'artist_signup',
             step: 'auth_start',
             outcome: 'error',
             surface: 'signup',
-            reason: 'otp_send_failed',
+            reason: mayArrive ? 'otp_send_unconfirmed' : 'otp_send_failed',
           });
+        }
+        if (mayArrive) {
+          setUnconfirmed(true);
+          // Setup says so under its own heading, which outlives this step.
+          if (savePage) setErrorMessage(null);
+          setCode('');
+          savePage?.sent(trimmedEmail, true);
+          setStep('code');
+          return;
         }
         logger.warn(
           'Email OTP send failed',
@@ -347,7 +353,7 @@ export function EmailCodeAuthForm({
           <p
             className={`text-app text-secondary-token ${align === 'left' ? 'text-left' : 'text-center'}`}
           >
-            Enter the code sent to
+            {unconfirmed ? 'Enter the code for' : 'Enter the code sent to'}
             <span
               data-auth-email-address
               title={emailAddress.trim()}

@@ -141,6 +141,17 @@ describe('Better Auth independent Ovie origin integration', () => {
     ).toBe('https://jovie-timwhite-jovie.vercel.app/api/auth');
   });
 
+  it('waits for the code email, so a failed send can be shown (JOV-17917)', async () => {
+    await import('./better-auth');
+    const options = mocks.betterAuth.mock.calls[0]![0];
+    // With a background task handler Better Auth answers before the send ends,
+    // and otp-send-failure.ts never sees the failure.
+    expect(options.advanced?.backgroundTasks).toBeUndefined();
+    expect(options.plugins?.map(plugin => plugin.id)).toContain(
+      'jovie-otp-send-failure'
+    );
+  });
+
   it('binds production passkeys to jov.ie, not the plugin localhost fallback', async () => {
     await import('./better-auth');
     const options = mocks.betterAuth.mock.calls[0]![0];

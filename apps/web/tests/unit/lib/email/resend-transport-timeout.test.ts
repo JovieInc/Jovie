@@ -65,8 +65,9 @@ describe('Resend transport send budget', () => {
   it.each([
     ['a dropped connection', null, 'unknown'],
     ['a gateway error', 502, 'unknown'],
-    ['a refused address', 422, undefined],
-    ['a rate limit', 429, undefined],
+    ['a send already in flight', 409, 'unknown'],
+    ['a refused address', 422, 'refused'],
+    ['a rate limit', 429, 'refused'],
   ])(
     'says what %s proves about the email',
     async (_case, statusCode, delivery) => {
@@ -78,8 +79,7 @@ describe('Resend transport send budget', () => {
         '@/lib/email/gateway/resend-transport'
       );
       const result = await resendTransport.send(email);
-      expect(result).toMatchObject({ ok: false, error: 'No.' });
-      expect('delivery' in result ? result.delivery : undefined).toBe(delivery);
+      expect(result).toEqual({ ok: false, error: 'No.', delivery });
     }
   );
 

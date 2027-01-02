@@ -46,11 +46,18 @@ export interface EmailTransport {
 export const RESEND_SEND_TIMEOUT_MS = 8_000;
 
 /**
- * Resend's 4xx answers are clear refusals. A dropped connection or a 5xx says
- * nothing about the email, which may already be on its way.
+ * What a Resend error proves. A dropped connection or a 5xx says nothing about
+ * the email. Nor does a 409: the same idempotency key is still in flight. The
+ * other 4xx answers are `refused`, and not `not-sent`, which would also hand
+ * the email to the backup provider.
  */
-function isClearRefusal(statusCode: number | null | undefined): boolean {
-  return statusCode != null && statusCode >= 400 && statusCode < 500;
+function deliveryAfter(statusCode: number | null | undefined): FailedDelivery {
+  const refused =
+    statusCode != null &&
+    statusCode >= 400 &&
+    statusCode < 500 &&
+    statusCode !== 409;
+  return refused ? 'refused' : 'unknown';
 }
 
 let client: Resend | null = null;
@@ -89,8 +96,11 @@ export const resendTransport: EmailTransport = {
       delivery: 'unknown',
       error: `Resend send timed out after ${RESEND_SEND_TIMEOUT_MS}ms`,
     });
+    let started = false;
     try {
-      const response = await getClient().emails.send(request, {
+      const resend = getClient();
+      started = true;
+      const response = await resend.emails.send(request, {
         signal,
         ...(email.idempotencyKey && { idempotencyKey: email.idempotencyKey }),
       });
@@ -101,7 +111,7 @@ export const resendTransport: EmailTransport = {
         return {
           ok: false,
           error: message,
-          ...(!isClearRefusal(statusCode) && { delivery: 'unknown' }),
+          delivery: deliveryAfter(statusCode),
         };
       }
       return { ok: true, messageId: response.data?.id ?? null };
@@ -109,6 +119,7 @@ export const resendTransport: EmailTransport = {
       if (signal.aborted) return timedOut();
       return {
         ok: false,
+        delivery: started ? 'unknown' : 'refused',
         error: error instanceof Error ? error.message : 'Unknown Resend error',
       };
     }
