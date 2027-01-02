@@ -1,17 +1,5 @@
-/**
- * Pure selection for a no-spend public-link lead list.
- *
- * The research script fetches pages and passes them here. This module does
- * not fetch, does not insert leads, and does not approve or send outreach.
- */
-
 import type { ObservedPublicLinkPage } from '@/lib/leads/public-link-observation';
 import { qualifyObservedPublicLink } from '@/lib/leads/public-link-observation';
-import {
-  parseLayloProfile,
-  parseLinktreeAccount,
-  parseSmartLinkHtml,
-} from '@/lib/leads/public-link-page-parsers';
 
 const DSP_ROOTS = [
   'spotify.com',
@@ -53,11 +41,6 @@ export interface PublicLinkListLead {
 }
 
 export type PublicLinkDropCounts = Record<string, number>;
-
-export type PublicPageRead = (
-  url: string,
-  budget: { left: number }
-) => Promise<string | null>;
 
 export interface PublicLinkListPayload {
   readonly issue: 'JOV-12541';
@@ -337,89 +320,6 @@ export function renderPublicLinkList(payload: PublicLinkListPayload): string {
   );
 }
 
-export async function collectLayloProfiles(
-  urls: readonly string[],
-  budget: { left: number },
-  built: PublicLinkListLead[],
-  seen: Set<string>,
-  dropped: PublicLinkDropCounts,
-  read: PublicPageRead,
-  observedAt: string
-): Promise<void> {
-  await mapPool(urls, 4, async url => {
-    const handle = url.split('/').filter(Boolean).at(-1);
-    if (!handle) return;
-    const profileRaw = await read(
-      `https://d21i0hc4hl3bvt.cloudfront.net/${handle}/profile.json`,
-      budget
-    );
-    if (!profileRaw) return bumpDrop(dropped, 'fetch_failed');
-    const profile = parseJsonValue(profileRaw);
-    const userId = stringAt(profile, 'user', 'id');
-    const userRaw = userId
-      ? await read(
-          `https://d3oyaxbt9vo0fg.cloudfront.net/users/${userId}.json`,
-          budget
-        )
-      : null;
-    considerPublicLink(
-      parseLayloProfile(
-        profile,
-        userRaw ? parseJsonValue(userRaw) : null,
-        url,
-        observedAt
-      ),
-      built,
-      seen,
-      dropped
-    );
-  });
-}
-
-export async function collectSmartLinkPages(
-  urls: readonly string[],
-  budget: { left: number },
-  built: PublicLinkListLead[],
-  seen: Set<string>,
-  dropped: PublicLinkDropCounts,
-  read: PublicPageRead,
-  observedAt: string
-): Promise<void> {
-  await mapPool(urls, 4, async url => {
-    const html = await read(url, budget);
-    if (!html) return bumpDrop(dropped, 'fetch_failed');
-    considerPublicLink(
-      parseSmartLinkHtml(html, url, observedAt),
-      built,
-      seen,
-      dropped
-    );
-  });
-}
-
-export async function collectLinktreeHandles(
-  handles: readonly string[],
-  budget: { left: number },
-  built: PublicLinkListLead[],
-  seen: Set<string>,
-  dropped: PublicLinkDropCounts,
-  read: PublicPageRead,
-  observedAt: string
-): Promise<void> {
-  await mapPool(handles, 4, async handle => {
-    const html = await read(`https://linktr.ee/${handle}`, budget);
-    if (!html) return bumpDrop(dropped, 'fetch_failed');
-    const account = linktreeAccount(html);
-    if (!account) return bumpDrop(dropped, 'unparsed');
-    considerPublicLink(
-      parseLinktreeAccount(account, `https://linktr.ee/${handle}`, observedAt),
-      built,
-      seen,
-      dropped
-    );
-  });
-}
-
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object'
     ? (value as Record<string, unknown>)
@@ -434,22 +334,4 @@ function isDsp(url: string, pageUrl: string): boolean {
   } catch {
     return false;
   }
-}
-
-async function mapPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  worker: (item: T) => Promise<void>
-): Promise<void> {
-  let index = 0;
-  async function run(): Promise<void> {
-    while (index < items.length) {
-      const current = items[index];
-      index += 1;
-      if (current !== undefined) await worker(current);
-    }
-  }
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, items.length) }, () => run())
-  );
 }

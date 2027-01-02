@@ -29,7 +29,7 @@ export const PUBLIC_REQUALIFICATION_SCOPE =
 export const PUBLIC_REQUALIFICATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Bump when derived public fit inputs change so old receipts stay immutable. */
 export const PUBLIC_REQUALIFICATION_FIT_INPUT_VERSION =
-  'public-fit-inputs/v3' as const;
+  'public-fit-inputs/v4' as const;
 
 /**
  * Public DSP signals mirror the existing fit-scoring service's supported
@@ -108,8 +108,6 @@ export interface PublicLeadRecord {
   fitScoreBreakdown: Record<string, unknown> | null;
   status: PublicLeadStatus;
   disqualificationReason: string | null;
-  spotifyPopularity: number | null;
-  spotifyFollowers: number | null;
   releaseCount: number | null;
   latestReleaseDate: Date | null;
   priorityScore: number | null;
@@ -133,8 +131,6 @@ export interface PublicLeadUpdate {
   signalSnapshot: LeadSignalSnapshot;
   fitScore: number;
   fitScoreBreakdown: Record<string, unknown>;
-  spotifyPopularity: number | null;
-  spotifyFollowers: number | null;
   releaseCount: number | null;
   latestReleaseDate: Date | null;
   priorityScore: number | null;
@@ -171,8 +167,6 @@ export interface PublicCandidateObservation {
     status: SpotifyLeadEnrichment['status'];
     reason: string | null;
     artistId: string | null;
-    popularity: number | null;
-    followers: number | null;
     genres: string[];
     releaseCount: number | null;
     latestReleaseDate: string | null;
@@ -299,8 +293,6 @@ function publicSpotify(
     status: enrichment.status,
     reason: enrichment.reason ?? null,
     artistId: enrichment.artistId,
-    popularity: enrichment.spotifyPopularity,
-    followers: enrichment.spotifyFollowers,
     genres: [...enrichment.spotifyGenres].sort(), // NOSONAR (typescript:S2871) - Canonical digest order is locale-independent ECMAScript code-unit order.
     releaseCount: enrichment.releaseCount,
     latestReleaseDate: enrichment.latestReleaseDate?.toISOString() ?? null,
@@ -360,9 +352,6 @@ export function buildPublicRun(input: {
       hasContactEmail: false,
       hasTrackingPixels: input.qualification.hasTrackingPixels,
     }),
-    spotifyPopularity: input.spotify.spotifyPopularity,
-    genres: input.spotify.spotifyGenres,
-    latestReleaseDate: input.spotify.latestReleaseDate,
     hasAppleMusicId: dspSignals.hasAppleMusicId,
     hasSoundCloudId: dspSignals.hasSoundCloudId,
     dspPlatformCount: dspSignals.dspPlatformCount,
@@ -377,12 +366,12 @@ export function buildPublicRun(input: {
     hasRepresentation: input.existingRepresentation,
     bio: input.qualification.bio,
   });
+  const { spotifyPopularity: _audience, ...publicBreakdown } =
+    fitResult.breakdown;
   const decisionDigest = sha256({
     sourceRevision,
     fitScore: fitResult.score,
-    fitScoreBreakdown: stableDecisionBreakdown(
-      fitResult.breakdown as unknown as Record<string, unknown>
-    ),
+    fitScoreBreakdown: stableDecisionBreakdown(publicBreakdown),
     preflightReadiness: {
       experimentId: evidence.experimentId,
       rubricId: evidence.rubricId,
@@ -393,7 +382,7 @@ export function buildPublicRun(input: {
     },
   });
   const fitScoreBreakdown = {
-    ...fitResult.breakdown,
+    ...publicBreakdown,
     meta: {
       ...fitResult.breakdown.meta,
       source: 'public-requalification',

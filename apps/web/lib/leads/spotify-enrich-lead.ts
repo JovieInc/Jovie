@@ -27,8 +27,6 @@ export type SpotifyLeadEnrichmentStatus =
 export interface SpotifyLeadEnrichment {
   status: SpotifyLeadEnrichmentStatus;
   artistId: string | null;
-  spotifyPopularity: number | null;
-  spotifyFollowers: number | null;
   spotifyGenres: string[];
   releaseCount: number | null;
   latestReleaseDate: Date | null;
@@ -56,8 +54,6 @@ function skipped(reason: string): SpotifyLeadEnrichment {
   return {
     status: 'skipped',
     artistId: null,
-    spotifyPopularity: null,
-    spotifyFollowers: null,
     spotifyGenres: [],
     releaseCount: null,
     latestReleaseDate: null,
@@ -145,6 +141,7 @@ export async function spotifyEnrichLead(
 
         const albumsUrl = `${SPOTIFY_API_BASE}/artists/${artistId}/albums?include_groups=album,single&limit=50`;
         const albumsRes = await fetch(albumsUrl, {
+          redirect: 'error',
           headers: { Authorization: `Bearer ${token}` },
           signal: AbortSignal.timeout(10000),
         });
@@ -185,15 +182,12 @@ export async function spotifyEnrichLead(
         const priorityScore = albumsAvailable
           ? computePriorityScore({
               releaseCount: releaseCount ?? 0,
-              spotifyPopularity: artist.popularity,
               latestReleaseDate,
             })
           : null;
         const result: SpotifyLeadEnrichment = {
           status: albumsAvailable ? 'enriched' : 'partial',
           artistId,
-          spotifyPopularity: artist.popularity,
-          spotifyFollowers: artist.followerCount,
           spotifyGenres: [...artist.genres].sort((a, b) => a.localeCompare(b)),
           releaseCount,
           latestReleaseDate,
@@ -205,8 +199,6 @@ export async function spotifyEnrichLead(
           await db
             .update(leads)
             .set({
-              spotifyPopularity: result.spotifyPopularity,
-              spotifyFollowers: result.spotifyFollowers,
               ...(albumsAvailable
                 ? {
                     releaseCount: result.releaseCount,
@@ -226,8 +218,6 @@ export async function spotifyEnrichLead(
 
         pipelineLog('enrich', 'Enrichment complete', {
           leadId,
-          popularity: result.spotifyPopularity,
-          followers: result.spotifyFollowers,
           releaseCount: result.releaseCount,
           priorityScore: result.priorityScore,
           persisted: shouldPersist,

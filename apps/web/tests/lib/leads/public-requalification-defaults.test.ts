@@ -67,8 +67,6 @@ const LEAD_ROW = {
   fitScoreBreakdown: null,
   status: 'discovered' as const,
   disqualificationReason: null,
-  spotifyPopularity: null,
-  spotifyFollowers: null,
   releaseCount: null,
   latestReleaseDate: null,
   priorityScore: null,
@@ -93,6 +91,7 @@ function qualification() {
     hasTrackingPixels: false,
     trackingPixelPlatforms: [],
     allLinks: [
+      { url: 'https://release.example/song', platformId: 'linkfire' },
       {
         url: 'https://open.spotify.com/artist/3z907l4sbiy6gyQ7BaWQlH',
         platformId: 'spotify',
@@ -108,8 +107,6 @@ function spotify() {
   return {
     status: 'enriched' as const,
     artistId: '3z907l4sbiy6gyQ7BaWQlH',
-    spotifyPopularity: 42,
-    spotifyFollowers: 1200,
     spotifyGenres: ['bedroom pop'],
     releaseCount: 4,
     latestReleaseDate: new Date('2026-08-01T00:00:00.000Z'),
@@ -143,6 +140,8 @@ describe('requalifyPublicLead default dependencies', () => {
 
     expect(result.candidateId).toBe('lead-db-1');
     expect(result.deduplicated).toBe(false);
+    expect(result.fitScore).toBe(60);
+    expect(result.fitScoreBreakdown).not.toHaveProperty('spotifyPopularity');
     expect(result.state).toBe('human_review');
     expect(mockQualifyLead).toHaveBeenCalledWith(
       'https://linktr.ee/rhirhimusic',

@@ -61,7 +61,7 @@ export interface BuyerPrescreenResult {
   readonly decision: 'pass' | 'fail';
   readonly score: number;
   readonly hardStop: PrescreenHardStop | null;
-  /** A replaced tool or enough budget evidence; false on any hard stop. */
+  /** Enough independent budget evidence; false on any hard stop. */
   readonly hasSpend: boolean;
   readonly signals: readonly BuyerSignal[];
   /** Human-readable, one line per signal or stop, strongest first. */
@@ -85,7 +85,7 @@ export interface BuyerPrescreenOptions {
 
 /** Minimum total score for a pass (spend evidence is also required). */
 export const PRESCREEN_PASS_SCORE = 25;
-/** Budget-only candidates (no replaced tool) need this much budget weight. */
+/** Minimum budget evidence independent of tool presence. */
 export const PRESCREEN_MIN_BUDGET_WEIGHT = 15;
 
 function hostOf(url: string): { host: string; path: string } | null {
@@ -229,7 +229,7 @@ export function prescreenBuyer(
     add(
       'link_in_bio_branding_removed',
       'replaced_tool',
-      'link-in-bio branding removed (paid plan likely, unconfirmed)',
+      'link-in-bio branding removed (plan unknown)',
       'branding'
     );
   if (releaseLinks.size >= 3)
@@ -258,15 +258,12 @@ export function prescreenBuyer(
   const budgetWeight = signals
     .filter(s => s.category === 'budget')
     .reduce((sum, s) => sum + s.weight, 0);
-  const hasSpend =
-    replacedTools.length > 0 || budgetWeight >= PRESCREEN_MIN_BUDGET_WEIGHT;
+  const hasSpend = budgetWeight >= PRESCREEN_MIN_BUDGET_WEIGHT;
   const passes =
     hasSpend && score >= (options.passScore ?? PRESCREEN_PASS_SCORE);
   const reasons = signals.map(s => `${s.reason} (+${s.weight})`);
   if (!hasSpend)
-    reasons.push(
-      'no spend signal: no replaced tool and too little budget evidence'
-    );
+    reasons.push('no spend signal: too little independent budget evidence');
   else if (!passes) reasons.push(`score ${score} below pass mark`);
 
   return {

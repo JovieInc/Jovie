@@ -44,6 +44,10 @@ vi.mock('drizzle-orm', () => ({
   eq: mockEq,
   ilike: mockIlike,
   or: mockOr,
+  sql: (strings: TemplateStringsArray, ...columns: unknown[]) => ({
+    expression: strings.join('?'),
+    columns,
+  }),
 }));
 
 vi.mock('@/lib/db', () => ({
@@ -55,6 +59,8 @@ vi.mock('@/lib/db/schema/leads', () => ({
     status: 'status',
     fitScore: 'fit-score',
     priorityScore: 'priority-score',
+    releaseCount: 'release-count',
+    latestReleaseDate: 'latest-release',
     displayName: 'display-name',
     createdAt: 'created-at',
     linktreeHandle: 'linktree-handle',
@@ -158,6 +164,23 @@ describe('GET /api/admin/leads', () => {
         createdAt: '2025-01-01T00:00:00.000Z',
       })
     );
+  });
+
+  it('ranks and projects releases without reading legacy audience rank', async () => {
+    const request = {
+      nextUrl: new URL(
+        'http://localhost/api/admin/leads?sortBy=priorityScore&sortOrder=desc'
+      ),
+    } as never;
+    expect((await GET(request)).status).toBe(200);
+    const projection = mockSelect.mock.calls[0][0];
+    expect(projection.priorityScore.columns).toEqual([
+      'release-count',
+      'latest-release',
+    ]);
+    expect(projection).not.toHaveProperty('spotifyPopularity');
+    expect(projection).not.toHaveProperty('spotifyFollowers');
+    expect(mockDesc).toHaveBeenCalledWith(projection.priorityScore);
   });
 
   it('returns 500 when lead enrichment columns are missing', async () => {

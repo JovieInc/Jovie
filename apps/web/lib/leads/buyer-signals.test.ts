@@ -20,30 +20,30 @@ describe('BUYER_SIGNAL_WEIGHTS', () => {
     expect(BUYER_SIGNAL_WEIGHTS).toMatchInlineSnapshot(`
       {
         "bandcamp_direct": 10,
-        "beehiiv": 10,
+        "beehiiv": 0,
         "brand_deals": 5,
-        "community": 25,
-        "distrokid_hyperfollow": 5,
-        "featurefm": 25,
-        "found_ee": 20,
-        "free_smart_link": 3,
-        "hypeddit": 10,
-        "kit": 15,
+        "community": 0,
+        "distrokid_hyperfollow": 0,
+        "featurefm": 0,
+        "found_ee": 0,
+        "free_smart_link": 0,
+        "hypeddit": 0,
+        "kit": 0,
         "label_backing": 15,
-        "laylo": 25,
-        "link_in_bio_branding_removed": 10,
-        "linkfire": 25,
-        "mailchimp": 15,
+        "laylo": 0,
+        "link_in_bio_branding_removed": 0,
+        "linkfire": 0,
+        "mailchimp": 0,
         "merch_store": 10,
         "multi_dsp": 5,
         "paid_ads_pixel": 15,
         "patreon": 10,
         "release_cadence": 10,
         "shopify_store": 15,
-        "show_co": 20,
-        "smarturl": 15,
+        "show_co": 0,
+        "smarturl": 0,
         "team_contact": 10,
-        "toneden": 20,
+        "toneden": 0,
         "touring": 15,
       }
     `);
@@ -60,13 +60,14 @@ describe('prescreenBuyer', () => {
           { url: 'https://ffm.to/new-single' },
           { url: 'https://laylo.com/fixture/drop' },
           { url: 'https://www.bandsintown.com/a/123' },
+          { url: 'https://fixture-merch.myshopify.com' },
         ],
       })
     );
     expect(result.decision).toBe('pass');
     expect(result.replacedTools).toEqual(['featurefm', 'laylo']);
-    expect(result.score).toBe(25 + 25 + 15);
-    expect(result.reasons[0]).toBe('Feature.fm smart links (+25)');
+    expect(result.score).toBe(15 + 15);
+    expect(result.reasons).toContain('Feature.fm smart links (+0)');
     expect(result.signals.map(s => s.id)).toContain('touring');
   });
 
@@ -127,7 +128,9 @@ describe('prescreenBuyer', () => {
       })
     );
     expect(result.replacedTools).toEqual(['featurefm']);
-    expect(result.decision).toBe('pass');
+    expect(result.decision).toBe('fail');
+    expect(result.score).toBe(0);
+    expect(result.hasSpend).toBe(false);
   });
 
   it('reads budget and music presence from link titles when there are no URLs', () => {
@@ -154,7 +157,7 @@ describe('prescreenBuyer', () => {
     );
     const ids = result.signals.map(s => s.id);
     expect(ids).toContain('release_cadence');
-    expect(result.score).toBe(10 + 10 + 3);
+    expect(result.score).toBe(10);
     expect(result.decision).toBe('fail');
   });
 
@@ -166,7 +169,8 @@ describe('prescreenBuyer', () => {
       'link_in_bio_branding_removed',
       'paid_ads_pixel',
     ]);
-    expect(withFlags.decision).toBe('pass');
+    expect(withFlags.decision).toBe('fail');
+    expect(withFlags.score).toBe(15);
     const unknown = prescreenBuyer(page({ hasTrackingPixels: null }));
     expect(unknown.signals).toEqual([]);
   });
@@ -216,6 +220,8 @@ describe('prescreenBuyer', () => {
       page({
         links: [
           { url: 'https://fixture.bandcamp.com/' },
+          { url: 'https://dice.fm/event/fixture' },
+          { url: 'https://fixture-merch.myshopify.com' },
           { url: 'https://laylo.com/fixture' },
         ],
       })
@@ -287,12 +293,18 @@ describe('prescreenBuyer', () => {
 
   it('treats a missing streaming link as unknown on a partial view', () => {
     const snippet = page({ links: [], text: 'Fixture | Linktree ffm.to/x' });
-    expect(prescreenBuyer(snippet).decision).toBe('pass');
+    expect(prescreenBuyer(snippet)).toMatchObject({
+      decision: 'fail',
+      score: 0,
+      hardStop: null,
+    });
     const titleOnly = page({ links: [], text: 'Fixture | Linktree laylo.com' });
     expect(prescreenBuyer(titleOnly).hardStop).toBe('no_music_presence');
-    expect(prescreenBuyer(titleOnly, { pageSeenInFull: false }).decision).toBe(
-      'pass'
-    );
+    expect(prescreenBuyer(titleOnly, { pageSeenInFull: false })).toMatchObject({
+      decision: 'fail',
+      score: 0,
+      hardStop: null,
+    });
   });
 
   it('ignores lookalike hosts', () => {

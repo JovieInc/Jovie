@@ -29,6 +29,7 @@ import {
   sortLinks,
 } from '@/lib/leads/public-requalification-contract';
 import { type QualificationResult, qualifyLead } from '@/lib/leads/qualify';
+import { releasePriority } from '@/lib/leads/release-priority';
 import {
   type SpotifyLeadEnrichment,
   spotifyEnrichLead,
@@ -142,8 +143,6 @@ function buildLeadUpdate(input: {
     signalSnapshot: snapshot,
     fitScore: input.run.fitScore,
     fitScoreBreakdown: input.run.fitScoreBreakdown,
-    spotifyPopularity: input.spotify.spotifyPopularity,
-    spotifyFollowers: input.spotify.spotifyFollowers,
     releaseCount: input.spotify.releaseCount,
     latestReleaseDate: input.spotify.latestReleaseDate,
     priorityScore: input.spotify.priorityScore,
@@ -193,11 +192,9 @@ const publicLeadSelection = {
   fitScoreBreakdown: leads.fitScoreBreakdown,
   status: leads.status,
   disqualificationReason: leads.disqualificationReason,
-  spotifyPopularity: leads.spotifyPopularity,
-  spotifyFollowers: leads.spotifyFollowers,
   releaseCount: leads.releaseCount,
   latestReleaseDate: leads.latestReleaseDate,
-  priorityScore: leads.priorityScore,
+  priorityScore: releasePriority(),
   hasRepresentation: leads.hasRepresentation,
 } as const;
 

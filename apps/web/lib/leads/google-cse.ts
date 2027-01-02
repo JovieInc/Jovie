@@ -148,6 +148,7 @@ async function searchSerpAPI(
 
   try {
     const response = await fetch(url.toString(), {
+      redirect: 'error',
       signal: controller.signal,
     });
     const data = (await response.json()) as SerpAPIResponse;
@@ -259,6 +260,7 @@ async function fetchExa(
 
   try {
     const response = await fetch('https://api.exa.ai/search', {
+      redirect: 'error',
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

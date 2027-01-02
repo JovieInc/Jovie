@@ -82,6 +82,7 @@ vi.mock('drizzle-orm', () => ({
   desc: mockDesc,
   eq: mockEq,
   gte: mockGte,
+  getTableColumns: (table: unknown) => table,
   isNotNull: mockIsNotNull,
   isNull: mockIsNull,
   lt: mockLt,

@@ -50,7 +50,7 @@ const results = [
   {
     link: 'https://linktr.ee/fixture_buyer',
     title: 'Fixture Buyer | Linktree',
-    snippet: 'New single ffm.to/fixture · Spotify · Tour dates',
+    snippet: 'New single ffm.to/fixture · Spotify · Tour dates and merch',
   },
   {
     link: 'https://linktr.ee/fixture_reach_only',
@@ -117,7 +117,7 @@ describe('runDiscovery buyer pre-screen', () => {
       queryCostShareUsd: 0.015,
     });
     expect(eventInsert[0].metadata.prescreenReasons).toContain(
-      'Feature.fm smart links (+25)'
+      'Feature.fm smart links (+0)'
     );
   });
 
@@ -140,9 +140,9 @@ describe('runDiscovery buyer pre-screen', () => {
   });
 
   it('credits a footprint the paid query quoted, on SerpAPI only', async () => {
-    const quoted = { ...keyword, query: 'site:linktr.ee "ffm.to"' };
+    const quoted = { ...keyword, query: 'site:linktr.ee "bandsintown.com"' };
     const { runDiscovery } = await import('@/lib/leads/discovery');
-    const reachOnly = [results[1]];
+    const reachOnly = [{ ...results[1], snippet: 'Spotify · Official merch' }];
 
     searchMock.mockResolvedValue({
       status: 'ok',

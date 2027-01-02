@@ -8,6 +8,7 @@ import { leadFunnelEvents, leads } from '@/lib/db/schema/leads';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getAppFlagValue } from '@/lib/flags/server';
 import { resolveLeadClaimToken } from '@/lib/leads/lead-claim-token';
+import { releasePriority } from '@/lib/leads/release-priority';
 import { readDogfoodGates } from './cold/dogfood-gate.server';
 import { createColdQueueDraftContextReader } from './cold/queue-draft.server';
 import { outboundTargetFromLead, readOutboundLedger } from './ledger.server';
@@ -99,8 +100,7 @@ export async function getOutboundQueue(
       claimTokenExpiresAt: leads.claimTokenExpiresAt,
       fitScore: leads.fitScore,
       fitScoreBreakdown: leads.fitScoreBreakdown,
-      priorityScore: leads.priorityScore,
-      spotifyFollowers: leads.spotifyFollowers,
+      priorityScore: releasePriority(),
       latestReleaseDate: leads.latestReleaseDate,
       discoveryQuery: leads.discoveryQuery,
       createdAt: leads.createdAt,
@@ -199,6 +199,7 @@ export async function getOutboundQueue(
           const dedupeKey = dedupeKeys.get(row.id) ?? null;
           const facts: OutboundLeadFacts = {
             ...row,
+            spotifyFollowers: null,
             certified: dedupeKey !== null && certified.has(dedupeKey),
             replied: replied.has(row.id),
             evidenceClasses: row.creatorProfileId

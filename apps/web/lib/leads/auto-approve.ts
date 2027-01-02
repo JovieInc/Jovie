@@ -7,7 +7,8 @@ import {
   eq,
   gte,
   isNotNull,
-  lt,
+  isNull,
+  ne,
   or,
 } from 'drizzle-orm';
 import {
@@ -23,6 +24,7 @@ import {
 import { captureError } from '@/lib/error-tracking';
 import { approveLead } from './approve-lead';
 import { pipelineLog, pipelineWarn } from './pipeline-logger';
+import { releaseOnlyLead } from './release-priority';
 
 export interface AutoApproveResult {
   skipped: boolean;
@@ -39,7 +41,6 @@ export interface AutoApproveResult {
  * - Requires fitScore >= autoIngestMinFitScore (default 60)
  * - Caps at autoIngestDailyLimit per day (default 10)
  * - Skips leads with representation (has manager/booking agent)
- * - Skips high-profile leads (>50k followers or >72 popularity)
  * - Skips leads with null fitScore (not yet scored)
  * - Skips artists held by the existing-relationship registry
  * - Resets daily counter at UTC midnight
@@ -94,9 +95,8 @@ export async function runAutoApprove(
     };
   }
 
-  // Query eligible leads: qualified, scored, not high-profile, no representation
   const eligibleLeads = await db
-    .select()
+    .select(releaseOnlyLead())
     .from(leads)
     .where(
       and(
@@ -105,12 +105,8 @@ export async function runAutoApprove(
         gte(leads.fitScore, settings.autoIngestMinFitScore),
         eq(leads.hasRepresentation, false),
         or(
-          lt(leads.spotifyFollowers, 50_001),
-          drizzleSql`${leads.spotifyFollowers} IS NULL`
-        ),
-        or(
-          lt(leads.spotifyPopularity, 73),
-          drizzleSql`${leads.spotifyPopularity} IS NULL`
+          isNull(leads.outreachRoute),
+          ne(leads.outreachRoute, 'manual_review')
         )
       )
     )

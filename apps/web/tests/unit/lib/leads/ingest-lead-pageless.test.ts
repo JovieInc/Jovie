@@ -302,10 +302,22 @@ describe('ingestLeadAsCreator for leads whose page is never read', () => {
       })
     );
 
-    expect(mocks.fetchFullExtractionProfile).toHaveBeenCalledWith(
-      true,
-      'https://laylo.com/novaray',
-      'novaray'
+    expect(mocks.fetchFullExtractionProfile).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(mocks.handleNewProfileIngest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        finalHandle: 'novaray',
+        displayName: 'Nova Ray',
+        extraction: expect.objectContaining({
+          links: [
+            {
+              url: 'https://laylo.com/novaray',
+              platformId: 'laylo',
+              sourcePlatform: 'laylo',
+            },
+          ],
+        }),
+      })
     );
     expect(mocks.searchArtists).not.toHaveBeenCalled();
   });
@@ -325,10 +337,22 @@ describe('ingestLeadAsCreator for leads whose page is never read', () => {
       })
     );
 
-    expect(mocks.fetchFullExtractionProfile).toHaveBeenCalledWith(
-      true,
-      'https://laylo.com/novaray',
-      'novaray'
+    expect(mocks.fetchFullExtractionProfile).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(mocks.handleNewProfileIngest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        finalHandle: 'novaray',
+        displayName: 'Nova Ray',
+        extraction: expect.objectContaining({
+          links: [
+            {
+              url: 'https://laylo.com/novaray',
+              platformId: 'laylo',
+              sourcePlatform: 'laylo',
+            },
+          ],
+        }),
+      })
     );
     expect(mocks.searchArtists).not.toHaveBeenCalled();
   });

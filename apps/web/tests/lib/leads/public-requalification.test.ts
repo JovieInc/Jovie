@@ -67,8 +67,6 @@ function spotify() {
   return {
     status: 'enriched' as const,
     artistId: '3z907l4sbiy6gyQ7BaWQlH',
-    spotifyPopularity: 42,
-    spotifyFollowers: 1200,
     spotifyGenres: ['bedroom pop'],
     releaseCount: 4,
     latestReleaseDate: new Date('2026-08-01T00:00:00.000Z'),
@@ -194,8 +192,6 @@ describe('requalifyPublicLead', () => {
       status: 'skipped' as const,
       reason: 'no_spotify_url',
       artistId: null,
-      spotifyPopularity: null,
-      spotifyFollowers: null,
       spotifyGenres: [],
       releaseCount: null,
       latestReleaseDate: null,

@@ -31,6 +31,7 @@ import {
   observePublicLinkPage,
   publicPageSignalSnapshot,
 } from '@/lib/leads/public-link-observation';
+import { releasePriority } from '@/lib/leads/release-priority';
 import { seedLeadFromUrl } from '@/lib/leads/url-intake';
 import { mapConcurrent } from '@/lib/utils/map-concurrent';
 import {
@@ -48,7 +49,7 @@ function toIsoStringOrNull(value: Date | null): string | null {
 
 function getLeadSortColumn(sortBy: string) {
   if (sortBy === 'fitScore') return leads.fitScore;
-  if (sortBy === 'priorityScore') return leads.priorityScore;
+  if (sortBy === 'priorityScore') return releasePriority();
   if (sortBy === 'displayName') return leads.displayName;
   return leads.createdAt;
 }
@@ -175,11 +176,9 @@ async function getHandler({ request }: OperatorRouteInput) {
           ingestedAt: leads.ingestedAt,
           rejectedAt: leads.rejectedAt,
           creatorProfileId: leads.creatorProfileId,
-          spotifyPopularity: leads.spotifyPopularity,
-          spotifyFollowers: leads.spotifyFollowers,
           releaseCount: leads.releaseCount,
           latestReleaseDate: leads.latestReleaseDate,
-          priorityScore: leads.priorityScore,
+          priorityScore: releasePriority(),
           emailInvalid: leads.emailInvalid,
           emailSuspicious: leads.emailSuspicious,
           emailInvalidReason: leads.emailInvalidReason,
@@ -212,8 +211,6 @@ async function getHandler({ request }: OperatorRouteInput) {
       hasTrackingPixels: item.hasTrackingPixels ?? false,
       trackingPixelPlatforms: item.trackingPixelPlatforms ?? [],
       musicToolsDetected: item.musicToolsDetected ?? [],
-      spotifyPopularity: item.spotifyPopularity ?? null,
-      spotifyFollowers: item.spotifyFollowers ?? null,
       releaseCount: item.releaseCount ?? null,
       priorityScore: item.priorityScore ?? null,
       createdAt: item.createdAt.toISOString(),

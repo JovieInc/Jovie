@@ -158,7 +158,7 @@ describe('qualifyFromSearchEvidence', () => {
   it('scores with the same pre-screen discovery uses', () => {
     const evidence = [
       tool('site:linktr.ee "ffm.to"'),
-      tool('site:linktr.ee "myshopify.com"'),
+      tool('site:linktr.ee "myshopify.com"', 'Tour dates'),
     ];
     const decision = qualifyFromSearchEvidence({
       handle: 'fixture_artist',
@@ -170,7 +170,7 @@ describe('qualifyFromSearchEvidence', () => {
         handle: 'fixture_artist',
         displayName: 'Fixture Artist',
         bio: null,
-        text: 'ffm.to myshopify.com',
+        text: 'ffm.to myshopify.com Tour dates',
         links: [],
       },
       { pageSeenInFull: false }
@@ -181,7 +181,7 @@ describe('qualifyFromSearchEvidence', () => {
       displayName: 'Fixture Artist',
       musicToolsDetected: ['featurefm'],
     });
-    expect(direct.score).toBe(40);
+    expect(direct.score).toBe(30);
   });
 
   it('labels a spend signal under the pass mark score_below_threshold', () => {

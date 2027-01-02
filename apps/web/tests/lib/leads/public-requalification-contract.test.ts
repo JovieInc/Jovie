@@ -47,8 +47,6 @@ function spotify(): SpotifyLeadEnrichment {
   return {
     status: 'enriched',
     artistId: 'artist123',
-    spotifyPopularity: 30,
-    spotifyFollowers: 900,
     spotifyGenres: ['indie pop'],
     releaseCount: 3,
     latestReleaseDate: new Date('2026-08-01T00:00:00.000Z'),
@@ -110,6 +108,9 @@ describe('public requalification contract', () => {
       'contactEmail'
     );
     expect(JSON.stringify(run)).not.toContain('private@example.com');
+    expect(run.publicObservation.spotify).not.toHaveProperty('popularity');
+    expect(run.fitScoreBreakdown).not.toHaveProperty('spotifyPopularity');
+    expect(run.publicObservation.spotify).not.toHaveProperty('followers');
     expect(run.sourceUrls).toEqual([
       'https://instagram.com/public.artist',
       'https://linktr.ee/publicartist',

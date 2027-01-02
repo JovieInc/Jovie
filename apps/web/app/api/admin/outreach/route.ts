@@ -29,6 +29,7 @@ import {
   processOutreachBatch,
 } from '@/lib/leads/outreach-batch';
 import { outreachApprovedWhere } from '@/lib/leads/outreach-eligible-status';
+import { releaseOnlyLead, releasePriority } from '@/lib/leads/release-priority';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
 import { outreachListQuerySchema } from '@/lib/validation/lead-schemas';
 
@@ -221,7 +222,7 @@ export async function GET(request: NextRequest) {
 
     // Sort
     const sortColumn =
-      sort === 'priorityScore' ? leads.priorityScore : leads.createdAt;
+      sort === 'priorityScore' ? releasePriority() : leads.createdAt;
     const orderBy = sortOrder === 'asc' ? asc(sortColumn) : desc(sortColumn);
 
     // Query data and count in parallel
@@ -232,7 +233,7 @@ export async function GET(request: NextRequest) {
     try {
       [rows, [totalRow], [pendingTotalRow]] = await Promise.all([
         db
-          .select()
+          .select(releaseOnlyLead())
           .from(leads)
           .where(whereClause)
           .orderBy(orderBy)
@@ -312,7 +313,11 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       {
-        items: rows,
+        items: rows.map(row => ({
+          ...row,
+          spotifyPopularity: undefined,
+          spotifyFollowers: undefined,
+        })),
         total: totalRow?.total ?? 0,
         pendingTotal: pendingTotalRow?.total ?? 0,
         page,

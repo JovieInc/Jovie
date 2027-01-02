@@ -8,20 +8,19 @@ export type BuyerSignalCategory = 'replaced_tool' | 'budget' | 'activity';
 
 /** Every weight the scorer uses, in one table so tests pin them. */
 export const BUYER_SIGNAL_WEIGHTS = {
-  // Paid-plan tools Jovie replaces (usage observed; paid plan likely).
-  featurefm: 25,
-  linkfire: 25,
-  laylo: 25,
-  community: 25,
-  toneden: 20,
-  show_co: 20,
-  found_ee: 20,
-  smarturl: 15,
-  mailchimp: 15,
-  kit: 15,
-  hypeddit: 10,
-  beehiiv: 10,
-  link_in_bio_branding_removed: 10,
+  featurefm: 0,
+  linkfire: 0,
+  laylo: 0,
+  community: 0,
+  toneden: 0,
+  show_co: 0,
+  found_ee: 0,
+  smarturl: 0,
+  mailchimp: 0,
+  kit: 0,
+  hypeddit: 0,
+  beehiiv: 0,
+  link_in_bio_branding_removed: 0,
   // Budget: money already moving through the artist's business.
   touring: 15,
   paid_ads_pixel: 15,
@@ -32,11 +31,11 @@ export const BUYER_SIGNAL_WEIGHTS = {
   patreon: 10,
   team_contact: 10,
   brand_deals: 5,
-  distrokid_hyperfollow: 5,
+  distrokid_hyperfollow: 0,
   // Activity: a live career, not spend on its own.
   release_cadence: 10,
   multi_dsp: 5,
-  free_smart_link: 3,
+  free_smart_link: 0,
 } as const;
 
 export type WeightId = keyof typeof BUYER_SIGNAL_WEIGHTS;
@@ -193,7 +192,7 @@ export const HOST_RULES: readonly HostRule[] = [
   {
     id: 'distrokid_hyperfollow',
     category: 'budget',
-    label: 'pays for DistroKid distribution',
+    label: 'uses DistroKid HyperFollow',
     hosts: ['distrokid.com'],
     path: /hyperfollow/i,
     releaseLink: true,

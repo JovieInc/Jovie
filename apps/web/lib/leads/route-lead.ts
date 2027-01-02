@@ -13,6 +13,7 @@ import {
 } from './lead-claim-token';
 import { detectRepresentation } from './management-filter';
 import { pipelineLog, pipelineWarn } from './pipeline-logger';
+import { releaseOnlyLead } from './release-priority';
 
 export interface RouteLeadResult {
   route: 'email' | 'dm' | 'both' | 'manual_review' | 'skipped';
@@ -24,7 +25,10 @@ export async function routeLead(leadId: string): Promise<RouteLeadResult> {
   pipelineLog('routing', 'Starting lead routing', { leadId });
 
   // 1. Fetch lead
-  const [lead] = await db.select().from(leads).where(eq(leads.id, leadId));
+  const [lead] = await db
+    .select(releaseOnlyLead())
+    .from(leads)
+    .where(eq(leads.id, leadId));
   if (!lead) {
     pipelineWarn('routing', 'Lead not found', { leadId });
     throw new Error(`Lead not found: ${leadId}`);
@@ -38,12 +42,6 @@ export async function routeLead(leadId: string): Promise<RouteLeadResult> {
   // 3. Management filter
   const repResult = detectRepresentation(lead.contactEmail, lead.bio);
 
-  // 4. High-profile check
-  const isHighProfile =
-    (lead.spotifyFollowers !== null && lead.spotifyFollowers > 50000) ||
-    (lead.spotifyPopularity !== null && lead.spotifyPopularity > 72);
-
-  // 5. Determine route
   let route: 'email' | 'dm' | 'both' | 'manual_review' | 'skipped';
 
   // Hard gate: an existing relationship never routes to email or DM, and
@@ -56,7 +54,12 @@ export async function routeLead(leadId: string): Promise<RouteLeadResult> {
     bio: lead.bio,
   });
 
-  if (relationship || isHighProfile || repResult.hasRepresentation) {
+  if (
+    relationship ||
+    lead.outreachRoute === 'manual_review' ||
+    lead.hasRepresentation ||
+    repResult.hasRepresentation
+  ) {
     route = 'manual_review';
   } else if (!emailResult.invalid && lead.hasInstagram) {
     route = 'both';
@@ -71,7 +74,6 @@ export async function routeLead(leadId: string): Promise<RouteLeadResult> {
   pipelineLog('routing', 'Route determined', {
     leadId,
     route,
-    isHighProfile,
     hasRepresentation: repResult.hasRepresentation,
     existingRelationship: Boolean(relationship),
     emailInvalid: emailResult.invalid,
@@ -113,8 +115,11 @@ export async function routeLead(leadId: string): Promise<RouteLeadResult> {
       emailInvalid: emailResult.invalid,
       emailSuspicious: emailResult.suspicious,
       emailInvalidReason: emailResult.reason,
-      hasRepresentation: relationship ? true : repResult.hasRepresentation,
-      representationSignal: relationship?.reason ?? repResult.signal,
+      hasRepresentation: Boolean(
+        relationship || lead.hasRepresentation || repResult.hasRepresentation
+      ),
+      representationSignal:
+        relationship?.reason ?? repResult.signal ?? lead.representationSignal,
       dmCopy,
       updatedAt: new Date(),
     })

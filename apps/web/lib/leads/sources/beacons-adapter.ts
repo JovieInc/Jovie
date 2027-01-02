@@ -7,11 +7,11 @@ import {
   detectBeaconsPaidTier,
   extractBeacons,
   extractBeaconsHandle,
-  fetchBeaconsDocument,
   isBeaconsUrl,
 } from '@/lib/ingestion/strategies/beacons';
 import { searchWebWithStatus } from '@/lib/leads/google-cse';
 import type { QualificationResult } from '@/lib/leads/qualify';
+import { createDisabledAdapterResult } from './qualification-helpers';
 import type { DiscoverySourceAdapter } from './types';
 
 function toRecord(value: unknown): Record<string, unknown> {
@@ -35,10 +35,7 @@ function extractInstagramHandle(url: string): string | null {
  * Beacons has no verification-badge signal, so `isLinktreeVerified` stays null.
  * No contact email is extracted (private-data path stays disabled here).
  */
-async function qualifyBeaconsProfile(
-  sourceUrl: string
-): Promise<QualificationResult> {
-  const html = await fetchBeaconsDocument(sourceUrl);
+export function qualifyStoredBeaconsProfile(html: string): QualificationResult {
   const extraction = extractBeacons(html);
   const hasPaidTier = detectBeaconsPaidTier(html);
 
@@ -115,19 +112,12 @@ export class BeaconsDiscoveryAdapter implements DiscoverySourceAdapter {
     return outcome.results.map(result => result.link).filter(isBeaconsUrl);
   }
 
-  async qualify(sourceUrl: string): Promise<QualificationResult> {
-    return qualifyBeaconsProfile(sourceUrl);
+  async qualify(_sourceUrl: string): Promise<QualificationResult> {
+    return createDisabledAdapterResult('beacons');
   }
 
-  async extractSignals(sourceUrl: string): Promise<Record<string, unknown>> {
-    const qualification = await qualifyBeaconsProfile(sourceUrl);
-    return {
-      sourcePlatform: qualification.sourcePlatform,
-      hasPaidTier: qualification.hasPaidTier,
-      hasTrackingPixels: qualification.hasTrackingPixels,
-      trackingPixelPlatforms: qualification.trackingPixelPlatforms,
-      musicToolsDetected: qualification.musicToolsDetected,
-    };
+  async extractSignals(_sourceUrl: string): Promise<Record<string, unknown>> {
+    return {};
   }
 
   normalizeIdentity(sourceUrl: string) {

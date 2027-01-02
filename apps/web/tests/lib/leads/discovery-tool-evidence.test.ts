@@ -106,7 +106,7 @@ describe('runDiscovery search-side tool evidence', () => {
         {
           link: 'https://linktr.ee/fixture_drops',
           title: 'Fixture Drops | Linktree',
-          snippet: 'New music every Friday',
+          snippet: 'New music every Friday · Tour dates and merch',
         },
       ])
     );
@@ -142,7 +142,7 @@ describe('runDiscovery search-side tool evidence', () => {
         {
           link: 'https://beacons.ai/fixtureband',
           title: 'Fixture Band | Beacons',
-          snippet: 'Our new single',
+          snippet: 'Our new single · Tour dates and merch',
         },
       ])
     );
