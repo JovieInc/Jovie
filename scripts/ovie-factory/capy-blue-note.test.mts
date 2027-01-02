@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type Captain, decide, emptyState } from './captain-watchdog.mts';
 import {
   blueNoteSteerMessage,
+  type Captain,
   classifyBlueNote,
+  decide,
+  emptyState,
   factoryFailureFingerprint,
   MAX_BLUE_AUTO_STEERS,
 } from './captain-watchdog.mts';
