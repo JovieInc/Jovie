@@ -60,10 +60,11 @@ export async function certifyProfileModeHistory(
       await expect(button).toBeInViewport({ ratio: 1 });
       await button.click({ trial: true, timeout: 5_000 });
       const hit = await button.boundingBox();
+      if (!hit) throw new Error(`${name} has no visible hit target`);
       expect(hit, name).toMatchObject({ y: 4, height: 48 });
-      expect(hit!.width, name).toBeGreaterThanOrEqual(44);
-      expect(hit!.x, name).toBeGreaterThanOrEqual(edge);
-      edge = hit!.x + hit!.width;
+      expect(hit.width, name).toBeGreaterThanOrEqual(44);
+      expect(hit.x, name).toBeGreaterThanOrEqual(edge);
+      edge = hit.x + hit.width;
       expect(edge, name).toBeLessThanOrEqual(width);
     }
   };

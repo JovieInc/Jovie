@@ -4787,9 +4787,14 @@ html:not(.dark) .smart-link-powered-by {
     --profile-glass-filter: blur(12px) saturate(1.7);
     --profile-dock-motion: 220ms cubic-bezier(0.4, 0, 0.2, 1);
 
-    & .profile-tabs,
-    &[data-dock] .profile-cover-chrome {
-      --spacing: 4px;
+    & .profile-tab-strip__grid,
+    & .profile-tabs > button {
+      height: 48px;
+    }
+
+    & .profile-tabs button svg {
+      width: 20px;
+      height: 20px;
     }
   }
 
@@ -4802,7 +4807,14 @@ html:not(.dark) .smart-link-powered-by {
       visibility: hidden;
     }
 
+    & .profile-cover-chrome {
+      padding-inline: 16px;
+    }
+
     & .profile-compact-artist {
+      width: 44px;
+      height: 44px;
+      padding-left: 4px;
       visibility: visible;
       pointer-events: auto;
       opacity: 1;
@@ -4813,6 +4825,8 @@ html:not(.dark) .smart-link-powered-by {
     }
 
     & .profile-compact-artist > :first-child {
+      width: 32px;
+      height: 32px;
       transform: translateX(-2px) scale(0.875);
     }
 
