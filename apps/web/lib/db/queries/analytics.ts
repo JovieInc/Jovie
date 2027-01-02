@@ -714,10 +714,7 @@ export async function getCanonicalCustomerLinkOutcome(
   return { count: Number(row?.count ?? 0), latestAt: row?.latest ?? null };
 }
 
-/**
- * Fans on an artist's list by the tracked link that brought them: confirmed,
- * and not opted out since. Links that brought nobody are absent.
- */
+/** Fans still on the list (confirmed, not opted out), by tracked link. */
 export async function linkJoins(
   creatorProfileId: string
 ): Promise<Map<string, number>> {
