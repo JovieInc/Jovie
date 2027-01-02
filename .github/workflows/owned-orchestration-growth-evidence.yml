@@ -47,6 +47,7 @@ jobs:
             scripts/lanes/cloud_lane_process.py
             scripts/lanes/cloud_lane_quarantine.py
             scripts/lanes/cloud_lane_state.py
+            scripts/lanes/queue_investigator.py
             scripts/lanes/throughput_sentinel.py
             scripts/lib/__tests__/owned-orchestration-classify.contract.test.mjs
             scripts/lib/owned-orchestration-classify.mjs
