@@ -17,6 +17,7 @@ import type { ProfileContentTab } from './nav/visible-profile-tabs';
 import {
   contentTop,
   findScroller,
+  paneFoldScroll,
   paneIndexOf,
   scrollsSideways,
 } from './profile-tab-panes-geometry';
@@ -119,13 +120,7 @@ export function ProfileTabPanes({
   const foldScroll = useCallback(() => {
     const track = trackRef.current;
     const root = scroller();
-    if (!track || !root) return 0;
-    const strip = root.querySelector<HTMLElement>('.profile-tab-strip');
-    const stuck = strip
-      ? (Number.parseFloat(getComputedStyle(strip).top) || 0) +
-        strip.offsetHeight
-      : 0;
-    return Math.max(0, Math.round(contentTop(track, root) - stuck));
+    return track && root ? paneFoldScroll(track, root) : 0;
   }, [scroller]);
 
   const prepareStage = useCallback((): Stage | null => {

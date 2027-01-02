@@ -16,16 +16,23 @@ vi.mock('@/lib/hooks/useReducedMotion', () => ({
 
 function Harness({
   initialTab = 'profile',
+  outerScrollOnHome = false,
   tabs = ['listen', 'tour', 'about'],
   onTabChange = () => {},
 }: {
   readonly initialTab?: ProfilePrimaryTab;
+  readonly outerScrollOnHome?: boolean;
   readonly tabs?: ProfileContentTab[];
   readonly onTabChange?: (tab: ProfilePrimaryTab) => void;
 }) {
   const [tab, setTab] = useState<ProfilePrimaryTab>(initialTab);
   return (
-    <div data-testid='scroll' style={{ overflowY: 'auto' }}>
+    <div
+      data-testid='scroll'
+      style={{
+        overflowY: outerScrollOnHome && tab === 'profile' ? 'visible' : 'auto',
+      }}
+    >
       <ProfileTabPanes
         tabs={tabs}
         footer={<span>Profile footer</span>}
@@ -95,6 +102,25 @@ describe('ProfileTabPanes (JOV-17936)', () => {
     expect(lit()).toEqual(['Music']);
     scrollTo(0);
     expect(lit()).toEqual(['Home']);
+  });
+
+  it('folds Music on the first tap after scrolling moves off the outer viewport', () => {
+    render(
+      <div className='profile-viewport' style={{ overflowY: 'auto' }}>
+        <Harness outerScrollOnHome />
+      </div>
+    );
+    const inner = screen.getByTestId('scroll');
+    const track = screen.getByTestId('profile-tab-panes');
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 491, 320, 456)
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Music' }));
+
+    expect(inner.scrollTop).toBe(491);
+    expect(inner.parentElement?.scrollTop).toBe(0);
+    expect(lit()).toEqual(['Music']);
   });
 
   it('lights the next tab for a person without music', () => {
