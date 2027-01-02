@@ -35,6 +35,8 @@ export const artistContextSchema = z.object({
  */
 export type ArtistContext = z.infer<typeof artistContextSchema> & {
   readonly spotifyConnected?: boolean;
+  /** Fans with Jovie Alerts on, confirmed. Loaded server-side; null = unread. */
+  readonly alertFans?: number | null;
   readonly artistRules?: readonly EnforcedArtistRule[];
 };
 

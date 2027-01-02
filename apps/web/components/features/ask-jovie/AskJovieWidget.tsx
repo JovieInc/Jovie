@@ -305,8 +305,8 @@ export function AskJovieWidget({ username, artistName }: AskJovieWidgetProps) {
       makeMessage(
         'jovie',
         intent === 'local_show_alerts'
-          ? 'Easy — drop your email and city below and I will only email you about that.'
-          : 'Easy — drop your email below and I will only email you about new music.'
+          ? `Add your email and city below to join ${artistName}’s list for shows near you.`
+          : `Add your email below to join ${artistName}’s list for new music.`
       )
     );
   };

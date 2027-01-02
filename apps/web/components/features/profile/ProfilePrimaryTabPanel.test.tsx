@@ -307,7 +307,7 @@ it('previews new music alerts without offering other topics', () => {
   });
   expect(screen.getByText('Alerts On')).toBeVisible();
   expect(
-    screen.getByText('You’ll get a short email when new music is out.')
+    screen.getByText('You’re on the artist’s list for new music.')
   ).toBeVisible();
   expect(screen.queryByRole('switch')).toBeNull();
 });

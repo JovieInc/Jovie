@@ -7,7 +7,7 @@ import { SCREEN_REGISTRY } from '../../invariants/screen-registry.mjs';
 
 // Split from pr-visual-routing-boundaries.test.mjs to stay under the size-500 guard.
 
-// The offline, failed and blocked states have their own test file.
+// The offline, failed and paying states have their own test file.
 const plainScreens = result =>
   result.nativeScreens.filter(
     name => !nativeVisualSurfaces[name].test?.startsWith('StateVisualUITests/')
@@ -412,6 +412,16 @@ test('registered iOS screens name a native capture surface', () => {
       `${entry.id} is registered with owner ${entry.owner}, which has no native capture surface`
     );
   }
+});
+
+test('chat workflows and Prompt mode capture their controls', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/Chat/ComposerWorkflowSheet.swift',
+    'apps/ios/Jovie/Features/Teleprompter/TeleprompterOverlayView.swift',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+  assert.ok(result.nativeScreens.includes('ios-chat-workflow'));
+  assert.ok(result.nativeScreens.includes('ios-teleprompter'));
 });
 
 test('capture surfaces name real iOS source files', () => {

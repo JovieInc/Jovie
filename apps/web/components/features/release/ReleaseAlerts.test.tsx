@@ -27,7 +27,7 @@ vi.mock('@/lib/queries/useNotificationStatusQuery', async importOriginal => ({
 vi.mock('@/lib/analytics', () => ({ track: mocks.track }));
 vi.mock('@/lib/tracking/json-beacon', () => ({ postJsonBeacon: vi.fn() }));
 
-const REASON = 'A short email when new music is out.';
+const REASON = 'Join the artist’s list for new music.';
 const pill = () => screen.findByRole('button', { name: 'Get Alerts' });
 
 function returnToPage() {

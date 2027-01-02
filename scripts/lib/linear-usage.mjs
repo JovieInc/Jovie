@@ -74,6 +74,13 @@ function enqueueUsagePersist(path, run) {
   return next;
 }
 
+/** Wait for usage writes already queued, e.g. before removing a state dir. */
+export async function settleLinearUsage(env = process.env) {
+  await usageWriteChains.get(
+    join(linearUsageStateRoot(env), 'linear-usage.json')
+  );
+}
+
 async function persistLinearUsageRecord(
   {
     key,

@@ -273,7 +273,7 @@ function Signup({
     : entry
       ? joinList
         ? 'Join ' + artist.name + '’s list.'
-        : 'A short email from Jovie each time new music is out.'
+        : 'Join the artist’s list for new music.'
       : failed
         ? 'We couldn’t send a link to ' +
           email +

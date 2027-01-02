@@ -89,7 +89,6 @@ enum MobileChatTranscriptMotion {
   static func jumpToLatest(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : JovieMotion.easeOut(duration: JovieMotion.slowDuration)
   }
-
 }
 
 extension EnvironmentValues {
@@ -108,6 +107,7 @@ struct MobileChatView: View {
   @FocusState private var isComposerFocused: Bool
   @State private var scrollingByHand = false
   @Environment(ApprovalStore.self) private var approvals: ApprovalStore?
+  @Environment(PlanStore.self) private var plan: PlanStore?
   @State private var compactAsk = false
   @Environment(\.dynamicTypeSize) private var barTextSize
   @State private var barFixture = LaunchFixtures.bar()
@@ -179,6 +179,9 @@ struct MobileChatView: View {
       repository.presentationMeasurement = presentationMonitor?.measurement
       #endif
       await repository.refreshConversations()
+    }
+    .onChange(of: repository.isSending) { _, sending in
+      if !sending { Task { await plan?.refresh() } }
     }
     .onChange(of: chatSurfaceVisible) { _, visible in
       notePostIdentityEmptyHomeIfNeeded(isChatSurfaceVisible: visible)
@@ -371,8 +374,9 @@ struct MobileChatView: View {
 
   /// One quiet line over the ask box. Being offline is the bar's to say.
   private var lineAboveBar: String? {
-    guard repository.isOffline, !Connectivity.shared.isOffline else { return nil }
-    return repository.lastErrorMessage
+    guard !Connectivity.shared.isOffline else { return nil }
+    if repository.isOffline, let message = repository.lastErrorMessage { return message }
+    return repository.workspace == .jovie && barFixture == nil ? plan?.plan?.fewLeft : nil
   }
 
   private var composerChrome: some View {
@@ -394,7 +398,8 @@ struct MobileChatView: View {
           .background(JovieColor.backgroundBase)
       } else {
         ChatApprovalBar(compact: $compactAsk, resting: draft.isEmpty && !isComposerFocused,
-                        fixture: barFixture?.state) {
+                        fixture: barFixture?.state,
+                        billingURL: webBaseURL.appending(path: "app/settings/billing")) {
           composerInput.onAppear {
             if approvals?.asking == true {
               isComposerFocused = true

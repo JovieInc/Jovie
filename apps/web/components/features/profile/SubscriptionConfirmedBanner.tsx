@@ -73,7 +73,7 @@ export function fanNotice({
       return {
         variant: 'success',
         title: 'Alerts are on',
-        description: 'You’ll get a short email when new music is out.',
+        description: 'You’re on the artist’s list for new music.',
       };
   }
 }
@@ -100,7 +100,7 @@ export function SubscriptionConfirmedBanner({
     return (
       <AlertsDialog
         title={'Turn on ' + artistName + ' alerts'}
-        description='One short email each time new music is out.'
+        description='Join the artist’s list for new music.'
         onClose={dismiss}
       >
         {view === 'retry' && (
@@ -122,7 +122,7 @@ export function SubscriptionConfirmedBanner({
     return (
       <AlertsDialog
         title={already ? 'Alerts are already on' : 'Alerts are on'}
-        description='You’ll get a short email when new music is out.'
+        description='You’re on the artist’s list for new music.'
         onClose={dismiss}
       >
         {canShare && email && (
