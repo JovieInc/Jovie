@@ -1,0 +1,25 @@
+{
+  "repo": "JovieInc/LogYourBody",
+  "queueDepth": 0,
+  "queueFreeze": "0",
+  "openPrs": [
+    {
+      "number": 77,
+      "isDraft": false,
+      "headRefOid": "d000000000000000000000000000000000000004",
+      "headRefName": "cursor/dirty-8585",
+      "mergeStateStatus": "DIRTY",
+      "labels": { "nodes": [] },
+      "statusCheckRollup": [
+        {
+          "__typename": "CheckRun",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ],
+      "reviews": [],
+      "comments": []
+    }
+  ],
+  "runnerHealth": { "queuedRuns": 6, "recentCiFailureRate": 0.08 }
+}

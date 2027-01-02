@@ -1,8 +1,6 @@
 """Throughput sentinel: no-progress alarms, idle-reason accounting and growth-bound headroom.
 
-Tim 2026-10-24: throughput tanks after a day and nobody can find why. This module adds the
-missing alarms on existing plumbing only: the doctor observes (`observe`), judges (`judge`)
-and routes through its Tracker like every other doctor alert; nothing here owns a new loop.
+The doctor observes, judges and routes through its Tracker; nothing here owns a new loop.
 
 Alarms (each names its stage and carries its evidence):
   throughput-no-push:<repo>:<lane>   demand > 0, seats configured, zero lane pushes for 60 min
@@ -10,9 +8,8 @@ Alarms (each names its stage and carries its evidence):
                                      entries past the merge SLO (or unknown), or ejection churn without a landing
   throughput-queue-unmergeable      an UNMERGEABLE queue entry the sweep could not dequeue (it dequeues, comments and
                                      routes to lane-fix-conflict after 10 min; #23519 stalled the queue 3h)
-  throughput-queue-starved           merge queue depth <= 1 while CLEAN unqueued PRs wait, for > 10 min (supply-side:
-                                     green PRs are not being enrolled; 2026-10-29 17:53Z the queue held 1 entry beside
-                                     5 CLEAN unqueued PRs and 35 DIRTY ones)
+  throughput-queue-starved           depth <= 1 while CLEAN unqueued PRs wait for > 10 min
+  throughput-queue-empty:<repo>      confirmed empty queue with shipping demand, including qualified Jovie backlog
   throughput-supply-dwell:<state>    p95 dwell of non-draft PRs in BLOCKED/DIRTY/CLEAN-unqueued past its SLO
   throughput-remediation-silent      no remediation dispatcher (swarm run or lane fix) for 30 min while red or DIRTY PRs
                                      exist (2026-10-29: the swarm last ran 05:35Z, safe-pr-remediation 10-26, the relay
@@ -43,6 +40,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+import queue_investigator
 from atomic_state import atomic_write_text
 from ci_pin_backstop import backstop_ci_pin_wake
 
@@ -305,7 +303,7 @@ def sample_supply_flow(state: Path, now: float, run=None, repo: str = REPO) -> t
             if result.returncode != 0:
                 raise RuntimeError((result.stderr or result.stdout or f"exit {result.returncode}").strip()[-160:])
             data = json.loads(result.stdout)["data"]["repository"]
-            depth = ((data.get("mergeQueue") or {}).get("entries") or {}).get("totalCount", 0)
+            depth = ((data.get("mergeQueue") or {}).get("entries") or {}).get("totalCount")
             nodes += data["pullRequests"]["nodes"]
             if not data["pullRequests"]["pageInfo"]["hasNextPage"]:
                 break
@@ -595,7 +593,7 @@ def growth_bounds(state: Path, limits: dict) -> list[dict]:
     return out
 
 
-def observe(state: Path, now: float, receipts: list[dict], limits: dict, run=None, fetch_remote: bool = True) -> dict:
+def observe(state: Path, now: float, receipts: list[dict], limits: dict, run=None, fetch_remote: bool = True, *, backlog=None, host=None) -> dict:
     queue_unmergeable = None
     if fetch_remote:
         try:
@@ -624,7 +622,8 @@ def observe(state: Path, now: float, receipts: list[dict], limits: dict, run=Non
             breaker = _breaker.sweep(state, run or _budgeted_gh, now)
         except Exception as error:  # noqa: BLE001
             breaker = {"tripped": [], "reblocked": [], "errors": [f"{type(error).__name__}: {error}"[:160]]}
-    return {**__import__("build_cache_metric").observe(state, now, run, fetch_remote), "openPrCap": __import__("open_pr_cap_metric").read_row(state), "queueBreaker": breaker, "queueUnmergeable": queue_unmergeable, "pushes1h": pushes_by_lane(receipts, now), "claimErrors30m": claim_errors_by_lane(receipts, now),
+    return {**queue_investigator.observe(state, now, backlog, fetch_remote and host == "gem"),
+            **__import__("build_cache_metric").observe(state, now, run, fetch_remote), "openPrCap": __import__("open_pr_cap_metric").read_row(state), "queueBreaker": breaker, "queueUnmergeable": queue_unmergeable, "pushes1h": pushes_by_lane(receipts, now), "claimErrors30m": claim_errors_by_lane(receipts, now),
             "idleExits1h": dict(Counter(row["reason"] for row in exits)),
             "idleExitsByProvider1h": {name: dict(Counter(r["reason"] for r in exits if r.get("provider") == name))
                                       for name in sorted({r.get("provider") for r in exits if r.get("provider")})},

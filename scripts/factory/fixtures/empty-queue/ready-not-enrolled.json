@@ -1,0 +1,16 @@
+{
+  "repo": "JovieInc/ci",
+  "queueDepth": 0,
+  "openPrs": [
+    {
+      "number": 42,
+      "headRefOid": "abcdef0123456789abcdef0123456789abcdef01",
+      "headRefName": "feature/supply",
+      "author": { "login": "maintainer" },
+      "mergeStateStatus": "CLEAN",
+      "statusCheckRollup": [
+        { "__typename": "StatusContext", "state": "SUCCESS" }
+      ]
+    }
+  ]
+}

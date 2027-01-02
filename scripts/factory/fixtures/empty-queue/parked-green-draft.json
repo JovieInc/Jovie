@@ -1,0 +1,26 @@
+{
+  "repo": "JovieInc/summer-config",
+  "queueDepth": 0,
+  "queueFreeze": "0",
+  "openPrs": [
+    {
+      "number": 512,
+      "isDraft": true,
+      "headRefOid": "b000000000000000000000000000000000000002",
+      "headRefName": "cursor/parked-green-8585",
+      "mergeStateStatus": "CLEAN",
+      "body": "<!-- jovie-auto-ready: park -->",
+      "labels": { "nodes": [] },
+      "statusCheckRollup": [
+        {
+          "__typename": "CheckRun",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ],
+      "reviews": [],
+      "comments": []
+    }
+  ],
+  "runnerHealth": { "queuedRuns": 4, "recentCiFailureRate": 0.02 }
+}

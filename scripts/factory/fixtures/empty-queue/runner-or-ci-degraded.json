@@ -1,0 +1,34 @@
+{
+  "repo": "JovieInc/summer-config",
+  "queueDepth": 0,
+  "queueFreeze": "0",
+  "openPrs": [
+    {
+      "number": 513,
+      "isDraft": false,
+      "headRefOid": "f000000000000000000000000000000000000006",
+      "headRefName": "cursor/ready-unenrolled-8585",
+      "mergeStateStatus": "CLEAN",
+      "author": { "login": "jovie-bot[bot]" },
+      "labels": { "nodes": [] },
+      "statusCheckRollup": [
+        {
+          "__typename": "CheckRun",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ],
+      "reviews": [
+        {
+          "author": { "login": "capy-ai[bot]" },
+          "state": "COMMENTED",
+          "submittedAt": "2027-01-02T04:00:00Z",
+          "commit": { "oid": "ffff6666666666666666666666666666666666666666" },
+          "body": "Advisory review by Claude Sonnet, a Capy agent\nReviewer-model: claude-sonnet-4\nCapy found no issues"
+        }
+      ],
+      "comments": []
+    }
+  ],
+  "runnerHealth": { "queuedRuns": 420, "recentCiFailureRate": 0.62 }
+}

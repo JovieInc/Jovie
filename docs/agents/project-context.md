@@ -1,3 +1,9 @@
+## Always Be Shipping
+
+When a native merge queue is confirmed empty and open PRs or qualified backlog
+remain, the existing Gem throughput check automatically investigates. It reports
+the affected heads and next action without changing holds, drafts or queue order.
+
 ## Load context on demand
 
 Read scoped rules before edits. Load context on demand; use `rg`, expand

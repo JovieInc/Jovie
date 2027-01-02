@@ -1,0 +1,27 @@
+{
+  "repo": "JovieInc/Jovie",
+  "queueDepth": 0,
+  "queueFreeze": "0",
+  "openPrs": [
+    {
+      "number": 30399,
+      "isDraft": false,
+      "headRefOid": "a000000000000000000000000000000000000001",
+      "headRefName": "cursor/abs-review-hold-8585",
+      "mergeStateStatus": "CLEAN",
+      "body": "Builder-family: cursor\nBuilder-session: bc-48672e13-51b3-520a-b9cb-a0697171fc74\n",
+      "author": { "login": "cursor[bot]" },
+      "labels": { "nodes": [] },
+      "statusCheckRollup": [
+        {
+          "__typename": "CheckRun",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ],
+      "reviews": [],
+      "comments": []
+    }
+  ],
+  "runnerHealth": { "queuedRuns": 12, "recentCiFailureRate": 0.05 }
+}
