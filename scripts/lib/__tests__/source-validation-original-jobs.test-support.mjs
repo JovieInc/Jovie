@@ -351,6 +351,24 @@ export function assertOriginalJobsRetained(current, baseline) {
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
         continue;
       }
+      if (
+        id === 'unit' &&
+        QUEUE_TWIN_STEPS.includes(name) &&
+        added[0].if?.includes("matrix.parity_group == 'structural'")
+      ) {
+        assert.deepEqual(
+          added,
+          kept.map(step => ({
+            ...step,
+            if: step.if?.replace(
+              "matrix.parity_group == 'remaining'",
+              "matrix.parity_group == 'structural'"
+            ),
+          })),
+          `${id}: ${name}`
+        );
+        continue;
+      }
       if (storybookSelectorRetained(id, name, added[0], kept[0])) continue;
       // Late PW warm gains web=true; compare after normalizing if.
       if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
