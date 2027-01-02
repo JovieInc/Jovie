@@ -40,7 +40,6 @@ describe('OvieInboxSwipeCard', () => {
         decisionNoteId='notes'
         designDecision={false}
         busy={false}
-        showQueue={false}
         status={{ kind: 'pending' }}
         onApprove={() => {}}
         onReject={() => {}}

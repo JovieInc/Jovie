@@ -1,14 +1,13 @@
 'use client';
 
 import { Textarea } from '@jovie/ui';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { decisionCardView } from '@/lib/ovie/decision-card-view';
 import { discussDecisionHref } from '@/lib/ovie/discuss-decision';
 import type { OvieInboxCase } from '@/lib/ovie/inbox';
 import { DecisionCard } from '../decision-card/DecisionCard';
 import { MoreProofRequest } from './MoreProofRequest';
 import { OvieCustomerVoiceReplyDraft } from './OvieCustomerVoiceReplyDraft';
-import { OvieInboxBody } from './OvieInboxBody';
 
 export function OvieInboxSwipeCard({
   item,
@@ -18,12 +17,12 @@ export function OvieInboxSwipeCard({
   decisionNoteId,
   designDecision,
   busy,
-  showQueue,
   status,
   onApprove,
   onReject,
   onRetry,
   onSaved,
+  queueDocument = null,
 }: {
   readonly item: OvieInboxCase;
   readonly now: number;
@@ -32,12 +31,12 @@ export function OvieInboxSwipeCard({
   readonly decisionNoteId: string;
   readonly designDecision: boolean;
   readonly busy: boolean;
-  readonly showQueue: boolean;
   readonly status: Parameters<typeof DecisionCard>[0]['status'];
   readonly onApprove: () => void;
   readonly onReject?: () => void;
   readonly onRetry?: () => void;
   readonly onSaved: () => void;
+  readonly queueDocument?: ReactNode;
 }) {
   const [replyDirty, setReplyDirty] = useState(false);
   return (
@@ -88,11 +87,7 @@ export function OvieInboxSwipeCard({
           </label>
         ) : null}
       </DecisionCard>
-      {showQueue && item.body.trim() && item.body !== item.recommendation ? (
-        <div className='mt-6'>
-          <OvieInboxBody body={item.body} variant='document' />
-        </div>
-      ) : null}
+      {queueDocument}
     </div>
   );
 }

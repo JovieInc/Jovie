@@ -192,7 +192,6 @@ export function OvieInbox({
       decisionNoteId={decisionNoteId}
       designDecision={designDecision}
       busy={busy}
-      showQueue={showQueue}
       status={cardStatus(item, failure)}
       onApprove={() => void decideNow(item, 'approve', notes)}
       onReject={
@@ -206,6 +205,13 @@ export function OvieInbox({
           : undefined
       }
       onSaved={refresh}
+      queueDocument={
+        showQueue && item.body.trim() && item.body !== item.recommendation ? (
+          <div className='mt-6'>
+            <OvieInboxBody body={item.body} variant='document' />
+          </div>
+        ) : null
+      }
     />
   ) : item ? (
     <article data-testid='ovie-inbox-decision' key={item.id}>

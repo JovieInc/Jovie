@@ -56,7 +56,6 @@ const meta = {
     decisionNoteId: 'ovie-reply-notes',
     designDecision: false,
     busy: false,
-    showQueue: false,
     status: { kind: 'pending' },
     onApprove: fn(),
     onReject: fn(),
