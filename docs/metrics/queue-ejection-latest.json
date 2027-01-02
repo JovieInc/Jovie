@@ -1,6 +1,6 @@
 {
   "schema": "jovie-queue-ejection-ledger/v1",
-  "at": "2027-01-02T05:54:05.075Z",
+  "at": "2027-01-02T07:42:05.439Z",
   "windowDays": 14,
   "threshold": {
     "minPrs": 3
