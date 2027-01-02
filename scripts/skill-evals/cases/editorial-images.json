@@ -1,0 +1,31 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "editorial-images",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Generate an editorial photo of a pool at night for a social post",
+        "source": "golden"
+      },
+      {
+        "prompt": "Retouch this real photo: clean up the background and fix the light",
+        "source": "golden"
+      },
+      {
+        "prompt": "Does this picture look like a real photograph or a render?",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Make three thumbnail challengers for this YouTube video",
+        "source": "golden"
+      },
+      {
+        "prompt": "Add a new token for the card border radius in the design system",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

@@ -26,6 +26,7 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **design-shotgun**: .agents/skills/gstack/design-shotgun/SKILL.md
 - **design-system**: .claude/skills/design-system/SKILL.md
 - **document-release**: .agents/skills/gstack/document-release/SKILL.md
+- **editorial-images**: .claude/skills/editorial-images/SKILL.md
 - **empirical-research**: .claude/skills/empirical-research/SKILL.md
 - **eve**: .claude/skills/eve/SKILL.md | .agents/skills/eve/SKILL.md
 - **find-skills**: .claude/skills/find-skills/SKILL.md | .agents/skills/find-skills/SKILL.md

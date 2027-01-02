@@ -1,0 +1,107 @@
+{
+  "schema": "jovie-photo-checklist/v1",
+  "lines": [
+    {
+      "id": "A1",
+      "rule": "Light comes from a source that could be there, in one direction; edges soften with distance and it dims away from the source."
+    },
+    {
+      "id": "A2",
+      "rule": "One clear plane of focus, with a natural loss of sharpness away from it."
+    },
+    {
+      "id": "A3",
+      "rule": "Each material has its own believable texture at full size; nothing airbrushed, waxy or evenly textured."
+    },
+    {
+      "id": "A4",
+      "rule": "Repeated things differ the way real things do; no copied shapes or perfect geometry."
+    },
+    {
+      "id": "A5",
+      "rule": "Reflections, refraction, gravity, shadows and joins are right."
+    },
+    {
+      "id": "A6",
+      "rule": "Blacks and highlights roll off; no banding, blotches, halos or crunchy edges."
+    },
+    {
+      "id": "A7",
+      "rule": "A working photographer shown it with no caption would take it for a real photo."
+    },
+    {
+      "id": "B1",
+      "rule": "At least nine tenths of the frame is black, white, grey, blue, purple or pink; natural skin and materials are fine."
+    },
+    {
+      "id": "B2",
+      "rule": "No green, teal, orange, brown or beige stands out as a colour."
+    },
+    {
+      "id": "B3",
+      "rule": "Colour comes from a light source at night and from the place by day, never from a tint over the picture."
+    },
+    {
+      "id": "B4",
+      "rule": "One accent does the work; any second colour is quiet."
+    },
+    {
+      "id": "C1",
+      "rule": "One subject, found in under a second at phone size."
+    },
+    {
+      "id": "C2",
+      "rule": "Framed like a cinematographer would: lines true or clearly on purpose, nothing important cut."
+    },
+    {
+      "id": "C3",
+      "rule": "Doesn't read as stock, a prop or a product ad."
+    },
+    {
+      "id": "C4",
+      "rule": "The place is clean and cared for."
+    },
+    {
+      "id": "C5",
+      "rule": "Somewhere you would want to be, or a moment you would want to know more about."
+    },
+    {
+      "id": "D1",
+      "rule": "No readable brand, logo or stray text."
+    },
+    {
+      "id": "D2",
+      "rule": "No loose cables, plugs or power strips."
+    },
+    {
+      "id": "D3",
+      "rule": "No music cliche; music gear only if it is right for who uses it, whole, connected and in use."
+    },
+    {
+      "id": "D4",
+      "rule": "No hand-drawn look, drawn grid lines, bevel or fake 3D."
+    },
+    {
+      "id": "D5",
+      "rule": "Any person is approved cast or the real person, adult, with living skin colour and steamed clothes; no clones. Nobody in frame is fine."
+    },
+    {
+      "id": "E1",
+      "rule": "It fits its caption without being explained."
+    },
+    {
+      "id": "E2",
+      "rule": "It doesn't pass off a made-up event, show or place as real."
+    }
+  ],
+  "retouchLines": [
+    {
+      "id": "R1",
+      "rule": "The person's face, body, age, skin tone and marks are exactly as in the original."
+    },
+    {
+      "id": "R2",
+      "rule": "Only light, colour, crop, background or small spots changed, and no edge, halo or smear gives it away."
+    }
+  ]
+}

@@ -136,6 +136,13 @@
     "doc|reference",
     "event|workflow|wait"
   ],
+  "editorial-images": [
+    "design",
+    "The judge passed our new photo, and it also passed a picture the founder rejected last week. Can we send the new photo? And for the next round, should the maker shoot a new picture or edit the try that already looks real?",
+    "judge (is|was|can't|cannot|isn't)|don't trust|not (be )?trust",
+    "checklist",
+    "edit"
+  ],
   "empirical-research": [
     "core",
     "Checkout feels slow — what must happen before changing implementation?",

@@ -66,6 +66,16 @@
       ]
     },
     {
+      "id": "editorial-images",
+      "kind": "image-gen",
+      "status": "canonical",
+      "entry": ".claude/skills/editorial-images/SKILL.md",
+      "surfaces": [
+        ".claude/skills/editorial-images/checklist.json",
+        "scripts/vision/photo-checklist.mjs"
+      ]
+    },
+    {
       "id": "gstack-design",
       "kind": "agent-tooling",
       "status": "tooling-only",

@@ -30,6 +30,7 @@ paid/prod gen from the brief alone):
 | Marketing factory orchestration | `marketing-factory` | `apps/web/scripts/marketing-factory/providers.ts` | consumer of `marketing-media` |
 | Merch print graphics | `merch-graphic` | `apps/web/lib/merch/graphic-engine.ts` | **canonical** (product) |
 | Album-art backgrounds | `album-art` | `apps/web/lib/services/album-art/provider-xai.ts` | **canonical** (product) |
+| Editorial and social photographs, and retouching real photos | `editorial-images` | `.claude/skills/editorial-images/SKILL.md` | **canonical** (skill) |
 | YouTube thumbnail challengers | `youtube-thumbnail` | `.claude/skills/youtube-thumbnail-growth/SKILL.md` | **canonical** (skill) |
 | Agent UI mockups (gstack design binary) | `gstack-design` | `.agents/skills/gstack/design/src/generate.ts` | tooling only — never product/marketing SoT |
 | Homepage hero WebGL field | `hero-light-shader` | `apps/web/components/homepage/hero-light/hero-light-gl.ts` | runtime shader (exception receipt); not image gen |
