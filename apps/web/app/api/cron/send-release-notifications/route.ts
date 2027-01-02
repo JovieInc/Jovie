@@ -336,9 +336,7 @@ async function sendEmailNotification(
       text: emailData.text,
       html: emailData.html,
       headers: emailData.headers,
-      ...(emailData.deliveryMetadata && {
-        deliveryMetadata: emailData.deliveryMetadata,
-      }),
+      deliveryMetadata: emailData.deliveryMetadata,
       idempotencyKey: releaseNotificationIdempotencyKey(ctx.notification.id),
       channels: ['email'],
       category: 'marketing',
@@ -618,13 +616,11 @@ async function processNotificationWithBatchedData(ctx: {
       const result = await sendEmailNotification(
         { now, notification },
         { email: subscriber.email },
-        canaryProof
-          ? {
-              ...emailData,
-              headers: { ...emailData.headers, ...canaryProof.headers },
-              deliveryMetadata: canaryProof.deliveryMetadata,
-            }
-          : emailData,
+        {
+          ...emailData,
+          headers: { ...emailData.headers, ...canaryProof?.headers },
+          deliveryMetadata: canaryProof?.deliveryMetadata,
+        },
         senderContext
       );
 
