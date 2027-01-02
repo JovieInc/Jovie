@@ -1,0 +1,113 @@
+{
+  "schema": "jovie.factory-ratchet-candidates/v1",
+  "updatedAt": "2026-12-31T08:10:00.000Z",
+  "cadence": "weekly",
+  "relay": "tim",
+  "ycAgent": "do-not-contact",
+  "swarm": "held",
+  "comment": "Domain owners propose weekly. Tim relays batches. Ranked, one-line why. Skip payoff that is not worth the cost. A win locks the ratchet. Do not spawn a swarm in this pass.",
+  "candidates": [
+    {
+      "rank": 1,
+      "id": "cut-vercel-cycle",
+      "kind": "cost",
+      "owner": "jovie-ci",
+      "why": "Last-7 pace finishes the cycle at $273 over the $250 cap.",
+      "rationale": "Projected over the live cap.",
+      "baseline": "$129.08 billed, projected $273.40, cap $250",
+      "payoff": "Stay under the $250 cap without pausing production",
+      "cost": "Cut usage; do not lower the cap",
+      "worthIt": true,
+      "metricId": "cost-vercel-team"
+    },
+    {
+      "rank": 2,
+      "id": "cut-gateway-month",
+      "kind": "cost",
+      "owner": "jovie-ci",
+      "why": "December Gateway spend is already $163 against the $100 budget.",
+      "rationale": "Already over budget.",
+      "baseline": "$163.19 of $100",
+      "payoff": "Bring month spend back under $100",
+      "cost": "Cut model/API usage; do not raise the budget",
+      "worthIt": true,
+      "metricId": "cost-model-api"
+    },
+    {
+      "rank": 3,
+      "id": "raise-merges-per-hour",
+      "kind": "performance",
+      "owner": "jovie-ci",
+      "why": "Rolling 24h merges/hour is 1.875 against the 3.5 target.",
+      "rationale": "Throughput is below the adopted target.",
+      "baseline": "1.875 merges/hour last 24h",
+      "payoff": "Reach 3.5 merges/hour",
+      "cost": "Queue and CI repair, no new spend",
+      "worthIt": true,
+      "metricId": "merges-per-hour-24h"
+    },
+    {
+      "rank": 4,
+      "id": "cut-required-gate-red",
+      "kind": "reliability",
+      "owner": "jovie-ci",
+      "why": "Required-gate decided-red is 13.5% last 24h against a 10% target.",
+      "rationale": "Gate failures are above the adopted ceiling.",
+      "baseline": "13.5% last 24h, 15.7% last 7d",
+      "payoff": "Decided-red at or under 10%",
+      "cost": "Fix required gates; Storybook stays advisory",
+      "worthIt": true,
+      "metricId": "required-gate-decided-red-24h"
+    },
+    {
+      "rank": 5,
+      "id": "cut-neon-month",
+      "kind": "cost",
+      "owner": "jovie-ci",
+      "why": "Neon invoice projects $71.13 against the $70 limit.",
+      "rationale": "Projected over the spending limit.",
+      "baseline": "$69.51 of $70",
+      "payoff": "Finish the month at or under $70",
+      "cost": "Cut compute and egress; do not raise the limit",
+      "worthIt": true,
+      "metricId": "cost-neon-org"
+    },
+    {
+      "rank": 6,
+      "id": "cut-mq-failure",
+      "kind": "reliability",
+      "owner": "shipping SLO",
+      "why": "Merge-queue ejection is 18.4% against a 10% target.",
+      "rationale": "Queue failures waste merges and CI.",
+      "baseline": "18.4% 7d ejection",
+      "payoff": "Ejection at or under 10%",
+      "cost": "Repair queue flakes",
+      "worthIt": true,
+      "metricId": "mq-failure-rate"
+    }
+  ],
+  "skipped": [
+    {
+      "id": "lower-vercel-cap",
+      "kind": "cost",
+      "owner": "tim",
+      "why": "Lowering the $250 cap risks pausing production.",
+      "rationale": "Cap changes go to Tim.",
+      "baseline": "$250 auto-pause",
+      "payoff": "None without a production pause risk",
+      "cost": "Billing change",
+      "worthIt": false
+    },
+    {
+      "id": "invent-marketing-metric",
+      "kind": "marketing",
+      "owner": "summer",
+      "why": "No live marketing source is registered yet.",
+      "rationale": "Unknown is not zero.",
+      "baseline": "unknown",
+      "payoff": "None until a source exists",
+      "cost": "Would invent a number",
+      "worthIt": false
+    }
+  ]
+}

@@ -3,10 +3,13 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { shrinkOnlyCeiling } from './factory-cost-ratchets.mjs';
 import {
   AGENTS_MAP_PATH,
   DESIGN_SYSTEM_COMPILE_PATH,
   DOC_FRESHNESS_PATH,
+  HARNESS_LOCK_IN_ID,
+  HARNESS_LOCK_IN_PATH,
   NAMED_METRICS_PATH,
   SHIPPING_SLO_BASELINE_PATH,
   SHIPPING_SLO_LATEST_PATH,
@@ -16,7 +19,7 @@ function readJson(repoRoot, path) {
   return JSON.parse(readFileSync(join(repoRoot, path), 'utf8'));
 }
 
-export function namedMetricSeeds(repoRoot, nowIso) {
+export function namedMetricSeeds(repoRoot, nowIso, registry = null) {
   const slo = existsSync(join(repoRoot, SHIPPING_SLO_LATEST_PATH))
     ? readJson(repoRoot, SHIPPING_SLO_LATEST_PATH)
     : {};
@@ -236,5 +239,69 @@ export function namedMetricSeeds(repoRoot, nowIso) {
       freshnessSource: NAMED_METRICS_PATH,
       freshnessField: 'at',
     },
+    harnessLockInSeed(repoRoot, nowIso, registry),
   ];
+}
+
+export function harnessLockInSeed(repoRoot, nowIso, registry = null) {
+  const snap = existsSync(join(repoRoot, HARNESS_LOCK_IN_PATH))
+    ? readJson(repoRoot, HARNESS_LOCK_IN_PATH)
+    : {};
+  const current = Array.isArray(snap?.rows)
+    ? snap.rows.length
+    : (snap?.current ?? null);
+  const priorCeiling = registry?.entries?.find(
+    entry => entry.id === HARNESS_LOCK_IN_ID
+  )?.lockedCeiling;
+  let accepted = snap?.lockedCeiling;
+  if (typeof priorCeiling === 'number') {
+    accepted =
+      typeof accepted === 'number'
+        ? Math.min(accepted, priorCeiling)
+        : priorCeiling;
+  }
+  return {
+    id: HARNESS_LOCK_IN_ID,
+    name: 'harness lock-in rows',
+    measures:
+      'Harness lock-in list rows that block a one-hour config-only swap',
+    direction: 'lower',
+    current,
+    target: snap?.target ?? 0,
+    owner: 'jovie-ci',
+    source: HARNESS_LOCK_IN_PATH,
+    lastUpdated: snap?.at ?? nowIso,
+    slaMinutes: 10080,
+    kind: 'named-metric',
+    freshness: 'live',
+    freshnessSource: HARNESS_LOCK_IN_PATH,
+    freshnessField: 'at',
+    lockedCeiling: shrinkOnlyCeiling(accepted, current),
+  };
+}
+
+export function checkHarnessLockIn(repoRoot, registry) {
+  const errors = [];
+  const entry = (registry?.entries ?? []).find(
+    item => item.id === HARNESS_LOCK_IN_ID
+  );
+  if (!entry) return [`quality metric ${HARNESS_LOCK_IN_ID} is not registered`];
+  if (!existsSync(join(repoRoot, HARNESS_LOCK_IN_PATH)))
+    return [`missing ${HARNESS_LOCK_IN_PATH}`];
+  const snap = readJson(repoRoot, HARNESS_LOCK_IN_PATH);
+  const rows = Array.isArray(snap?.rows) ? snap.rows : [];
+  if (rows.length !== entry.current)
+    errors.push(
+      `${HARNESS_LOCK_IN_ID}: current ${entry.current} does not match ${rows.length} rows`
+    );
+  if (entry.direction !== 'lower')
+    errors.push(`${HARNESS_LOCK_IN_ID}: direction must be lower`);
+  if (entry.lockRule !== 'shrink-only')
+    errors.push(`${HARNESS_LOCK_IN_ID}: lockRule must be shrink-only`);
+  const ceiling = entry.lockedCeiling ?? snap?.lockedCeiling;
+  if (typeof ceiling === 'number' && entry.current > ceiling)
+    errors.push(
+      `${HARNESS_LOCK_IN_ID}: current ${entry.current} exceeds shrink-only ceiling ${ceiling}`
+    );
+  return errors;
 }

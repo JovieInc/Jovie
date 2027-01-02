@@ -91,7 +91,13 @@ export function detectRedFlags(registry, history, nowMs = Date.now()) {
   for (const entry of registry?.entries ?? []) {
     const broken = metricBreak(entry, history, threshold);
     if (broken) flags.push(broken);
-    if (entry.kind === 'named-metric') {
+    if (
+      entry.kind === 'named-metric' ||
+      entry.kind === 'performance' ||
+      entry.kind === 'reliability' ||
+      entry.kind === 'quality' ||
+      entry.kind === 'marketing'
+    ) {
       const crossed = deadlineCross(
         {
           ...entry,

@@ -1,0 +1,53 @@
+{
+  "schema": "jovie.factory-cost-metrics/v1",
+  "at": "2026-12-31T09:42:00.000Z",
+  "comment": "Public factory cost schema and unit-free utilization ratios. Vendor spend snapshots live in JovieInc/Ops jovie-private/metrics/factory-cost-metrics.snapshot.json (captain=Fleet). See docs/operations/FACTORY_COST_METRICS.md.",
+  "privateSnapshot": {
+    "repository": "JovieInc/Ops",
+    "path": "jovie-private/metrics/factory-cost-metrics.snapshot.json",
+    "owner": "captain=Fleet"
+  },
+  "vercel": {
+    "teamId": "team_bpNDbti6srVLYPKdmQLu4UgT",
+    "unit": "usd",
+    "budgetUsd": 250,
+    "budgetSource": "ops/registry/spend.json#vercel-team-usage cap; live auto-pause cap stays $250",
+    "cycleStart": "2026-12-14",
+    "cycleEnd": "2027-01-13",
+    "elapsedDays": 17,
+    "remainingDays": 13,
+    "linearIssue": "JOV-18534"
+  },
+  "neon": {
+    "orgId": "org-soft-darkness-40519110",
+    "unit": "usd",
+    "budgetUsd": 70,
+    "budgetSource": "Neon organization spending limit, read-only",
+    "observedAt": "2026-12-31T07:02:45.000Z",
+    "periodStart": "2026-12-01T00:00:00.000Z",
+    "periodEnd": "2027-01-01T00:00:00.000Z",
+    "linearIssue": "JOV-18535"
+  },
+  "ciMinutes": {
+    "unit": "minutes",
+    "linuxBudget": 386083,
+    "macosBudget": 6890,
+    "linuxMinutes": null,
+    "macosMinutes": null,
+    "reason": "GitHub organization billing usage read returned 403. Current CI minutes are unknown.",
+    "source": "docs/operations/CI_MINUTES_BUDGET.md budgets; usage unread"
+  },
+  "modelApi": {
+    "unit": "usd",
+    "budgetUsd": 100,
+    "budgetSource": "Standing $100/UTC-month AI Gateway budget. Cap not changed.",
+    "periodStart": "2026-12-01T00:00:00.000Z",
+    "periodEnd": "2027-01-01T00:00:00.000Z",
+    "linearIssue": "JOV-18536"
+  },
+  "ratios": {
+    "prodCdnRequestsToCeiling": 1,
+    "summerBlobOpsToCeiling": 1,
+    "cdnObservabilityUsdToCeiling": 1
+  }
+}

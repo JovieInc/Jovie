@@ -1,0 +1,33 @@
+{
+  "schema": "jovie.factory-cost-metrics.snapshot/v1",
+  "at": "2026-12-31T09:42:00.000Z",
+  "comment": "Vendor spend snapshot for factory cost ratchets. Lives in JovieInc/Ops jovie-private/; test fixture only.",
+  "vercel": {
+    "billedUsd": 129.08,
+    "last7DailyUsd": [15.85, 17.8, 12.02, 14.26, 4.97, 6.88, 5.93],
+    "cutTargetUsd": 136.7
+  },
+  "neon": {
+    "spentUsd": 69.51,
+    "cutTargetUsd": 35.56
+  },
+  "modelApi": {
+    "spentUsd": 163.19,
+    "last7DailyUsd": [
+      0.69949129, 1.68071206, 2.19950778, 1.513335756, 1.647505408, 1.866363722,
+      1.23007912
+    ],
+    "cutTargetUsd": 82.13
+  },
+  "prodCdnRequests": 498579,
+  "prodCdnRequestsLast7": "1066434,1232349,515478,694509,143601,455819,498579",
+  "summerBlobOps": 358363,
+  "summerBlobOpsLast7": "1577414,1855650,1584036,1421487,374310,282690,358363",
+  "cdnObservabilityUsd": 3.37,
+  "cdnObservabilityUsdLast7": "8.2397,9.5677,5.873,7.0071,1.629,2.6071,3.3669",
+  "dailyLockedCeilings": {
+    "prodCdnRequests": 498579,
+    "summerBlobOps": 358363,
+    "cdnObservabilityUsd": 3.37
+  }
+}

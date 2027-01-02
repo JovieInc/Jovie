@@ -1,17 +1,42 @@
-#!/usr/bin/env node
-/** Factory ratchet and optimized-metric registry (CAMT-90). */
+/** Factory ratchet registry (CAMT-90). selfEdit is forbidden. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadRegistry as loadAutomationRegistry } from './automation-registry.mjs';
+import {
+  applyCostForecasts,
+  costMetricSeeds,
+  costRegistryCheckErrors,
+  emitCostMetrics,
+  missingCostMetrics,
+} from './factory-cost-ratchets.mjs';
+import {
+  boardRows,
+  checkCandidates,
+  isLiveMetric,
+  missingLockRules,
+  missingProtectedChecks,
+  stampRegistry,
+} from './factory-ratchet-domains.mjs';
 import {
   attachForecasts,
   INITIATIVES_PATH,
   missingForecasts,
 } from './factory-ratchet-forecast.mjs';
-import { namedMetricSeeds } from './factory-ratchet-named.mjs';
+import {
+  isoTime,
+  isRecord,
+  lockfileLastUpdated,
+  nonEmpty,
+  summarizeLockfile,
+} from './factory-ratchet-lockfile-shape.mjs';
+import {
+  checkHarnessLockIn,
+  namedMetricSeeds,
+} from './factory-ratchet-named.mjs';
 import {
   discoverRatchetPaths,
   EMIT_PATH,
+  HARNESS_LOCK_IN_ID,
   NAMED_METRIC_IDS,
   REGISTRY_PATH,
   REGISTRY_SCHEMA,
@@ -23,9 +48,17 @@ import {
   serializeRegistry,
 } from './factory-ratchet-serialize.mjs';
 
-export { namedMetricSeeds } from './factory-ratchet-named.mjs';
+export {
+  lockfileLastUpdated,
+  summarizeLockfile,
+} from './factory-ratchet-lockfile-shape.mjs';
+export {
+  checkHarnessLockIn,
+  namedMetricSeeds,
+} from './factory-ratchet-named.mjs';
 export {
   AGENTS_MAP_PATH,
+  COST_METRIC_IDS,
   DESIGN_SYSTEM_COMPILE_PATH,
   DOC_FRESHNESS_PATH,
   discoverRatchetPaths,
@@ -47,7 +80,15 @@ export {
 } from './factory-ratchet-serialize.mjs';
 
 const DIRECTIONS = new Set(['higher', 'lower']);
-const KINDS = new Set(['named-metric', 'ratchet']);
+const KINDS = new Set([
+  'named-metric',
+  'ratchet',
+  'cost',
+  'performance',
+  'reliability',
+  'quality',
+  'marketing',
+]);
 const FRESHNESS = new Set(['live', 'lockfile', 'registry']);
 
 export function readJson(repoRoot, path) {
@@ -56,53 +97,6 @@ export function readJson(repoRoot, path) {
 
 export function loadRegistry(repoRoot) {
   return readJson(repoRoot, REGISTRY_PATH);
-}
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function nonEmpty(value) {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function isoTime(value) {
-  if (!nonEmpty(value)) return null;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
-}
-
-export function summarizeLockfile(value) {
-  if (!isRecord(value) && !Array.isArray(value)) return value ?? null;
-  if (Array.isArray(value)) return { length: value.length };
-  if (typeof value.count === 'number') return value.count;
-  if (typeof value.maxAllowedFlakyTests === 'number')
-    return value.maxAllowedFlakyTests;
-  if (typeof value.p95GateSeconds === 'number') return value.p95GateSeconds;
-  if (isRecord(value.slo) && typeof value.slo.p95GateSeconds === 'number')
-    return value.slo.p95GateSeconds;
-  if (typeof value.duplicateLinearKeys === 'number')
-    return {
-      duplicateLinearKeys: value.duplicateLinearKeys,
-      headsOverRepairBudget: value.headsOverRepairBudget ?? null,
-    };
-  if (isRecord(value.files)) return { files: Object.keys(value.files).length };
-  if (isRecord(value.entries))
-    return { entries: Object.keys(value.entries).length };
-  if (isRecord(value.metrics))
-    return { metrics: Object.keys(value.metrics).length };
-  return { keys: Object.keys(value).length };
-}
-
-export function lockfileLastUpdated(value, fallback) {
-  if (!isRecord(value)) return fallback;
-  for (const key of ['updatedAt', 'lockedAt', 'measuredAt', 'at', 'updated']) {
-    if (isoTime(value[key]) !== null) {
-      const raw = String(value[key]);
-      return raw.length === 10 ? `${raw}T00:00:00.000Z` : raw;
-    }
-  }
-  return fallback;
 }
 
 export function validateEntry(entry, at = 'entry') {
@@ -117,7 +111,9 @@ export function validateEntry(entry, at = 'entry') {
   if (entry.direction !== undefined && !DIRECTIONS.has(entry.direction))
     errors.push(`${at}: direction must be higher|lower`);
   if (entry.kind !== undefined && !KINDS.has(entry.kind))
-    errors.push(`${at}: kind must be named-metric|ratchet`);
+    errors.push(
+      `${at}: kind must be named-metric|ratchet|cost|performance|reliability|quality|marketing`
+    );
   if (
     entry.slaMinutes !== undefined &&
     !(Number.isInteger(entry.slaMinutes) && entry.slaMinutes > 0)
@@ -151,6 +147,9 @@ export function validateRegistry(registry) {
   for (const id of NAMED_METRIC_IDS) {
     if (!seen.has(id)) errors.push(`named metric ${id} is not registered`);
   }
+  errors.push(...missingCostMetrics(seen));
+  if (!seen.has(HARNESS_LOCK_IN_ID))
+    errors.push(`quality metric ${HARNESS_LOCK_IN_ID} is not registered`);
   return errors;
 }
 
@@ -166,7 +165,7 @@ export function missingRegistrations(registry, discoveredPaths) {
 export function staleLiveMetrics(registry, repoRoot, now = Date.now()) {
   const stale = [];
   for (const entry of registry?.entries ?? []) {
-    if (entry?.kind !== 'named-metric') continue;
+    if (!isLiveMetric(entry)) continue;
     if (entry.freshness !== 'live') continue;
     const source = entry.freshnessSource || entry.source;
     const field = entry.freshnessField || 'at';
@@ -208,7 +207,14 @@ export function staleLiveMetrics(registry, repoRoot, now = Date.now()) {
 export function buildRegistry(repoRoot, { now = new Date() } = {}) {
   const nowIso = now.toISOString();
   const discovered = discoverRatchetPaths(repoRoot);
-  const named = namedMetricSeeds(repoRoot, nowIso);
+  let prior = null;
+  try {
+    prior = loadRegistry(repoRoot);
+  } catch {
+    prior = null;
+  }
+  const named = namedMetricSeeds(repoRoot, nowIso, prior);
+  const costs = costMetricSeeds(repoRoot, nowIso, prior);
   const ratchets = discovered.map(path => {
     let parsed = null;
     try {
@@ -231,22 +237,27 @@ export function buildRegistry(repoRoot, { now = new Date() } = {}) {
       freshness: 'lockfile',
     };
   });
-  return attachForecasts(
-    {
-      schema: REGISTRY_SCHEMA,
-      updatedAt: nowIso,
-      comment:
-        'Factory ratchet and optimized-metric registry (CAMT-90). Named metrics and every discovered ratchet lockfile. Checks: scripts/factory-ratchet-registry-check.mjs. Board/Ovie emit: docs/metrics/factory-ratchets-latest.json.',
-      entries: [...named, ...ratchets],
-    },
-    repoRoot,
-    now.getTime()
+  return stampRegistry(
+    applyCostForecasts(
+      attachForecasts(
+        {
+          schema: REGISTRY_SCHEMA,
+          updatedAt: nowIso,
+          comment:
+            'Factory ratchet and optimized-metric registry (CAMT-90). Named metrics and every discovered ratchet lockfile. Checks: scripts/factory-ratchet-registry-check.mjs. Board/Ovie emit: docs/metrics/factory-ratchets-latest.json.',
+          entries: [...named, ...costs, ...ratchets],
+        },
+        repoRoot,
+        now.getTime()
+      ),
+      costs
+    )
   );
 }
 
 export function emitRegistry(registry, repoRoot) {
-  const named = (registry.entries ?? []).filter(
-    entry => entry.kind === 'named-metric'
+  const named = (registry.entries ?? []).filter(entry =>
+    NAMED_METRIC_IDS.includes(entry.id)
   );
   return {
     schema: REGISTRY_SCHEMA,
@@ -266,6 +277,8 @@ export function emitRegistry(registry, repoRoot) {
       freshness: entry.freshness,
       forecast: entry.forecast,
     })),
+    costMetrics: emitCostMetrics(registry),
+    board: boardRows(registry),
     ratchetCount: (registry.entries ?? []).filter(
       entry => entry.kind === 'ratchet'
     ).length,
@@ -347,12 +360,35 @@ export function checkRegistry(repoRoot) {
   if (!existsSync(join(repoRoot, EMIT_PATH)))
     errors.push(`missing emit ${EMIT_PATH}`);
   errors.push(...missingForecasts(registry));
+  errors.push(...missingLockRules(registry));
+  errors.push(...checkHarnessLockIn(repoRoot, registry));
+  errors.push(...costRegistryCheckErrors(repoRoot, registry));
+  errors.push(...checkCandidates(repoRoot));
+  errors.push(...missingProtectedChecks(repoRoot));
   if (!existsSync(join(repoRoot, INITIATIVES_PATH)))
     errors.push(`missing ${INITIATIVES_PATH}`);
   return errors;
 }
 
-/** Factory SLA registry. Loops reuse automation-registry max staleness. */
+export function staleNamedMetrics(repoRoot, { now = Date.now() } = {}) {
+  const ratchets = loadRegistry(repoRoot);
+  return staleLiveMetrics(ratchets, repoRoot, now);
+}
+
+export function healPlan(stale) {
+  const slo = new Set([
+    'merges-per-hour-7d',
+    'mq-failure-rate',
+    'pr-check-time',
+  ]);
+  return stale.map(item => ({
+    id: item.id,
+    action: 're-run',
+    workflow: slo.has(item.id) ? 'shipping-slo.yml' : null,
+    reason: item.reason,
+  }));
+}
+
 export const SLA_SCHEMA = 'jovie.factory-heartbeat-slas/v1';
 export const SLA_PATH = '.github/factory/heartbeat-slas.json';
 
@@ -456,32 +492,4 @@ export function checkHeartbeatSla(repoRoot) {
     errors.push(`loop ${id} has no SLA`);
   }
   return errors;
-}
-
-export function staleNamedMetrics(repoRoot, { now = Date.now() } = {}) {
-  const ratchets = loadRegistry(repoRoot);
-  return staleLiveMetrics(ratchets, repoRoot, now);
-}
-
-export function healPlan(stale) {
-  return stale.map(item => {
-    if (
-      item.id === 'merges-per-hour-7d' ||
-      item.id === 'mq-failure-rate' ||
-      item.id === 'pr-check-time'
-    ) {
-      return {
-        id: item.id,
-        action: 're-run',
-        workflow: 'shipping-slo.yml',
-        reason: item.reason,
-      };
-    }
-    return {
-      id: item.id,
-      action: 're-run',
-      workflow: null,
-      reason: item.reason,
-    };
-  });
 }

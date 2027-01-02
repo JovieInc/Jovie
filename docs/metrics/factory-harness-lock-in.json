@@ -1,0 +1,10 @@
+{
+  "schema": "jovie.factory-harness-lock-in/v1",
+  "at": "2026-12-30T20:04:00.000Z",
+  "comment": "35-row harness lock-in (Dec 30 audit). current=rows.length, target 0, shrink-only.",
+  "lockedCeiling": 35,
+  "target": 0,
+  "rows": [
+    {"id":"capy-harness-freeze","harness":"capy"},{"id":"linear-to-capy-dispatcher","harness":"capy"},{"id":"captain-watchdog-capy-api","harness":"capy"},{"id":"capy-review-gate","harness":"capy"},{"id":"capy-thread-pr-cap","harness":"capy"},{"id":"capy-autonomy-rules","harness":"capy"},{"id":"capy-git-remote","harness":"capy"},{"id":"capy-stall-retry-pr","harness":"capy"},{"id":"capy-mcp-private-threads","harness":"capy"},{"id":"capy-captains-default","harness":"capy"},{"id":"summer-eve-runtime","harness":"eve"},{"id":"eve-schedules","harness":"eve"},{"id":"summer-governed-dispatch","harness":"eve"},{"id":"cursor-recovery-adapter","harness":"eve"},{"id":"live-summer-config","harness":"eve"},{"id":"eve-skill-runtime","harness":"eve"},{"id":"eve-pilot-upgrade-pr","harness":"eve"},{"id":"thick-summer-pr","harness":"eve"},{"id":"grok-build-model-pin","harness":"grok-build"},{"id":"cursor-grok-host-files","harness":"grok-build"},{"id":"cursor-cloud-recovery","harness":"grok-build"},{"id":"gem-grok-lane","harness":"grok-build"},{"id":"grok-workspaces","harness":"grok-build"},{"id":"cursor-project-dispatch","harness":"grok-build"},{"id":"cursor-projects-canon","harness":"grok-build"},{"id":"claude-command-pack","harness":"cross"},{"id":"split-skill-roots","harness":"cross"},{"id":"gbrain-missing-from-repo-mcp","harness":"cross"},{"id":"gbrain-mcp-down","harness":"cross"},{"id":"local-gbrain-setup-skill","harness":"cross"},{"id":"work-not-linear-only","harness":"cross"},{"id":"landing-not-queue-only","harness":"cross"},{"id":"host-lane-adapters","harness":"cross"},{"id":"symphony-freeze","harness":"cross"},{"id":"open-prs-deepen-harness-lock","harness":"cross"}
+  ]
+}
