@@ -6,6 +6,7 @@ import {
   capyReviewHasNoFindings,
   crossFamilyReviewInFlight,
   evaluateCrossFamilyLaneAdmission,
+  parseCapyReviewModel,
 } from '../cross-family-lane-admission.mjs';
 import {
   formatCrossFamilyAttestation,
@@ -146,15 +147,46 @@ test('Capy found no issues with an informational note is not a summary finding',
   assert.equal(capyReviewHasNoFindings(body), true);
 });
 
-test('exact-head Capy no issues plus note does not deny for capy-review-has-findings', () => {
+test('parseCapyReviewModel accepts Capy unavailable-model prose', () => {
+  assert.equal(
+    parseCapyReviewModel('records "OpenAI model, exact ID unavailable."'),
+    'vercel-ai-gateway/openai'
+  );
+  assert.equal(
+    parseCapyReviewModel('Reviewer-family: anthropic'),
+    'vercel-ai-gateway/anthropic'
+  );
+});
+
+test('exact-head Capy no issues without model holds until family is known', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-31T20:34:33Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues. It also left 1 note, which you can read in Capy.',
+      },
+    ],
+    reviewThreads: [],
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'capy-review-model-missing');
+});
+
+test('exact-head Capy no issues plus note admits when capy-ai names provider', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
     comments: [
       {
-        body: '@capy review',
-        authorLogin: 'itstimwhite',
-        createdAt: '2026-12-31T20:32:43Z',
+        body: 'The review for this head records OpenAI model, exact ID unavailable.',
+        authorLogin: 'capy-ai[bot]',
+        createdAt: '2026-12-31T20:35:00Z',
       },
     ],
     reviews: [
@@ -168,7 +200,8 @@ test('exact-head Capy no issues plus note does not deny for capy-review-has-find
     ],
     reviewThreads: [],
   });
-  assert.notEqual(result.reason, 'capy-review-has-findings');
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, 'cross-family-capy-native-review');
 });
 
 test('unresolved Capy finding on an older head still holds after GitHub re-pin', () => {

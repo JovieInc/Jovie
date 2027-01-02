@@ -27,6 +27,10 @@ const CODEX_STATE_RE = /<!--\s*codex-review-state:v1\s+(\{[\s\S]*?\})\s*-->/i;
 const CAPY_TRIGGER_RE = /@capy\s+review\b/i;
 const CAPY_ADVISORY_RE = /Advisory review by ([^,]+), a Capy agent/i;
 const REVIEWER_MODEL_RE = /^\s*Reviewer-model:\s*(.+)\s*$/im;
+const REVIEWER_FAMILY_RE = /^\s*Reviewer-family:\s*(.+)\s*$/im;
+/** Capy subscription reviews when the native model id is not exposed. */
+const CAPY_UNAVAILABLE_MODEL_RE =
+  /\b(OpenAI|Anthropic|Google|xAI|Z\.?AI|Moonshot(?:\s*AI)?)\s+model,\s*exact\s+ID\s+unavailable\b/i;
 const CAPY_SKILL_PACK_RE =
   /<!--\s*skill-pack-agent-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
 const ATTESTATION_RE = /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
@@ -81,6 +85,25 @@ export function isCapyReviewerLogin(login) {
 }
 
 /**
+ * @param {string} familyWord Matched provider name from Capy unavailable prose.
+ */
+function capyUnavailableModelSlug(familyWord) {
+  const normalized = String(familyWord ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, '');
+  if (normalized === 'openai') return 'vercel-ai-gateway/openai';
+  if (normalized === 'anthropic') return 'vercel-ai-gateway/anthropic';
+  if (normalized === 'google') return 'vercel-ai-gateway/google';
+  if (normalized === 'xai') return 'vercel-ai-gateway/xai';
+  if (normalized === 'zai' || normalized === 'z.ai')
+    return 'vercel-ai-gateway/zai';
+  if (normalized === 'moonshot' || normalized === 'moonshotai') {
+    return 'vercel-ai-gateway/moonshotai';
+  }
+  return '';
+}
+
+/**
  * Model names Capy actually posts: advisory prose, skill-pack receipt, or a
  * #30276 attestation reviewerModel. "Capy found no issues" names no model.
  * @param {string} body
@@ -91,6 +114,18 @@ export function parseCapyReviewModel(body = '') {
   if (advisory?.[1]?.trim()) return advisory[1].trim();
   const reviewerModel = text.match(REVIEWER_MODEL_RE)?.[1]?.trim();
   if (reviewerModel) return reviewerModel;
+  const reviewerFamily = text
+    .match(REVIEWER_FAMILY_RE)?.[1]
+    ?.trim()
+    .toLowerCase();
+  if (reviewerFamily && KNOWN_REVIEWER_FAMILIES.has(reviewerFamily)) {
+    return `vercel-ai-gateway/${reviewerFamily}`;
+  }
+  const unavailable = text.match(CAPY_UNAVAILABLE_MODEL_RE);
+  if (unavailable?.[1]) {
+    const slug = capyUnavailableModelSlug(unavailable[1]);
+    if (slug) return slug;
+  }
   const receipt = text.match(CAPY_SKILL_PACK_RE);
   if (receipt) {
     try {
@@ -257,6 +292,23 @@ function capyBodies(input) {
   return bodies;
 }
 
+/**
+ * Exact-head clean reviews often omit Reviewer-model; Capy may record provider
+ * only in a follow-up issue comment on the same PR.
+ * @param {string} reviewBody
+ * @param {{ comments?: Array<{ body?: string, authorLogin?: string }>, reviews?: Array<{ user?: { login?: string }, body?: string }> }} input
+ */
+function resolveCapyReviewModel(reviewBody, input) {
+  const model = parseCapyReviewModel(reviewBody);
+  if (model) return model;
+  if (!capyReviewHasNoFindings(reviewBody)) return '';
+  for (const body of capyBodies(input)) {
+    const candidate = parseCapyReviewModel(body);
+    if (candidate) return candidate;
+  }
+  return '';
+}
+
 function capyApprovalHolds(input, writerFamily) {
   const models = capyBodies(input).map(parseCapyReviewModel).filter(Boolean);
   if (models.length === 0) {
@@ -294,7 +346,7 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
   ) {
     return { allowed: false, reason: 'capy-review-has-findings' };
   }
-  const model = parseCapyReviewModel(latest.body ?? '');
+  const model = resolveCapyReviewModel(latest.body ?? '', input);
   const verdict = capyModelAdmission(model, writerFamily);
   if (!verdict.ok) return { allowed: false, reason: verdict.reason };
   const changeRequest = latestChangesRequestedOnHead(input.reviews, headSha);
