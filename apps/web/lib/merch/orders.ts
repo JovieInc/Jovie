@@ -29,6 +29,7 @@ import {
   getStripeConnectReadiness,
   isStripeConnectChargesReady,
 } from '@/lib/stripe/connect-readiness';
+import { SOLD_BY_JOVIE } from '@/lib/stripe/seller';
 import { StripeReconciliationRequiredError } from '@/lib/stripe/webhooks/reconciliation';
 import { logger } from '@/lib/utils/logger';
 import {
@@ -199,6 +200,7 @@ export async function createMerchCheckoutSession(
   const baseUrl = merchBaseUrl();
   const handle = row.profile.usernameNormalized || input.handle;
   const session = await stripe.checkout.sessions.create({
+    ...SOLD_BY_JOVIE,
     mode: 'payment',
     line_items: [
       {

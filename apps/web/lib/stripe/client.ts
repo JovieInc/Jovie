@@ -19,6 +19,7 @@ import {
 } from './checkout-correlation';
 import type { CheckoutOptions } from './checkout-sessions';
 import { assertCheckoutPriceContract } from './price-contract';
+import { sellerParams, subscriptionSeller } from './seller';
 
 let stripeSingleton: Stripe | undefined;
 
@@ -215,8 +216,11 @@ export async function createCheckoutSession({
         id => stripeClient.prices.retrieve(id),
         lockedPrice
       ));
+    const seller = subscriptionSeller();
+    // A retry after a change of seller is a different sale to Stripe.
+    const sellerKey = seller === 'link' ? ':link' : '';
     const requestOptions: Stripe.RequestOptions | undefined = idempotencyKey
-      ? { ...options?.(), idempotencyKey }
+      ? { ...options?.(), idempotencyKey: idempotencyKey + sellerKey }
       : undefined;
     const correlationMetadata = hasCheckoutCorrelation(correlation)
       ? toStripeCheckoutCorrelationMetadata(correlation)
@@ -258,15 +262,8 @@ export async function createCheckoutSession({
 
         // Billing settings
         allow_promotion_codes: true,
-        automatic_tax: {
-          enabled: false,
-        },
-
-        // Customer settings
-        customer_update: {
-          name: 'auto',
-          address: 'auto',
-        },
+        // Who sells it, and with that who adds the tax
+        ...sellerParams(seller),
       },
       requestOptions
     );

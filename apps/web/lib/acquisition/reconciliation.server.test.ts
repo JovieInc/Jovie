@@ -58,3 +58,32 @@ it('reconciles stored paid correlation and agent source without upgrading passiv
     causalClaim: false,
   });
 });
+
+it('takes a refund off revenue before tax, and a full refund off all of it', async () => {
+  const order = (id: string, refunded: number, paid: number | null) => ({
+    logical_order_id: id,
+    user_id: 'user-1',
+    gross_amount_cents: 1000,
+    paid_cents: paid,
+    currency: 'usd',
+    paid_at: '2026-10-15T18:30:00Z',
+    acquisition_id: null,
+    refunded_amount_cents: refunded,
+    disputed_amount_cents: 0,
+  });
+  execute
+    .mockResolvedValueOnce({
+      rows: [
+        order('full', 1100, 1100),
+        order('half', 550, 1100),
+        order('untaxed', 250, null),
+      ],
+    })
+    .mockResolvedValueOnce({ rows: [] });
+  const receipts = await getPaidAcquisitionEvidence(
+    new Date('2026-10-15T20:00:00Z')
+  );
+  expect(receipts.map(receipt => receipt.netAmountCents)).toEqual([
+    0, 500, 750,
+  ]);
+});

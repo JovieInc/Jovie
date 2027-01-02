@@ -262,6 +262,7 @@
   "lib/availability/",
   "lib/billing/card-failed.test.ts",
   "lib/billing/commerce/",
+  "lib/billing/invoice-amounts.test.ts",
   "lib/billing/offer-truth.test.ts",
   "lib/billing/offer/offer.test.ts",
   "lib/billing/price-assignment.test.ts",

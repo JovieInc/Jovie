@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import { isInternalAccount } from '@/lib/accounts/internal-account';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { stripe } from '@/lib/stripe/client';
+import { soldByLink } from '@/lib/stripe/seller';
 import { extractSubscriptionIdFromInvoice } from '@/lib/stripe/webhooks/utils';
 import { sendStreamEmail } from './gateway';
 import { receiptCharges } from './receipt-charges';
@@ -92,7 +93,9 @@ export async function sendSubscriptionReceipt(
   const user = await receiptRecipient('', userId);
   if (user && isInternalAccount(user)) return;
   const charge = await receiptCharges(invoice.id);
-  if (charge.blocked || charge.stripeReceipt) return;
+  // Link sends its own receipt for what it sells. Ours still says how to cancel.
+  if (charge.blocked || (charge.stripeReceipt && !soldByLink(subscription)))
+    return;
   await deliver(invoice, subscription, user, charge.card, false);
 }
 
@@ -114,7 +117,8 @@ async function auditInvoice(
   if (isInternalAccount(user ?? { email: invoice.customer_email }))
     return false;
   const charge = await receiptCharges(invoice.id);
-  if (charge.stripeReceipt) {
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  if (charge.stripeReceipt && !soldByLink(subscription)) {
     const warning = await claimReceipt('stripe-receipt-warning:' + invoice.id);
     if (!warning) return false;
     await captureCriticalError(
@@ -128,7 +132,6 @@ async function auditInvoice(
   if (charge.blocked) return false;
   const accepted = await acceptedAt(invoice.id);
   if (accepted && accepted.getTime() <= paid + GRACE) return false;
-  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
   if (subscription.status === 'trialing') return false;
   const report = await claimReceipt('subscription-receipt-audit:' + invoice.id);
   if (!report) return false;

@@ -61,6 +61,8 @@ interface OnboardingCheckoutClientProps {
   readonly profileLive?: boolean;
   readonly trialDaysRemaining?: number | null;
   readonly proofPending?: boolean;
+  /** Link sells it and adds the tax. */
+  readonly soldByLink?: boolean;
   /** Already paying for this plan: say so instead of selling it again. */
   readonly alreadyOnPlan?: boolean;
   /** The artist’s own page. */
@@ -124,6 +126,7 @@ export function OnboardingCheckoutClient({
   profileLive,
   trialDaysRemaining = null,
   proofPending = false,
+  soldByLink = false,
   alreadyOnPlan = false,
   initialNow,
   canRequestBadge = false,
@@ -160,7 +163,9 @@ export function OnboardingCheckoutClient({
     currentAmount % 100
       ? formatAmount(currentAmount)
       : formatAmountNoCents(currentAmount);
-  const terms = paywall.terms(price, interval);
+  const terms = soldByLink
+    ? `${paywall.terms(price, interval, 'added')} ${paywall.soldThrough}`
+    : paywall.terms(price, interval);
   const trialTerms =
     trialDaysRemaining === null ? null : claim('billing.upgrade_during_trial');
   const target = searchParams.get('returnTo');
