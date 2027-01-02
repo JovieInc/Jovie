@@ -6,6 +6,12 @@ import {
   type LinearClient,
   LinearGraphQLError,
 } from '../../packages/api-client/linear.ts';
+import {
+  actionRunUrl,
+  assessCapyCloudCredits,
+  type CreditGate,
+  reportCapyCreditStall,
+} from './dispatch-credit-gate.mts';
 import caps from './lanes.json' with { type: 'json' };
 
 const capy = 'd8cbf2f3-6b61-4956-be72-744ba96d8e76';
@@ -163,11 +169,17 @@ async function scan(client: LinearClient) {
   );
 }
 
+export type DispatchDeps = {
+  assessCredits?: typeof assessCapyCloudCredits;
+  reportCreditStall?: typeof reportCapyCreditStall;
+};
+
 export async function dispatch(
   client: LinearClient,
   live: boolean,
   write: (summary: string) => void,
-  audience: 'internal' | 'actions' = 'internal'
+  audience: 'internal' | 'actions' = 'internal',
+  deps: DispatchDeps = {}
 ) {
   const rows = Object.entries(caps).map(([name, cap]) => ({
     name,
@@ -178,7 +190,9 @@ export async function dispatch(
     selected: [] as string[],
     failed: [] as string[],
   }));
-  function result(row: (typeof rows)[number]) {
+  function result(row: (typeof rows)[number], credits: CreditGate | null) {
+    if (credits?.blockDelegation)
+      return live ? 'skipped-credits' : 'would-skip-credits';
     if (row.failed.length) return 'unconfirmed';
     if (row.selected.length)
       return live ? 'delegated-pickup-unverified' : 'would-delegate';
@@ -189,7 +203,29 @@ export async function dispatch(
     audience === 'actions' ? ids.length : ids.join(', ') || '–';
   let complete = false;
   let scanned = false;
+  let creditGate: CreditGate | null = null;
+  const assess = deps.assessCredits ?? assessCapyCloudCredits;
+  const reportStall = deps.reportCreditStall ?? reportCapyCreditStall;
   try {
+    creditGate = await assess();
+    if (
+      creditGate.warn &&
+      (live || process.env.OVIE_DISPATCH_CREDIT_WARN === '1')
+    )
+      console.warn(`::warning::${creditGate.warn}`);
+    if (creditGate.blockDelegation && live) {
+      await reportStall({
+        probe: creditGate.probe,
+        runUrl: actionRunUrl(),
+        linear: client,
+      });
+    } else if (creditGate.probe.state === 'probe_failed') {
+      await reportStall({
+        probe: creditGate.probe,
+        runUrl: actionRunUrl(),
+        linear: client,
+      });
+    }
     const issues = await scan(client);
     for (const row of rows) {
       const group = issues.filter(i => lane(i) === row.name);
@@ -199,6 +235,13 @@ export async function dispatch(
       ).length;
       const candidates = group.filter(eligible);
       row.ready = candidates.length;
+      if (creditGate?.blockDelegation) {
+        for (const candidate of candidates) {
+          if (row.wip + row.selected.length >= row.cap) break;
+          row.selected.push(candidate.identifier);
+        }
+        continue;
+      }
       for (const candidate of candidates) {
         if (row.wip + row.selected.length >= row.cap) break;
         if (live) {
@@ -266,10 +309,12 @@ export async function dispatch(
               r.ready,
               countOrList(r.selected),
               countOrList(r.failed),
-              result(r),
+              result(r, creditGate),
             ].join(' | ')
           ),
-          '',
+          creditGate?.blockDelegation
+            ? `\nCapy cloud credits: ${creditGate.probe.reason}\n`
+            : '',
         ].join('\n')
       );
   }
