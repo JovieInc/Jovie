@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { evaluateCrossFamilyLaneAdmission } from '../cross-family-lane-admission.mjs';
 
-/** Live regression: PR #30206 @ 8c947a54, Capy review 6587241429 (2027-01-02). */
+/** Recorded PR #30206 @ 8c947a54, Capy review 6587241429 (2027-01-02). */
 const HEAD = '8c947a54f3abedb7b18e6a0a1fd7c29bdf359c71';
 const CAPY_REVIEW_BODY = `Capy found no issues. It also left 1 note, which you can read in Capy.
 
@@ -20,7 +20,7 @@ const agentPr = {
   authorLogin: 'cursor[bot]',
 };
 
-test('admits enqueue for #30206 head with clean Capy review 6587241429', () => {
+test('holds #30206 clean Capy review when the provider comment does not approve', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
@@ -36,10 +36,6 @@ test('admits enqueue for #30206 head with clean Capy review 6587241429', () => {
     ],
     reviewThreads: [],
   });
-  assert.equal(result.allowed, true);
-  assert.equal(result.reason, 'cross-family-capy-native-review');
-  assert.equal(
-    /** @type {{ reviewerFamily?: string }} */ (result).reviewerFamily,
-    'openai'
-  );
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'capy-signed-approval-missing');
 });
