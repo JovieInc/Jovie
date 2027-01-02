@@ -39,7 +39,7 @@ test.describe('Artist Notifications Landing', () => {
     const hero = page.getByTestId('artist-notifications-section-hero');
     await expect(
       hero.getByRole('heading', {
-        name: /turn profile visits into sign-ups\./i,
+        name: /keep the people who find you\./i,
       })
     ).toBeVisible();
     await expect(
@@ -47,7 +47,7 @@ test.describe('Artist Notifications Landing', () => {
     ).toHaveAttribute('href', '/start');
   });
 
-  test('shared sections render with notifications-specific copy', async ({
+  test('shows confirmation, countdown and Audience without a send or subscription action', async ({
     page,
   }) => {
     await expect(page.getByTestId('homepage-trust')).toHaveCount(0);
@@ -57,51 +57,74 @@ test.describe('Artist Notifications Landing', () => {
     await expect(
       page.getByRole('heading', { name: /your audience, counted\./i })
     ).toBeVisible();
-    await expect(page.locator('.an-email')).toHaveCount(0);
+    const email = page.frameLocator('iframe[title^="Turn on Jovie Alerts"]');
     await expect(
-      page.getByRole('heading', {
-        name: /sign-up sits beside your music\./i,
-      })
+      email.getByText('Open Artist Page', { exact: true })
     ).toBeVisible();
+    await expect(email.getByRole('link')).toHaveCount(0);
     await expect(
-      page.getByRole('heading', {
-        name: /listeners pick their music service\./i,
-      })
-    ).toBeVisible();
-    await expect(
-      page.getByText('Does Jovie send my listeners release or show alerts?')
-    ).toBeVisible();
-    await expect(page.getByTestId('final-cta-headline')).toBeVisible();
-    await expect(
-      page.getByRole('heading', {
-        name: /give listeners a place to sign up\./i,
-      })
-    ).toBeVisible();
-    await expect(page.getByTestId('final-cta-action')).toHaveAttribute(
-      'href',
-      '/start'
+      page
+        .getByTestId('artist-notifications-section-confirm')
+        .getByRole('status')
+    ).toHaveText('Check your email');
+    const countdown = page.getByTestId(
+      'artist-notifications-section-countdown'
     );
+    await expect(
+      countdown.getByTestId('release-countdown').locator('time')
+    ).toBeVisible();
+    await expect(countdown.getByRole('button')).toHaveCount(0);
+    const close = page.getByTestId('artist-notifications-section-close');
+    await expect(
+      close.getByRole('heading', { name: 'Start your list.' })
+    ).toBeVisible();
+    await expect(
+      close.getByRole('link', { name: /claim your profile/i })
+    ).toHaveAttribute('href', '/start');
+    await expect(
+      close.getByText('Profile email sign-up is free on every plan.')
+    ).toBeVisible();
     await expect(page.getByText('Owned audience')).toHaveCount(0);
     await expect(page.getByText('Automatic reactivation')).toHaveCount(0);
     await expect(page.getByText('Fan outcomes')).toHaveCount(0);
     await expect(page.getByText('Power features')).toHaveCount(0);
   });
 
-  test('loads every picture without a scroll', async ({ page }) => {
-    // Lazy pictures below the first screen are requested once the page idles,
-    // so a full-page capture never shows an empty frame (JOV-17949).
+  test('loads the proof pictures before scrolling and the close when approached', async ({
+    page,
+  }) => {
+    const landing = page.locator('.artist-notifications-landing');
+    const closeArt = page
+      .getByTestId('artist-notifications-section-close')
+      .locator('img');
+    await expect(closeArt).toHaveAttribute('loading', 'lazy');
+    await expect(closeArt).toHaveAttribute('width', '2880');
+    await expect(closeArt).toHaveAttribute('height', '1440');
     await expect
       .poll(() =>
-        page
-          .locator('.artist-notifications-landing img')
-          .evaluateAll(images =>
-            images.every(
-              image =>
-                image instanceof HTMLImageElement &&
-                image.complete &&
-                image.naturalWidth > 0
-            )
+        landing
+          .locator('img:not([loading="lazy"])')
+          .evaluateAll(
+            images =>
+              images.length > 0 &&
+              images.every(
+                image =>
+                  image instanceof HTMLImageElement &&
+                  image.complete &&
+                  image.naturalWidth > 0
+              )
           )
+      )
+      .toBe(true);
+    await closeArt.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        closeArt.evaluate(
+          image =>
+            image instanceof HTMLImageElement &&
+            image.complete &&
+            image.naturalWidth > 0
+        )
       )
       .toBe(true);
   });
@@ -113,7 +136,7 @@ test.describe('Artist Notifications Landing', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: /turn profile visits into sign-ups\./i,
+        name: /keep the people who find you\./i,
       })
     ).toBeVisible({
       timeout: SMOKE_TIMEOUTS.VISIBILITY,
@@ -121,8 +144,11 @@ test.describe('Artist Notifications Landing', () => {
 
     await expectNoHorizontalOverflow(page);
 
-    await page.getByTestId('final-cta-action').scrollIntoViewIfNeeded();
-    await expect(page.getByTestId('final-cta-action')).toBeVisible();
+    const claim = page
+      .getByTestId('artist-notifications-section-close')
+      .getByRole('link', { name: /claim your profile/i });
+    await claim.scrollIntoViewIfNeeded();
+    await expect(claim).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 });

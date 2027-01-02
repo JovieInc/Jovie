@@ -3,13 +3,13 @@
  * notifications on an artist page.
  */
 
+import { CONFIRM_HOURS } from '../fan-confirmation-policy';
 import {
   emailButton,
   emailFooterLine,
   emailParagraph,
   renderEmailLayout,
 } from '../layout';
-import { CONFIRM_HOURS } from '../subscribe-confirm-token';
 import { escapeHtml } from '../utils';
 
 export interface FanSubscriptionConfirmedTemplateData {

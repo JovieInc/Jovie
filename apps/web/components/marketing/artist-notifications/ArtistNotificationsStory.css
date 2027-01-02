@@ -1,0 +1,47 @@
+.artist-notifications-landing {
+  --color-accent-blue: color-mix(
+    in srgb,
+    hsl(from var(--color-accent) 210 s 36%) 30%,
+    transparent
+  );
+}
+
+.an-story-hero,
+.artist-notifications-landing .story-wide {
+  background: radial-gradient(
+    ellipse 50% 42% at 50% 52%,
+    var(--color-accent-blue),
+    transparent
+  );
+}
+
+.an-story-hero-proof {
+  margin-block-start: clamp(2.25rem, 5vw, 4rem);
+}
+
+.an-story-phone {
+  inline-size: min(100%, 19rem);
+  text-align: start;
+}
+
+.an-story-phone .imagery-stage__img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.an-story-profile {
+  inline-size: min(100%, 23rem);
+}
+
+.an-story-inbox {
+  position: absolute;
+  inset: 0.7rem 0.7rem auto;
+}
+
+.an-story-email {
+  display: block;
+  inline-size: min(100%, 35rem);
+  block-size: 22rem;
+  margin-inline: auto;
+}

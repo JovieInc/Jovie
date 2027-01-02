@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { CONFIRM_HOURS } from './fan-confirmation-policy';
 import { signPayload, verifyToken } from './hmac-token';
 
-export const CONFIRM_HOURS = 24;
 type Action = 'status' | 'confirm';
 
 // A per-subscription key, never a bearer link, lives in confirmation_token.
