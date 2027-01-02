@@ -15,17 +15,32 @@ export function publicFooterClearance() {
     await expect(links).toHaveCount(3);
     await expect
       .poll(async () => {
-        const gap = await links.evaluateAll(elements =>
-          Math.min(
-            ...elements.map(element => {
-              const rect = element.getBoundingClientRect();
-              return rect.height >= 44 && rect.top >= 0
-                ? (window.visualViewport?.height ?? innerHeight) - rect.bottom
-                : 0;
-            })
-          )
+        const { legalGap, lastGap, stacked } = await links.evaluateAll(
+          elements => {
+            const height = window.visualViewport?.height ?? innerHeight;
+            const legalGap = Math.min(
+              ...elements.map(element => {
+                const rect = element.getBoundingClientRect();
+                return rect.height >= 44 && rect.top >= 0
+                  ? height - rect.bottom
+                  : 0;
+              })
+            );
+            const controls = document
+              .querySelector('[data-testid="marketing-footer-controls"]')
+              ?.getBoundingClientRect();
+            const stacked = Boolean(controls?.height && innerWidth <= 640);
+            const lastGap = controls?.height
+              ? Math.min(legalGap, height - controls.bottom)
+              : legalGap;
+            return { legalGap, lastGap, stacked };
+          }
         );
-        return Math.abs(gap - expectedGap);
+        const expectedLegalGap = expectedGap + (stacked ? 44 + 24 : 0);
+        return Math.max(
+          Math.abs(lastGap - expectedGap),
+          Math.abs(legalGap - expectedLegalGap)
+        );
       })
       .toBeLessThan(1);
   }
