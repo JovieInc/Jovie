@@ -43,7 +43,9 @@ const BIND = {
 /** JOV-16231 moved the unit rows' proof lookup into source-base, which hands
  * every row one answer. Prove both ends, then put the lookup back in unit so
  * the original-jobs comparison still covers the whole lookup.
- * @param {Workflow} workflow
+ * @template {Workflow} T
+ * @param {T} workflow
+ * @returns {T}
  */
 export function normalizeProofHandoff(workflow) {
   const { unit, 'source-base': source } = workflow.jobs;
