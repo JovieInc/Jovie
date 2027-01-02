@@ -1,15 +1,31 @@
 import 'server-only';
 
+import { createHash } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import type { ApprovalClose } from '@/lib/approvals/queue';
 import { approvalQueue } from '@/lib/approvals/queue.server';
 import { OVIE_FOUNDER_QUEUE } from '@/lib/approvals/queue-types';
+import { assertCustomerVoiceFloor } from '@/lib/copy/outbound-floor';
 import { runAfterResponse } from '@/lib/customer-voice/after-response';
+import {
+  CUSTOMER_VOICE_REPLY_MAX_REVISION,
+  customerVoiceReplyApprovalKey,
+  feedbackIdFromCustomerVoiceReplyKey,
+  isCustomerVoiceReplyApprovalKey,
+} from '@/lib/customer-voice/approval-key';
+import type { CustomerVoiceContext } from '@/lib/customer-voice/record.server';
+import { db } from '@/lib/db';
+import { feedbackItems } from '@/lib/db/schema/feedback';
 import { captureError } from '@/lib/error-tracking';
+import { summerCardId } from './summer-card-digest';
 import type { SummerCard } from './summer-cards';
+import { summerCardInputSchema } from './summer-cards';
 import {
   applySummerCardDefaults as applyCardDefaults,
   decideSummerCard as decideCard,
   getSummerCard,
+  getSummerCardApprovalEvidence,
+  listSummerCards,
   type SummerCardSubmission,
   submitSummerCard,
   supersedeSummerCard as supersedeCard,
@@ -22,6 +38,10 @@ export {
 
 /** Who closes an inbox item when its Summer card settled outside the inbox. */
 export const SUMMER_CARD_SYNC_ACTOR = 'system:summer-card-sync';
+
+/** Closes the prior pending card when a founder edits the outbound draft body. */
+export const CUSTOMER_VOICE_DRAFT_REVISE_ACTOR =
+  'system:customer-voice-draft-revise';
 
 /**
  * How the inbox item closes for a card that settled outside the inbox. A
@@ -197,4 +217,175 @@ export async function settleSummerCards(now: Date) {
   const inbox = await reconcileSummerInboxItems();
   if (failure !== null || defaults === null) throw failure;
   return { ...defaults, inbox };
+}
+
+function readCustomerVoiceContext(raw: unknown): CustomerVoiceContext | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const value = (raw as { customerVoice?: unknown }).customerVoice;
+  if (!value || typeof value !== 'object') return null;
+  return value as CustomerVoiceContext;
+}
+
+async function readCustomerVoiceFeedbackItem(id: string) {
+  const [item] = await db
+    .select({ id: feedbackItems.id, context: feedbackItems.context })
+    .from(feedbackItems)
+    .where(eq(feedbackItems.id, id))
+    .limit(1);
+  return item;
+}
+
+function customerReplySummerCardInput(
+  idempotencyKey: string,
+  text: string,
+  recipient: string
+) {
+  return summerCardInputSchema.parse({
+    idempotencyKey,
+    kind: 'outbound',
+    product: 'jov',
+    title: 'Send this reply to the customer?',
+    body: text,
+    recommendation: 'Send this exact reply to the original sender.',
+    defaultIfSilent: 'Keep the draft unsent.',
+    recipient,
+  });
+}
+
+/** First unused filing identity for this item and exact draft. Rejected keys stay dead. */
+export async function unusedCustomerVoiceReplyApprovalKey(
+  feedbackId: string,
+  draftSha256: string
+): Promise<string | null> {
+  for (
+    let revision = 0;
+    revision <= CUSTOMER_VOICE_REPLY_MAX_REVISION;
+    revision += 1
+  ) {
+    const key = customerVoiceReplyApprovalKey(
+      feedbackId,
+      draftSha256,
+      revision
+    );
+    if (!(await getSummerCard(summerCardId(key)))) return key;
+  }
+  return null;
+}
+
+async function pendingCustomerVoiceReplyCards(feedbackItemId: string) {
+  const cards = await listSummerCards({ status: 'pending', limit: 100 });
+  return cards.filter(card => {
+    if (card.kind !== 'outbound' || card.product !== 'jov') return false;
+    if (!isCustomerVoiceReplyApprovalKey(card.idempotencyKey)) return false;
+    return (
+      feedbackIdFromCustomerVoiceReplyKey(card.idempotencyKey) ===
+      feedbackItemId
+    );
+  });
+}
+
+export async function findPendingCustomerVoiceReplyCard(
+  feedbackItemId: string
+) {
+  return (await pendingCustomerVoiceReplyCards(feedbackItemId))[0] ?? null;
+}
+
+export type ReviseCustomerVoiceReplyResult =
+  | { status: 'revised'; httpStatus: 200 }
+  | { status: 'refused'; code: string; httpStatus: number };
+
+/** Rewrite the draft body on a still-pending customer-voice-reply outbound card. */
+export async function reviseCustomerVoiceReplySummerCard(
+  cardId: string,
+  text: string,
+  now = new Date()
+): Promise<ReviseCustomerVoiceReplyResult> {
+  const trimmed = text.trim();
+  if (trimmed.length < 2) {
+    return { status: 'refused', code: 'invalid_body', httpStatus: 422 };
+  }
+  assertCustomerVoiceFloor(trimmed, `customer-voice-reply:${cardId}`);
+  const card = await getSummerCard(cardId);
+  if (!card) return { status: 'refused', code: 'not_found', httpStatus: 404 };
+  const evidence =
+    card.status === 'rejected'
+      ? await getSummerCardApprovalEvidence(cardId)
+      : null;
+  const reviseRejected =
+    card.status === 'rejected' &&
+    evidence?.decidedBy === CUSTOMER_VOICE_DRAFT_REVISE_ACTOR;
+  if (
+    (card.status !== 'pending' && !reviseRejected) ||
+    card.kind !== 'outbound' ||
+    !isCustomerVoiceReplyApprovalKey(card.idempotencyKey) ||
+    !card.recipient
+  ) {
+    return { status: 'refused', code: 'not_editable', httpStatus: 409 };
+  }
+  const feedbackId = feedbackIdFromCustomerVoiceReplyKey(card.idempotencyKey);
+  if (!feedbackId) {
+    return { status: 'refused', code: 'not_editable', httpStatus: 409 };
+  }
+  const item = await readCustomerVoiceFeedbackItem(feedbackId);
+  if (!item) return { status: 'refused', code: 'not_found', httpStatus: 404 };
+  const context = readCustomerVoiceContext(item.context);
+  if (!context?.replyTo || context.replyTo !== card.recipient) {
+    return { status: 'refused', code: 'approval_invalid', httpStatus: 403 };
+  }
+  if (context.stages?.sent) {
+    return { status: 'refused', code: 'already_sent', httpStatus: 409 };
+  }
+  if (card.status === 'pending' && card.body === trimmed) {
+    return { status: 'revised', httpStatus: 200 };
+  }
+  const livePending = await pendingCustomerVoiceReplyCards(feedbackId);
+  const alreadyFiled = livePending.find(
+    pending => pending.body === trimmed && pending.recipient === card.recipient
+  );
+  if (alreadyFiled) {
+    await rejectSupersededCustomerVoiceDrafts(
+      livePending.filter(pending => pending.id !== alreadyFiled.id),
+      now
+    );
+    return { status: 'revised', httpStatus: 200 };
+  }
+  const nextApprovalKey = await unusedCustomerVoiceReplyApprovalKey(
+    feedbackId,
+    createHash('sha256').update(trimmed).digest('hex')
+  );
+  if (!nextApprovalKey || nextApprovalKey === card.idempotencyKey) {
+    return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
+  }
+  const input = customerReplySummerCardInput(
+    nextApprovalKey,
+    trimmed,
+    card.recipient
+  );
+  // File the replacement first so a failed insert leaves the old pending card.
+  const filed = await fileSummerCard(input, now);
+  if (filed.outcome !== 'created') {
+    return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
+  }
+  await rejectSupersededCustomerVoiceDrafts(livePending, now);
+  return { status: 'revised', httpStatus: 200 };
+}
+
+async function rejectSupersededCustomerVoiceDrafts(
+  cards: readonly SummerCard[],
+  now: Date
+) {
+  for (const card of cards) {
+    if (card.status !== 'pending') continue;
+    await decideSummerCard(
+      {
+        id: card.id,
+        decision: 'reject',
+        comment:
+          'Draft superseded by a founder edit before approval. No reply was sent.',
+        decidedBy: CUSTOMER_VOICE_DRAFT_REVISE_ACTOR,
+        resolution: 'default',
+      },
+      now
+    );
+  }
 }

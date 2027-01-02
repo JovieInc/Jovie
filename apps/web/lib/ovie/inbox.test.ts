@@ -72,6 +72,7 @@ describe('Ovie inbox projection', () => {
     });
     expect(result.cases[0]?.body).toContain('USD 25');
   });
+
   it('carries the default and deadline every founder ask resolves to', () => {
     const [taste] = projectOvieInbox(
       [],

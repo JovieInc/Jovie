@@ -4,7 +4,9 @@ import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  CUSTOMER_VOICE_REPLY_MAX_REVISION,
   customerVoiceReplyApprovalKey,
+  customerVoiceReplyApprovalKeyMatches,
   CUSTOMER_VOICE_REPLY_PURPOSE as REPLY_PURPOSE,
 } from '@/lib/customer-voice/approval-key';
 import { db } from '@/lib/db';
@@ -14,7 +16,10 @@ import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { summerCardId } from '@/lib/ovie/summer-card-digest';
 import {
   fileSummerCard,
+  findPendingCustomerVoiceReplyCard,
   getSummerCardApprovalEvidence,
+  reviseCustomerVoiceReplySummerCard,
+  unusedCustomerVoiceReplyApprovalKey,
 } from '@/lib/ovie/summer-card-filing.server';
 import { summerCardInputSchema } from '@/lib/ovie/summer-cards';
 import {
@@ -133,6 +138,23 @@ type PrepareReplyResult =
     }
   | { status: 'refused'; code: string; httpStatus: number };
 
+function customerReplySummerCardInput(
+  idempotencyKey: string,
+  text: string,
+  recipient: string
+) {
+  return summerCardInputSchema.parse({
+    idempotencyKey,
+    kind: 'outbound',
+    product: 'jov',
+    title: 'Send this reply to the customer?',
+    body: text,
+    recommendation: 'Send this exact reply to the original sender.',
+    defaultIfSilent: 'Keep the draft unsent.',
+    recipient,
+  });
+}
+
 /** Prepare one pending card from the canonical recipient. This path never sends mail. */
 export async function prepareCustomerReply(
   id: string,
@@ -147,14 +169,39 @@ export async function prepareCustomerReply(
   if (context.stages?.sent)
     return { status: 'refused', code: 'already_sent', httpStatus: 409 };
 
-  const approvalKey = customerVoiceReplyApprovalKey(
-    id,
-    createHash('sha256').update(text).digest('hex')
-  );
-  const existing = await getSummerCardApprovalEvidence(
-    summerCardId(approvalKey)
-  );
-  if (existing) {
+  const pendingReply = await findPendingCustomerVoiceReplyCard(id);
+  if (pendingReply) {
+    if (
+      pendingReply.body === text &&
+      pendingReply.recipient === context.replyTo
+    ) {
+      return { status: 'approval_required', httpStatus: 202 };
+    }
+    const revised = await reviseCustomerVoiceReplySummerCard(
+      pendingReply.id,
+      text,
+      now
+    );
+    return revised.status === 'revised'
+      ? { status: 'approval_required', httpStatus: 202 }
+      : revised;
+  }
+
+  const draftSha256 = createHash('sha256').update(text).digest('hex');
+  for (
+    let revision = 0;
+    revision <= CUSTOMER_VOICE_REPLY_MAX_REVISION;
+    revision += 1
+  ) {
+    const approvalKey = customerVoiceReplyApprovalKey(
+      id,
+      draftSha256,
+      revision
+    );
+    const existing = await getSummerCardApprovalEvidence(
+      summerCardId(approvalKey)
+    );
+    if (!existing) break;
     if (
       existing.kind !== 'outbound' ||
       existing.product !== 'jov' ||
@@ -182,23 +229,20 @@ export async function prepareCustomerReply(
         httpStatus: 200,
       };
     }
-    return { status: 'refused', code: 'approval_invalid', httpStatus: 403 };
   }
 
-  const card = summerCardInputSchema.parse({
-    idempotencyKey: approvalKey,
-    kind: 'outbound',
-    product: 'jov',
-    title: 'Send this reply to the customer?',
-    body: text,
-    recommendation: 'Send this exact reply to the original sender.',
-    defaultIfSilent: 'Keep the draft unsent.',
-    recipient: context.replyTo,
-  });
+  const approvalKey = await unusedCustomerVoiceReplyApprovalKey(
+    id,
+    draftSha256
+  );
+  if (!approvalKey) {
+    return { status: 'refused', code: 'approval_invalid', httpStatus: 409 };
+  }
+  const card = customerReplySummerCardInput(approvalKey, text, context.replyTo);
   const result = await fileSummerCard(card, now);
-  return result.outcome === 'conflict'
-    ? { status: 'refused', code: 'approval_invalid', httpStatus: 409 }
-    : { status: 'approval_required', httpStatus: 202 };
+  return result.outcome === 'created'
+    ? { status: 'approval_required', httpStatus: 202 }
+    : { status: 'refused', code: 'approval_invalid', httpStatus: 409 };
 }
 
 /**
@@ -228,21 +272,23 @@ export async function sendApprovedCustomerReply(
     return { status: 'refused', code: 'draft_mismatch', httpStatus: 422 };
   }
 
-  const expectedApprovalKey = customerVoiceReplyApprovalKey(
-    id,
-    input.draftSha256
-  );
-  if (input.approvalKey !== expectedApprovalKey) {
+  if (
+    !customerVoiceReplyApprovalKeyMatches(
+      input.approvalKey,
+      id,
+      input.draftSha256
+    )
+  ) {
     return { status: 'refused', code: 'approval_invalid', httpStatus: 403 };
   }
   const approval = await getSummerCardApprovalEvidence(
-    summerCardId(expectedApprovalKey)
+    summerCardId(input.approvalKey)
   );
   const decidedAt = approval?.decidedAt;
   const expiresAt = approval ? Date.parse(approval.decideBy) : Number.NaN;
   if (
     !approval ||
-    approval.idempotencyKey !== expectedApprovalKey ||
+    approval.idempotencyKey !== input.approvalKey ||
     approval.kind !== 'outbound' ||
     approval.product !== 'jov' ||
     approval.status !== 'approved' ||

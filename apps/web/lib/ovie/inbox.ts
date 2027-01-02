@@ -3,6 +3,7 @@ import type { DesignProposal } from '@/lib/agent-os/design-lab/types';
 import type { VisualQaReviewRun } from '@/lib/agent-os/visual-qa/review';
 import { cardAwaitsProofReview } from '@/lib/claim/artist-proof';
 import { profileIdFromClaimCardKey } from '@/lib/claim/claim-card-key';
+import { isCustomerVoiceReplyApprovalKey } from '@/lib/customer-voice/approval-key';
 import type { TimActionsResponse } from '@/lib/hud/linear-actions';
 import type {
   OvieCertificationInventory,
@@ -72,6 +73,11 @@ export interface OvieInboxCase extends InteractionCase {
   readonly certification?: {
     readonly row: OvieCertificationRow;
     readonly card: CertificationInboxCard | null;
+  };
+  /** Pending customer reply: founder can edit the outbound draft before approve. */
+  readonly customerVoiceReplyEdit?: {
+    readonly cardId: string;
+    readonly draftBody: string;
   };
 }
 
@@ -183,6 +189,11 @@ export function projectOvieInbox(
   }
   for (const card of pendingSummerInboxCards(cards, now)) {
     const screenshot = card.buyerScreenshot;
+    const customerVoiceReplyEdit =
+      card.kind === 'outbound' &&
+      isCustomerVoiceReplyApprovalKey(card.idempotencyKey)
+        ? { cardId: card.id, draftBody: card.body }
+        : undefined;
     const moreProofProfileId = cardAwaitsProofReview(card.body)
       ? profileIdFromClaimCardKey(card.idempotencyKey)
       : null;
@@ -231,6 +242,7 @@ export function projectOvieInbox(
         id: card.id,
         ...(screenshot ? { buyerCheck: true } : {}),
       },
+      ...(customerVoiceReplyEdit ? { customerVoiceReplyEdit } : {}),
     });
   }
   for (const row of inventory?.rows ?? []) {

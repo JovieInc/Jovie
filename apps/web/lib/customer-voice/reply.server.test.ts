@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   consume: vi.fn(),
   submit: vi.fn(),
   send: vi.fn(),
+  pendingCards: [] as Record<string, unknown>[],
+  cardsById: {} as Record<string, Record<string, unknown>>,
 }));
 
 vi.mock('@/lib/db', () => ({
@@ -28,6 +30,24 @@ vi.mock('@/lib/ovie/mcp/postgres-backend', () => ({
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: state.submit,
   getSummerCardApprovalEvidence: vi.fn(async () => state.approval),
+  unusedCustomerVoiceReplyApprovalKey: vi.fn(
+    async (id: string, sha: string) => `customer-voice-reply-${id}-${sha}`
+  ),
+  findPendingCustomerVoiceReplyCard: vi.fn(
+    async () => state.pendingCards[0] ?? null
+  ),
+  reviseCustomerVoiceReplySummerCard: vi.fn(async (_cardId, text, now) => {
+    const draftSha256 = createHash('sha256').update(text).digest('hex');
+    const idempotencyKey = customerVoiceReplyApprovalKey(ID, draftSha256);
+    await state.submit(
+      expect.objectContaining({
+        body: text,
+        idempotencyKey,
+      }),
+      now
+    );
+    return { status: 'revised', httpStatus: 200 };
+  }),
 }));
 vi.mock('./record.server', () => ({
   recordCustomerVoiceStage: vi.fn(async (_id: string, stage: string) => {
@@ -100,9 +120,62 @@ describe('sendApprovedCustomerReply', () => {
     state.row = { id: ID, context: voice() };
     state.approval = approval();
     state.stages = [];
+    state.pendingCards = [];
+    state.cardsById = {};
     state.submit.mockReset().mockResolvedValue({ outcome: 'created' });
     state.consume.mockReset().mockResolvedValue(true);
     state.send.mockReset().mockResolvedValue({ status: 'sent' });
+  });
+
+  it('keeps approval_required when the pending card already matches the draft', async () => {
+    state.approval = null;
+    state.pendingCards = [
+      {
+        id: cardId(APPROVAL_KEY),
+        idempotencyKey: APPROVAL_KEY,
+        kind: 'outbound',
+        product: 'jov',
+        body: TEXT,
+        recipient: 'canary+customer-voice@jov.ie',
+        status: 'pending',
+      },
+    ];
+    await expect(prepareCustomerReply(ID, TEXT, NOW)).resolves.toEqual({
+      status: 'approval_required',
+      httpStatus: 202,
+    });
+    expect(state.submit).not.toHaveBeenCalled();
+  });
+
+  it('revises an existing pending card when Summer prepares a changed draft', async () => {
+    state.approval = null;
+    const edited = 'Hi,\n\nUpdated wording before approve.\n\nTim';
+    const pendingId = cardId(APPROVAL_KEY);
+    state.pendingCards = [
+      {
+        id: pendingId,
+        idempotencyKey: APPROVAL_KEY,
+        kind: 'outbound',
+        product: 'jov',
+        body: TEXT,
+        recipient: 'canary+customer-voice@jov.ie',
+        status: 'pending',
+      },
+    ];
+    state.cardsById[pendingId] = state.pendingCards[0]!;
+    state.submit.mockResolvedValue({ outcome: 'revised' });
+    await expect(prepareCustomerReply(ID, edited, NOW)).resolves.toEqual({
+      status: 'approval_required',
+      httpStatus: 202,
+    });
+    const editedKey = customerVoiceReplyApprovalKey(
+      ID,
+      createHash('sha256').update(edited).digest('hex')
+    );
+    expect(state.submit).toHaveBeenCalledWith(
+      expect.objectContaining({ body: edited, idempotencyKey: editedKey }),
+      NOW
+    );
   });
 
   it('records a pending Ovie card for the original recipient without sending', async () => {
