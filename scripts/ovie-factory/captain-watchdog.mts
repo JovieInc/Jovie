@@ -74,6 +74,7 @@ const TIM_HOST =
   /live[- ]host|change security|network settings|firewall|host pin|deployment binding|restart.*controller|wrangler deploy|vercel deploy --prod/i;
 
 export function classifyBlueNote(signals: BlueNoteSignals): BlueClassification {
+  if (!signals.needsYou && !signals.askKind) return { bucket: 'none' };
   const ask = (signals.askText ?? '')
     .trim()
     .replace(/^needs you:\s*/i, '')
@@ -83,9 +84,6 @@ export function classifyBlueNote(signals: BlueNoteSignals): BlueClassification {
   const text = [ask, signals.failureText, signals.askKind]
     .filter(Boolean)
     .join('\n');
-  if (!signals.needsYou && !signals.askKind && !text) {
-    return { bucket: 'none' };
-  }
   if (signals.askKind === 'credits' || TIM_CREDITS.test(text)) {
     return {
       bucket: 'tim_stop',
@@ -570,14 +568,6 @@ export function decide(
     }
 
     if (c.status === 'waiting' || c.openAsks > 0 || c.needsYou) {
-      const substantive =
-        Boolean(c.needsYou) ||
-        Boolean(c.ask?.kind) ||
-        Boolean(c.askText?.trim());
-      if (!substantive) {
-        healthy('waiting_on_tim', `waiting on Tim (${c.openAsks} open ask(s))`);
-        continue;
-      }
       const classification = classifyBlueNote(blueSignals(c));
       if (handleBlueNote(c, classification, snapshot.now, push, episode))
         continue;

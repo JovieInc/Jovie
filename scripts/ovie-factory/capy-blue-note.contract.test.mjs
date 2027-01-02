@@ -139,6 +139,23 @@ test('gem test-environment ask auto-steers twice then waits', () => {
   );
 });
 
+test('ordinary waits never escalate based on incidental message text', () => {
+  const captains = [
+    captain({
+      needsYou: false,
+      openAsks: 0,
+      askText: 'The PR was blocked by a stale check.',
+    }),
+  ];
+  const run = decide(
+    { now: '2026-12-31T12:00:00.000Z', captains },
+    emptyState()
+  );
+  assert.equal(run.decisions[0]?.outcome, 'ok');
+  assert.equal(run.decisions[0]?.kind, 'waiting_on_tim');
+  assert.equal(run.decisions[0]?.action, 'none');
+});
+
 test('a credit pause stays retryable until Linear confirms the same fingerprint', async () => {
   const askText = fixtures.find(c => c.kind === 'paid_credits').askText;
   const captains = [

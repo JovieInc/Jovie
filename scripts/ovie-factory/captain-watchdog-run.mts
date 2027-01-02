@@ -248,7 +248,7 @@ export function toCaptain(
     failure: null,
     updatedAt: t?.updatedAt ?? null,
     openAsks: t && (t.ask || t.needsYou) ? 1 : 0,
-    needsYou: t?.needsYou,
+    needsYou: t?.ask ? true : t?.needsYou,
     ask:
       t?.ask?.key && askKind
         ? { key: t.ask.key, kind: askKind }
@@ -281,7 +281,7 @@ export async function gather(
   const captains: Captain[] = [];
   for (const entry of roster) {
     const t = await capy.thread(entry.thread);
-    const needsAskText = t && (t.needsYou || t.ask || t.status === 'waiting');
+    const needsAskText = t && (t.needsYou || t.ask);
     const [said, askText] = await Promise.all([
       t ? capy.lastAssistantAt(entry.thread) : null,
       needsAskText ? capy.lastAskText(entry.thread) : null,
