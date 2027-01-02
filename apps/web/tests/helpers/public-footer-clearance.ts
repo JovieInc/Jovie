@@ -73,6 +73,19 @@ export function publicFooterClearance() {
       });
     }
 
+    test('keeps Pricing clear after homepage navigation', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Open menu' }).click();
+      await page
+        .getByRole('navigation', { name: 'Mobile Navigation' })
+        .getByRole('link', { name: 'Pricing', exact: true })
+        .click();
+      await page.waitForURL('**/pricing');
+      await expect(page.locator('.mf-pricing-story')).toBeVisible();
+      await scrollToFooter(page, 0);
+      await expectLegalLinksClear(page, 128);
+    });
+
     for (const [remainingScroll, visibleGap] of [
       [92, 36],
       [99, 29],
